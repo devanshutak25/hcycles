@@ -1,4 +1,4 @@
-<!-- $Id$ -->
+<?xml version="1.0" encoding="UTF-8"?>
 <mainMenu>
     <menuBar>
         <subMenu id="cycles_menu">
@@ -6,46 +6,46 @@
 
             <scriptItem id="cycles_manual">
                 <label>Manual</label>
-                <scriptCode>__import__('webbrowser').open('https://docs.blender.org/manual/en/latest/render/cycles/index.html')</scriptCode>
+                <scriptCode><![CDATA[from cycles.menu import open_link; open_link("manual")]]></scriptCode>
             </scriptItem>
 
             <scriptItem id="cycles_support">
                 <label>Support</label>
-                <scriptCode>__import__('webbrowser').open('https://www.blender.org/support/')</scriptCode>
+                <scriptCode><![CDATA[from cycles.menu import open_link; open_link("support")]]></scriptCode>
             </scriptItem>
 
             <scriptItem id="cycles_communities">
                 <label>User Communities</label>
-                <scriptCode>__import__('webbrowser').open('https://www.blender.org/community/')</scriptCode>
+                <scriptCode><![CDATA[from cycles.menu import open_link; open_link("communities")]]></scriptCode>
             </scriptItem>
 
             <scriptItem id="cycles_involved">
                 <label>Get Involved</label>
-                <scriptCode>__import__('webbrowser').open('https://www.blender.org/get-involved/')</scriptCode>
+                <scriptCode><![CDATA[from cycles.menu import open_link; open_link("involved")]]></scriptCode>
             </scriptItem>
 
             <scriptItem id="cycles_release">
                 <label>Release Notes</label>
-                <scriptCode>__import__('webbrowser').open('https://developer.blender.org/docs/release_notes/5.4/cycles/')</scriptCode>
+                <scriptCode><![CDATA[from cycles.menu import open_link; open_link("release_notes")]]></scriptCode>
             </scriptItem>
 
             <separatorItem/>
 
             <scriptItem id="cycles_developer_docs">
                 <label>Developer Documentation</label>
-                <scriptCode>__import__('webbrowser').open('https://developer.blender.org/docs/')</scriptCode>
+                <scriptCode><![CDATA[from cycles.menu import open_link; open_link("developer_docs")]]></scriptCode>
             </scriptItem>
 
             <scriptItem id="cycles_developer_community">
                 <label>Developer Community</label>
-                <scriptCode>__import__('webbrowser').open('https://forum.blender.org/')</scriptCode>
+                <scriptCode><![CDATA[from cycles.menu import open_link; open_link("developer_forum")]]></scriptCode>
             </scriptItem>
 
             <separatorItem/>
 
             <scriptItem id="cycles_issue">
                 <label>Report A Bug</label>
-                <scriptCode>__import__('webbrowser').open('https://projects.blender.org/blender/cycles/issues/new')</scriptCode>
+                <scriptCode><![CDATA[from cycles.menu import open_link; open_link("bug")]]></scriptCode>
             </scriptItem>
         </subMenu>
     </menuBar>
