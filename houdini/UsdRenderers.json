@@ -1,0 +1,10 @@
+{
+    "HdCyclesPlugin" : {
+        "menulabel": "Cycles",
+        "menupriority": 10,
+        "defaultpurposes": [ "render" ],
+        "depthstyle": "opengl",
+        "restartrendersettings" : [],
+        "husk.default_output": "cycles.1001.exr"
+    }
+}
