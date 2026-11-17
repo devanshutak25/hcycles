@@ -3,10 +3,13 @@ import urllib.parse
 import webbrowser
 import hou
 
-CYCLES_VERSION = "5.4"  # or read from your plugin's version info
+try:
+    from ._version import CYCLES_VERSION
+except ImportError:
+    CYCLES_VERSION = "5.4"
 
 LINKS = {
-    "manual": "https://docs.blender.org/manual/en/latest/render/cycles/index.html",
+    "manual": f"https://docs.blender.org/manual/en/{CYCLES_VERSION}/render/cycles/index.html",
     "support": "https://www.blender.org/support/",
     "communities": "https://www.blender.org/community/",
     "involved": "https://www.blender.org/get-involved/",

@@ -10,21 +10,20 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/MainMenuCommon.xml" DESTINATION "houd
 
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/icons/" DESTINATION "houdini/icons")
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/toolbar/" DESTINATION "houdini/toolbar")
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/python/cycles/" DESTINATION "houdini/scripts/python/cycles")
 
 # Write Cycles Version
 set(_cycles_version_h "${CMAKE_SOURCE_DIR}/cycles/src/util/version.h")
-    file(STRINGS "${_cycles_version_h}" _ver_major_line REGEX "^#define CYCLES_VERSION_MAJOR[ \t]+[0-9]+")
-    file(STRINGS "${_cycles_version_h}" _ver_minor_line REGEX "^#define CYCLES_VERSION_MINOR[ \t]+[0-9]+")
-    string(REGEX REPLACE ".*CYCLES_VERSION_MAJOR[ \t]+([0-9]+).*" "\\1" CYCLES_VERSION_MAJOR "${_ver_major_line}")
-    string(REGEX REPLACE ".*CYCLES_VERSION_MINOR[ \t]+([0-9]+).*" "\\1" CYCLES_VERSION_MINOR "${_ver_minor_line}")
+file(STRINGS "${_cycles_version_h}" _ver_major_line REGEX "^#define CYCLES_VERSION_MAJOR[ \t]+[0-9]+")
+file(STRINGS "${_cycles_version_h}" _ver_minor_line REGEX "^#define CYCLES_VERSION_MINOR[ \t]+[0-9]+")
+string(REGEX REPLACE ".*CYCLES_VERSION_MAJOR[ \t]+([0-9]+).*" "\\1" CYCLES_VERSION_MAJOR "${_ver_major_line}")
+string(REGEX REPLACE ".*CYCLES_VERSION_MINOR[ \t]+([0-9]+).*" "\\1" CYCLES_VERSION_MINOR "${_ver_minor_line}")
   
-    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/_version.py"
-      "CYCLES_VERSION = \"${CYCLES_VERSION_MAJOR}.${CYCLES_VERSION_MINOR}\"\n"
-    )
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/_version.py"
+    "CYCLES_VERSION = \"${CYCLES_VERSION_MAJOR}.${CYCLES_VERSION_MINOR}\"\n"
+)
   
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/python/cycles/" DESTINATION "houdini/scripts/python/cycles")
-    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_version.py" DESTINATION "houdini/scripts/python/cycles")
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/python/cycles/" DESTINATION "houdini/scripts/python/cycles")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_version.py" DESTINATION "houdini/scripts/python/cycles")
 
 
 install(CODE "
