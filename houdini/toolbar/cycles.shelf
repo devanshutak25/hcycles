@@ -37,7 +37,7 @@ node.setParmTemplateGroup(group)
 import loptoolutils
 
 # Create the Cycles render settings node and make it current
-settings = loptoolutils.genericTool(kwargs, 'rendersettings', 'cyclesrendersettings1')
+settings = loptoolutils.genericTool(kwargs, 'cycles::cyclesrendersettings::1.0', 'cyclesrendersettings1')
 settings.setCurrent(True)
 
 # Tell the next genericTool call to wire its input to the settings node
@@ -51,7 +51,7 @@ kwargs['nodepositiony'] = str(pos.y())
 
 # Create the USD Render ROP using the Cycles Hydra delegate
 rop = loptoolutils.genericTool(kwargs, 'usdrender_rop')
-rop.parm("rendersettings").setExpression(`chs(f"../{nodename}/primpath")`)
+rop.parm("rendersettings").setExpression(f'chs("../{name}/primpath")')
 rop.parm("renderer").set("HdCyclesPlugin")
 rop.parm("dosnapshot").set(0)
 
