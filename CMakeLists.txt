@@ -11,8 +11,6 @@ if (CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT FALSE)
 endif()
 
-# Fetch the precompiled libraries of Cycles, through its own wrapper: make.bat on Windows,
-# where there is no `make`.
 if (WIN32)
     set(CYCLES_MAKE_UPDATE "${CMAKE_CURRENT_SOURCE_DIR}/cycles/make.bat" update)
 else()
