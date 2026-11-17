@@ -14,7 +14,7 @@ def add_tools_shelf(definition):
        '    <script scriptType="python"><![CDATA[\n'
        'import loptoolutils\n'
        'loptoolutils.genericTool(kwargs, "$HDA_NAME")\n'
-       '    ]]</script>\n'
+       '    ]]></script>\n'
        '  </tool>\n'
        '</shelfDocument>\n'
     )
