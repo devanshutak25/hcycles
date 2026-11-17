@@ -27,22 +27,25 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_version.py" DESTINATION "houdini/scr
 
 
 install(CODE "
-  set(ENV{HOUDINI_PACKAGE_DIR}
-      \"\${CMAKE_INSTALL_PREFIX}/houdini/packages;&ENV{HOUDINI_PATH}\"
-  )
+    if(WIN32)
+        set(_sep \";\")
+    else()
+        set(_sep \":\")
+    endif()
+    set(ENV{HOUDINI_PATH} \"\${CMAKE_INSTALL_PREFIX}/houdini\${_sep}&\")
 
-  file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\")
+    file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\")
 
-  execute_process(
-      COMMAND \"${HYTHON_EXECUTABLE}\"
-              \"${CMAKE_CURRENT_SOURCE_DIR}/scripts/rendersettings.py\"
-              \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\"
-      RESULT_VARIABLE result
-  )
+    foreach(script rendersettings standardrendervars)
+        execute_process(
+            COMMAND \"${HYTHON_EXECUTABLE}\"
+                    \"${CMAKE_CURRENT_SOURCE_DIR}/scripts/\${script}.py\"
+                    \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\"
+            RESULT_VARIABLE result
+        )
 
-  if(NOT result EQUAL 0)
-      message(FATAL_ERROR
-          \"rendersettings.py failed during install\"
-      )
-  endif()
+        if(NOT result EQUAL 0)
+            message(FATAL_ERROR \"\${script}.py failed during install\")
+        endif()
+    endforeach()
 ")
