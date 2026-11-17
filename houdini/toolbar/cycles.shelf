@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<shelfDocument>
+
+    <!-- A tool for generating a cycles-specific material builder -->
+
+    <tool name="vop_cyclesmtlxsubnet" label="USD Cycles Material Builder" icon="$CYCLES_ROOT/icons/cycles.png">
+        <toolMenuContext name="network">
+            <contextOpType>Vop/materialbuilder</contextOpType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+import voptoolutils
+import hou
+import os
+
+mask = 'cycles ' + voptoolutils.USDPREVIEW_TAB_MASK
+node = voptoolutils.createMaskedUsdPreviewSubnet(kwargs, 'cyclesmaterial', mask, 'USD Cycles Material Builder', 'cycles')
+
+settings = hou.FolderParmTemplate('cycles_settings', 'Settings', folder_type=hou.folderType.Tabs)
+group = node.parmTemplateGroup()
+group.append(settings)
+node.setParmTemplateGroup(group)
+        ]]></script>
+    </tool>
+
+    <!-- A tool for generating a cycles rendersettings and render rop -->
+
+    <tool name="lop_cycles" label="Cycles (Setup)" icon="$CYCLES_ROOT/icons/cycles.png">
+    <toolMenuContext name="viewer">
+        <contextNetType>LOP</contextNetType>
+    </toolMenuContext>
+    <toolMenuContext name="network">
+        <contextNetType>LOP</contextNetType>
+    </toolMenuContext>
+    <toolSubmenu>Rendering/Cycles</toolSubmenu>
+    <script scriptType="python"><![CDATA[
+import loptoolutils
+
+# Create the Cycles render settings node and make it current
+settings = loptoolutils.genericTool(kwargs, 'rendersettings', 'cyclesrendersettings1')
+settings.setCurrent(True)
+
+# Tell the next genericTool call to wire its input to the settings node
+# and place the new node at the same position
+name = settings.name()
+pos = settings.position()
+kwargs['inputnodename'] = name
+kwargs['inputs'] = [(name, 0)]
+kwargs['nodepositionx'] = str(pos.x())
+kwargs['nodepositiony'] = str(pos.y())
+
+# Create the USD Render ROP using the Cycles Hydra delegate
+rop = loptoolutils.genericTool(kwargs, 'usdrender_rop')
+rop.parm("rendersettings").setExpression(`chs(f"../{nodename}/primpath")`)
+rop.parm("renderer").set("HdCyclesPlugin")
+rop.parm("dosnapshot").set(0)
+
+# Leave the settings node current and selected
+settings.setCurrent(True)
+settings.setSelected(True)
+    ]]></script>
+    </tool>
+</shelfDocument>
