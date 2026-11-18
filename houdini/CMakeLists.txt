@@ -30,10 +30,10 @@ install(CODE "
 
     file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\")
 
-    foreach(script rendersettings standardrendervars)
+    foreach(script lop_cycles_rendersettings lop_cycles_standardrendervars lop_cycles_renderproducts lop_cycles_cryptomatte)
         execute_process(
             COMMAND \"${HYTHON_EXECUTABLE}\"
-                    \"${CMAKE_CURRENT_SOURCE_DIR}/scripts/\${script}.py\"
+                    \"${CMAKE_CURRENT_SOURCE_DIR}/scripts/python/cycles/nodes/\${script}.py\"
                     \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\"
             RESULT_VARIABLE result
         )
