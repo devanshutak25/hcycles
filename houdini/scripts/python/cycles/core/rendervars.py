@@ -9,10 +9,9 @@ create_cycles_rendervar() authors a single render var and doesn't depend on any
 node, so it can be used from other tools.
 """
 
-import hou
 from pxr import Sdf, UsdRender
 
-from cycles.core.products import _define_parent, _prim_path
+from cycles.core.utils import define_parent, node_errors, prim_path, set_attr
 
 # Blender's View Layer > Passes, keyed by Cycles pass type (cycles/src/scene/pass.cpp),
 # as (label, RenderVar dataType).
@@ -55,7 +54,6 @@ DENOISING_PASSES = {
     "denoising_depth": "float",
 }
 
-
 # Colour passes are written as half float by default, like Karma.
 HALF_FORMATS = {"color3f": "color3h", "color4f": "color4h"}
 
@@ -75,8 +73,8 @@ def create_cycles_rendervar(stage, path, source_name, data_type="color3f", aov_n
     Raises:
         ValueError: If path isn't a valid absolute prim path.
     """
-    path = _prim_path(path, "Render var path")
-    _define_parent(stage, path.GetParentPath())
+    path = prim_path(path, "Render var path")
+    define_parent(stage, path.GetParentPath())
 
     var = UsdRender.Var.Define(stage, path)
     var.CreateSourceNameAttr(source_name)
@@ -85,20 +83,20 @@ def create_cycles_rendervar(stage, path, source_name, data_type="color3f", aov_n
 
     prim = var.GetPrim()
     prim.AddAppliedSchema("HuskRenderVarAPI")
-    prim.CreateAttribute("driver:parameters:aov:husk:name", Sdf.ValueTypeNames.String, custom=False).Set(
-        aov_name or path.name
-    )
-    prim.CreateAttribute("driver:parameters:aov:husk:format", Sdf.ValueTypeNames.Token, custom=False).Set(
-        aov_format or HALF_FORMATS.get(data_type, data_type)
-    )
+    set_attr(prim, "driver:parameters:aov:husk:name", Sdf.ValueTypeNames.String, aov_name or path.name)
+    set_attr(prim, "driver:parameters:aov:husk:format", Sdf.ValueTypeNames.Token,
+             aov_format or HALF_FORMATS.get(data_type, data_type))
     return var
 
 
 def create_pass_rendervars(node, stage, parent_path):
     """Define a RenderVar under parent_path for each enabled pass toggle on node.
 
+    Each var gets cycles:alpha_threshold from the node's Alpha Threshold parm.
+
     Returns the render var paths, in the order the toggles appear on the node.
     """
+    alpha_threshold = node.evalParm("cycles_alpha_threshold")
     paths = []
     for name, (_, data_type) in {**DATA_PASSES, **LIGHT_PASSES}.items():
         if not node.evalParm(name):
@@ -106,14 +104,13 @@ def create_pass_rendervars(node, stage, parent_path):
         passes = DENOISING_PASSES if name == "denoising" else {name: data_type}
         for source, source_type in passes.items():
             var = create_cycles_rendervar(stage, parent_path.AppendChild(source), source, source_type)
+            set_attr(var.GetPrim(), "cycles:alpha_threshold", Sdf.ValueTypeNames.Float, alpha_threshold)
             paths.append(var.GetPath())
     return paths
 
 
+@node_errors
 def rendervars_from_node(node, stage):
     """Define one RenderVar per enabled pass toggle on the node."""
-    try:
-        parent_path = _prim_path(node.evalParm("parentprimpath"), "Parent Primitive Path")
-        create_pass_rendervars(node, stage, parent_path)
-    except ValueError as e:
-        raise hou.NodeError(str(e))
+    parent_path = prim_path(node.evalParm("parentprimpath"), "Parent Primitive Path")
+    create_pass_rendervars(node, stage, parent_path)

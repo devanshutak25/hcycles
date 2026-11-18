@@ -6,17 +6,18 @@ cycles::cyclescryptomatte HDA:
     cryptomattes_from_node(node.parent(), node.editableStage())
 """
 
-import hou
 from pxr import Sdf, Tf, UsdRender
 
 from cycles.core.products import create_cycles_product, metadata_from_node
 from cycles.core.rendervars import create_cycles_rendervar
+from cycles.core.utils import add_targets, expand_prims, node_errors
 
-# Parm prefix on the HDA -> Cycles cryptomatte type (cycles/src/scene/film.cpp).
+# Default cryptomatte name -> Cycles cryptomatte type (cycles/src/scene/film.cpp).
+# The lowercased name prefixes the cryptomatte's parms on the HDAs, e.g. "cryptoobjects_enable".
 CRYPTOMATTES = {
-    "cryptoobjects": "object",
-    "cryptomaterials": "material",
-    "cryptoassets": "asset",
+    "CryptoObjects": "object",
+    "CryptoMaterials": "material",
+    "CryptoAssets": "asset",
 }
 
 VARS_PATH = Sdf.Path("/Render/Products/Vars")
@@ -31,7 +32,8 @@ def create_cryptomatte_rendervars(node, stage, parent_path):
         ValueError: If a cryptomatte name isn't a valid primitive name.
     """
     paths = []
-    for prefix, kind in CRYPTOMATTES.items():
+    for crypto, kind in CRYPTOMATTES.items():
+        prefix = crypto.lower()
         if not node.evalParm(f"{prefix}_enable"):
             continue
 
@@ -55,38 +57,24 @@ def create_cryptomatte_rendervars(node, stage, parent_path):
     return paths
 
 
+@node_errors
 def cryptomattes_from_node(node, stage):
     """Define the RenderVars for each enabled cryptomatte and add them to products."""
-    try:
-        var_paths = create_cryptomatte_rendervars(node, stage, VARS_PATH)
+    var_paths = create_cryptomatte_rendervars(node, stage, VARS_PATH)
 
-        mode = node.evalParm("renderproductmode")
-        if mode == 0:
-            for prim in _expand(node, stage, node.evalParm("renderproducts"), UsdRender.Product):
-                _add_targets(UsdRender.Product(prim).CreateOrderedVarsRel(), var_paths)
-        elif mode == 1:
-            product = create_cycles_product(
-                stage,
-                node.evalParm("renderproductpath"),
-                product_name=node.evalParm("cryptopicture").strip(),
-                ordered_vars=var_paths,
-            )
-            metadata_from_node(node, product.GetPrim())
-            for prim in _expand(node, stage, node.evalParm("rendersettings"), UsdRender.Settings):
-                _add_targets(UsdRender.Settings(prim).CreateProductsRel(), [product.GetPath()])
-        else:
-            raise ValueError("Create Render Product for Each ID isn't supported yet.")
-    except ValueError as e:
-        raise hou.NodeError(str(e))
-
-
-def _expand(node, stage, pattern, schema):
-    """Prims matching a prim pattern that are of the given schema type."""
-    prims = (stage.GetPrimAtPath(p) for p in hou.LopSelectionRule(pattern).expandedPaths(lopnode=node, stage=stage))
-    return [prim for prim in prims if prim.IsA(schema)]
-
-
-def _add_targets(rel, paths):
-    """Append paths to a relationship's targets, skipping ones already there."""
-    targets = rel.GetTargets()
-    rel.SetTargets(targets + [p for p in paths if p not in targets])
+    mode = node.evalParm("renderproductmode")
+    if mode == 0:
+        for prim in expand_prims(node, stage, node.evalParm("renderproducts"), UsdRender.Product):
+            add_targets(UsdRender.Product(prim).CreateOrderedVarsRel(), var_paths)
+    elif mode == 1:
+        product = create_cycles_product(
+            stage,
+            node.evalParm("renderproductpath"),
+            product_name=node.evalParm("cryptopicture").strip(),
+            ordered_vars=var_paths,
+        )
+        metadata_from_node(node, product.GetPrim())
+        for prim in expand_prims(node, stage, node.evalParm("rendersettings"), UsdRender.Settings):
+            add_targets(UsdRender.Settings(prim).CreateProductsRel(), [product.GetPath()])
+    else:
+        raise ValueError("Create Render Product for Each ID isn't supported yet.")
