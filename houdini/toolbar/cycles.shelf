@@ -51,7 +51,7 @@ kwargs['nodepositiony'] = str(pos.y() - 0.5)
 
 # Create the Render Pass node
 render_pass = loptoolutils.genericTool(kwargs, 'renderpass')
-render_pass.parm("renderSource").set('{settings.parm("primpath")}')
+render_pass.parm("renderSource").setExpression(f'ch("../{settings.parm}/primpath")')
 
 kwargs['inputnodename'] = render_pass.name()
 kwargs['inputs'] = [(render_pass.name(), 0)]

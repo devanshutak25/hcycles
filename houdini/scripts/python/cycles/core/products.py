@@ -1,62 +1,144 @@
-"""Build USD RenderProduct prims from a Cycles Render Products LOP.
+"""Build USD RenderProduct prims for Cycles.
 
-Called from the Python Script LOP inside the cycles::cyclesrenderproducts HDA:
+products_from_node() is called from the Python Script LOP inside the
+cycles::cyclesrenderproducts HDA:
 
     products_from_node(node.parent(), node.editableStage())
+
+create_cycles_product() authors a single product and doesn't depend on any
+node, so it can be used from other tools.
 """
 
 import hou
 from pxr import Sdf, Tf, UsdGeom, UsdRender
 
-# Attribute husk reads the output colorspace from (same as SideFX's Render Product LOP).
-OUTPUT_COLORSPACE_ATTR = "driver:parameters:husk:output_colorspace"
 
+def create_cycles_product(
+    stage,
+    path,
+    product_name="",
+    ordered_vars=(),
+    camera=None,
+    output_colorspace=None,
+    colorspace_mode="set",
+):
+    """Define (or update) a raster RenderProduct at path and return it.
+
+    Args:
+        stage: The Usd.Stage to author on.
+        path: Absolute prim path of the product. A missing parent is created as a Scope.
+        product_name: Output file the product writes, e.g. "$HIP/render/beauty.$F4.exr".
+            Left unauthored when empty.
+        ordered_vars: RenderVar paths, in channel order.
+        camera: Camera prim path. Left unauthored when empty.
+        output_colorspace: Colorspace husk writes the image in. Left alone when None.
+        colorspace_mode: How to author output_colorspace, using the Edit Properties
+            modes: "set", "setnotauthored", "setexisting" or "block".
+
+    Raises:
+        ValueError: If path or camera isn't a valid absolute prim path, or
+            colorspace_mode isn't recognised.
+    """
+    path = _prim_path(path, "Render product path")
+    _define_parent(stage, path.GetParentPath())
+
+    product = UsdRender.Product.Define(stage, path)
+    product.GetPrim().AddAppliedSchema("HuskRenderProductAPI")
+    product.CreateProductTypeAttr(UsdRender.Tokens.raster)
+
+    if product_name:
+        product.CreateProductNameAttr(product_name)
+
+    product.CreateOrderedVarsRel().SetTargets([Sdf.Path(str(p)) for p in ordered_vars])
+
+    if camera:
+        product.CreateCameraRel().SetTargets([_prim_path(camera, f"{path} camera")])
+
+    if output_colorspace is not None or colorspace_mode == "block":
+        _apply_output_colorspace(product.GetPrim(), colorspace_mode, output_colorspace)
+
+    return product
 
 def products_from_node(node, stage):
     """Define one RenderProduct per enabled entry in the node's multiparm."""
-    parent_path = _prim_path(node.evalParm("parentprimpath"), "Parent Primitive Path")
-    _define_parent(stage, parent_path)
+    try:
+        parent_path = _prim_path(node.evalParm("parentprimpath"), "Parent Primitive Path")
 
-    default_vars = node.evalParm("orderedVars")
-    default_camera = node.evalParm("camera")
-    default_cs = node.evalParm("outputcs") if node.evalParm("dooutputcs") else None
+        default_vars = node.evalParm("orderedVars")
+        default_camera = node.evalParm("camera")
+        default_cs = node.evalParm("outputcs") if node.evalParm("dooutputcs") else None
 
-    seen = set()
-    for i in _instance_indices(node):
-        if not node.evalParm(f"enable_{i}"):
-            continue
+        seen = set()
+        for i in _instance_indices(node):
+            if not node.evalParm(f"enable_{i}"):
+                continue
 
-        name = node.evalParm(f"primname_{i}").strip()
-        if not name or not Tf.IsValidIdentifier(name):
-            raise hou.NodeError(
-                f"Render product {i}: '{name}' is not a valid primitive name. "
-                f"Try '{Tf.MakeValidIdentifier(name or 'product')}'."
+            name = node.evalParm(f"primname_{i}").strip()
+            if not name or not Tf.IsValidIdentifier(name):
+                raise ValueError(
+                    f"Render product {i}: '{name}' is not a valid primitive name. "
+                    f"Try '{Tf.MakeValidIdentifier(name or 'product')}'."
+                )
+            if name in seen:
+                raise ValueError(f"Render product {i}: the name '{name}' is used more than once.")
+            seen.add(name)
+
+            vars_pattern = node.evalParm(f"orderedVars_{i}") if node.evalParm(f"doorderedVars_{i}") else default_vars
+            camera = node.evalParm(f"camera_{i}") if node.evalParm(f"docamera_{i}") else default_camera
+
+            # "none" (Do Nothing) falls back to the Common Settings colorspace when that is enabled.
+            cs_mode = node.evalParm(f"dooutputcs_{i}")
+            cs_value = node.evalParm(f"outputcs_{i}")
+            if cs_mode == "none":
+                cs_mode, cs_value = "set", default_cs
+
+            create_cycles_product(
+                stage,
+                parent_path.AppendChild(name),
+                product_name=node.evalParm(f"productName_{i}").strip(),
+                ordered_vars=_render_var_paths(node, stage, vars_pattern),
+                camera=camera.strip(),
+                output_colorspace=cs_value,
+                colorspace_mode=cs_mode,
             )
-        if name in seen:
-            raise hou.NodeError(f"Render product {i}: the name '{name}' is used more than once.")
-        seen.add(name)
+    except ValueError as e:
+        raise hou.NodeError(str(e))
 
-        product = UsdRender.Product.Define(stage, parent_path.AppendChild(name))
-        product.CreateProductTypeAttr(UsdRender.Tokens.raster)
 
-        product_name = node.evalParm(f"productName_{i}").strip()
-        if product_name:
-            product.CreateProductNameAttr(product_name)
+def metadata_from_node(node, prim):
+    """Author the EXR metadata parms (see metadata_parm_template) on a RenderProduct prim.
 
-        vars_pattern = node.evalParm(f"orderedVars_{i}") if node.evalParm(f"doorderedVars_{i}") else default_vars
-        product.CreateOrderedVarsRel().SetTargets(_render_var_paths(node, stage, vars_pattern))
+    Uses the same driver:parameters:husk:* attributes as Karma's render products.
+    """
+    for name in ("artist", "comment", "hostname"):
+        value = node.evalParm(name).strip()
+        if value:
+            _set_attr(prim, f"driver:parameters:husk:{name}", Sdf.ValueTypeNames.String, value)
 
-        camera = node.evalParm(f"camera_{i}") if node.evalParm(f"docamera_{i}") else default_camera
-        camera = camera.strip()
-        if camera:
-            product.CreateCameraRel().SetTargets([_prim_path(camera, f"Render product {i} camera")])
+    compression = node.evalParm("compression")
+    _set_attr(prim, "driver:parameters:husk:OpenEXR:compression", Sdf.ValueTypeNames.String, compression)
+    if compression in ("dwaa", "dwab"):
+        _set_attr(prim, "driver:parameters:husk:OpenEXR:dwa_compression", Sdf.ValueTypeNames.Int,
+                  int(node.evalParm("dwa_cmpression")))
 
-        _apply_output_colorspace(
-            product.GetPrim(),
-            node.evalParm(f"dooutputcs_{i}"),
-            node.evalParm(f"outputcs_{i}"),
-            default_cs,
-        )
+    value_types = {
+        "string": Sdf.ValueTypeNames.String,
+        "int": Sdf.ValueTypeNames.Int,
+        "float": Sdf.ValueTypeNames.Float,
+        "color": Sdf.ValueTypeNames.Color3f,
+    }
+    for i in range(1, node.evalParm("custom_metadata") + 1):
+        key = node.evalParm(f"metadata_key{i}").strip()
+        if not key:
+            continue
+        kind = node.evalParm(f"metadata_type{i}")
+        value = node.evalParmTuple(f"metadata_{kind}{i}")
+        _set_attr(prim, f"driver:parameters:husk:{key}", value_types[kind],
+                  value if kind == "color" else value[0])
+
+
+def _set_attr(prim, name, type_name, value):
+    prim.CreateAttribute(name, type_name, custom=False).Set(value)
 
 
 def _instance_indices(node):
@@ -67,14 +149,14 @@ def _instance_indices(node):
 
 
 def _prim_path(value, label):
-    value = value.strip()
+    value = str(value).strip()
     if not Sdf.Path.IsValidPathString(value) or not Sdf.Path(value).IsAbsolutePath():
-        raise hou.NodeError(f"{label}: '{value}' is not a valid absolute primitive path.")
+        raise ValueError(f"{label}: '{value}' is not a valid absolute primitive path.")
     return Sdf.Path(value)
 
 
 def _define_parent(stage, path):
-    """Make sure the products' parent exists, as a Scope if this node creates it."""
+    """Make sure the products' parent exists, as a Scope if it has to be created."""
     if path == Sdf.Path.absoluteRootPath:
         return
     if not stage.GetPrimAtPath(path).IsValid():
@@ -109,28 +191,23 @@ def _render_var_paths(node, stage, pattern):
     return paths
 
 
-def _apply_output_colorspace(prim, control, value, default):
-    """Author the husk output colorspace using the Edit Properties control modes.
+def _apply_output_colorspace(prim, mode, value):
+    """Author the husk output colorspace using the Edit Properties control modes."""
+    attr = prim.GetAttribute("driver:parameters:husk:output_colorspace")
 
-    "none" (Do Nothing) falls back to the Common Settings colorspace when that
-    is enabled.
-    """
-    attr = prim.GetAttribute(OUTPUT_COLORSPACE_ATTR)
-
-    if control == "none":
-        if default:
-            _colorspace_attr(prim).Set(default)
-    elif control == "set":
+    if mode == "set":
         _colorspace_attr(prim).Set(value)
-    elif control == "setnotauthored":
+    elif mode == "setnotauthored":
         if not (attr and attr.HasAuthoredValue()):
             _colorspace_attr(prim).Set(value)
-    elif control == "setexisting":
+    elif mode == "setexisting":
         if attr and attr.HasAuthoredValue():
             attr.Set(value)
-    elif control == "block":
+    elif mode == "block":
         _colorspace_attr(prim).Block()
+    else:
+        raise ValueError(f"{prim.GetPath()}: unknown colorspace mode '{mode}'.")
 
 
 def _colorspace_attr(prim):
-    return prim.CreateAttribute(OUTPUT_COLORSPACE_ATTR, Sdf.ValueTypeNames.String, custom=False)
+    return prim.CreateAttribute("driver:parameters:husk:output_colorspace", Sdf.ValueTypeNames.String, custom=False)

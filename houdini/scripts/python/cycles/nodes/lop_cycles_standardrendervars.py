@@ -6,7 +6,61 @@ import hou
 # This file runs as a standalone script (`hython cycles/nodes/<name>.py <install_dir>`),
 # so put scripts/python on the path to import the cycles package.
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from cycles.nodes import add_tools_shelf, primpath_parm_template, staging_hda_path  # noqa: E402
+from cycles.core.rendervars import DATA_PASSES, LIGHT_PASSES  # noqa: E402
+from cycles.nodes import add_tools_shelf, folder_parm_template, primpath_parm_template, staging_hda_path  # noqa: E402
+
+def pass_toggles(passes):
+    # Auto enable combined and depth
+    return [
+        hou.ToggleParmTemplate(name, label, default_value=name in ("combined", "depth"))
+        for name, (label, _) in passes.items()
+    ]
+
+
+def cycles_rendervars_parm_template():
+    return folder_parm_template(
+        "passes_folder",
+        "Passes",
+        hou.folderType.Collapsible,
+        [
+            folder_parm_template(
+                "passes_data_folder",
+                "Data",
+                hou.folderType.Collapsible,
+                pass_toggles(DATA_PASSES) + [
+                    hou.FloatParmTemplate(
+                        name="cycles_alpha_threshold",
+                        label="Alpha Threshold",
+                        num_components=1,
+                        default_value=(0.5,), 
+                        min=0.0,
+                        max=1.0,
+                        min_is_strict=True,
+                        max_is_strict=True
+                    )
+                ],
+                tags={
+                    "group_default": "1",
+                    "group_type": "collapsible",
+                }
+            ),
+            folder_parm_template(
+                "passes_light_folder",
+                "Light",
+                hou.folderType.Collapsible,
+                pass_toggles(LIGHT_PASSES),
+                tags={
+                    "group_default": "1",
+                    "group_type": "collapsible",
+                }
+            ),
+        ],
+        tags={
+            "group_default": "1",
+            "group_type": "collapsible",
+        }
+    )
+    
 
 def create_ptg(hda):
     ptg = hou.ParmTemplateGroup()
@@ -17,6 +71,8 @@ def create_ptg(hda):
         "/Render/Products/Vars"
     ))
     
+    ptg.append(cycles_rendervars_parm_template())
+
     return ptg
 
 def create_hda(install):

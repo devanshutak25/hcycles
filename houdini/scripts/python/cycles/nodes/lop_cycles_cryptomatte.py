@@ -8,6 +8,175 @@ import hou
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 from cycles.nodes import add_tools_shelf, primpath_parm_template, folder_parm_template, staging_hda_path  # noqa: E402
 
+
+def metadata_parm_template():
+    return [
+        hou.StringParmTemplate(
+            name="artist",
+            label="Artist",
+            num_components=1,
+            default_value=("",)
+        ),
+        hou.StringParmTemplate(
+            name="comment",
+            label="Comment",
+            num_components=1,
+            default_value=("",)
+        ),
+        hou.StringParmTemplate(
+            name="hostname",
+            label="Hostname",
+            num_components=1,
+            default_value=("",)
+        ),
+        hou.StringParmTemplate(
+            name="compression",
+            label="EXR Compression",
+            num_components=1,
+            default_value=("zip",),
+            menu_items=("none", "dwab", "dwaa", "piz", "rle", "zips", "zip", "pix", "b44", "b44a"),
+            menu_labels=(
+                "No compression", 
+                "DWA-B, Lossy and Fast (256-scanline block)", 
+                "DWA-A, Lossy and Fast (32-scanline block)",
+                "PIZ Wavelet",
+                "Runlength Encoding",
+                "ZIP (Single scanline)",
+                "ZIP (Multi-scanline blocks)",
+                "PXR24 (32 bit float compression, lossy)",
+                "B44 (4x4) block compression, lossy",
+                "B44A (4x4 block extra compression, lossy)"
+            ), 
+            menu_type=hou.menuType.Normal,
+        ),
+        hou.FloatParmTemplate(
+            name="dwa_cmpression",
+            label="DWA Compression Level",
+            num_components=1,
+            default_value=(85.0,), 
+            min=1.0,
+            max=200.0,
+            conditionals={
+                hou.parmCondType.HideWhen: "{ compression != dwaa compression != dwab }"
+            },
+        ),
+        hou.FolderParmTemplate(
+            name="custom_metadata",
+            label="Custom Metadata",
+            folder_type=hou.folderType.MultiparmBlock,
+            parm_templates=(
+                hou.StringParmTemplate(
+                    name="metadata_type#",
+                    label="Type",
+                    num_components=1,
+                    default_value=("string",),
+                    menu_items=("string", "int", "float", "color"),
+                    menu_labels=("String", "Integer", "Float", "Color"),
+                    menu_type=hou.menuType.Normal,
+                ),
+                hou.StringParmTemplate(
+                    name="metadata_key#",
+                    label="Key",
+                    num_components=1,
+                    default_value=("",),
+                ),
+                hou.StringParmTemplate(
+                    name="metadata_string#",
+                    label="Value",
+                    num_components=1,
+                    default_value=("",),
+                    conditionals={
+                        hou.parmCondType.HideWhen: "{ metadata_type# != string }"
+                    },
+                ),
+                hou.IntParmTemplate(
+                    name="metadata_int#",
+                    label="Value",
+                    num_components=1,
+                    default_value=(0,),
+                    conditionals={
+                        hou.parmCondType.HideWhen: "{ metadata_type# != int }"
+                    },
+                ),
+                hou.FloatParmTemplate(
+                    name="metadata_float#",
+                    label="Value",
+                    num_components=1,
+                    default_value=(0.0,),
+                    conditionals={
+                        hou.parmCondType.HideWhen: "{ metadata_type# != float }"
+                    },
+                ),
+                hou.FloatParmTemplate(
+                    name="metadata_color#",
+                    label="Value",
+                    num_components=3,
+                    default_value=(1.0, 1.0, 1.0),
+                    naming_scheme=hou.parmNamingScheme.RGBA,
+                    conditionals={
+                        hou.parmCondType.HideWhen: "{ metadata_type# != color }"
+                    },
+                )
+            )
+        )
+    ]
+
+
+def cryptomattes_parm_template():
+    cryptomatte_folders = []
+
+    for crypto in ["CryptoObjects", "CryptoMaterials", "CryptoAssets"]:
+        crypto_lower = crypto.lower()
+        crypto_label = crypto.replace("Crypto", "")
+        
+        # Toggle to enable/disable the section
+        enable_parm = hou.ToggleParmTemplate(
+            name=f"{crypto_lower}_enable",
+            label=f"Enable {crypto}",
+            default_value=False,
+            is_label_hidden=True,
+            join_with_next=True
+        )
+        
+        # Folder containing the string and int parms, controlled by the toggle
+        crypto_sub_folder = folder_parm_template(
+            f"{crypto_lower}_subfolder",
+            crypto_label,
+            hou.folderType.Collapsible,
+            [
+                hou.StringParmTemplate(
+                    name=f"{crypto_lower}_name",
+                    label="Crypto Name",
+                    num_components=1,
+                    default_value=(crypto,),
+                    conditionals={
+                        hou.parmCondType.DisableWhen: f"{{ {crypto_lower}_enable == 0 }}"
+                    },
+                ),
+                hou.IntParmTemplate(
+                    name=f"{crypto_lower}_levels",
+                    label="Levels",
+                    num_components=1,
+                    default_value=(6,),
+                    min=2,
+                    max=16,
+                    conditionals={
+                        hou.parmCondType.DisableWhen: f"{{ {crypto_lower}_enable == 0 }}"
+                    },
+                ),
+            ],
+            {
+                "group_default": "0",
+                "group_type": "collapsible",
+                "sidefx::header_toggle": f"{crypto_lower}_enable",
+                "sidefx::header_parm": f"{crypto_lower}_name",
+            },
+        )
+    
+        cryptomatte_folders.extend([enable_parm, crypto_sub_folder])
+        
+    return cryptomatte_folders
+
 def create_ptg(hda):
     ptg = hou.ParmTemplateGroup()
     
@@ -103,58 +272,7 @@ def create_ptg(hda):
         "metadata_folder",
         "Meta Data",
         hou.folderType.Collapsible,
-        [
-            hou.StringParmTemplate(
-                name="artist",
-                label="Artist",
-                num_components=1,
-                default_value=("",)
-            ),
-            hou.StringParmTemplate(
-                name="comment",
-                label="Comment",
-                num_components=1,
-                default_value=("",)
-            ),
-            hou.StringParmTemplate(
-                name="hostname",
-                label="Hostname",
-                num_components=1,
-                default_value=("",)
-            ),
-            hou.StringParmTemplate(
-                name="compression",
-                label="EXR Compression",
-                num_components=1,
-                default_value=("zip",),
-                menu_items=("none", "dwab", "dwaa", "piz", "rle", "zips", "zip", "pix", "b44", "b44a"),
-                menu_labels=(
-                    "No compression", 
-                    "DWA-B, Lossy and Fast (256-scanline block)", 
-                    "DWA-A, Lossy and Fast (32-scanline block)",
-                    "PIZ Wavelet",
-                    "Runlength Encoding",
-                    "ZIP (Single scanline)",
-                    "ZIP (Multi-scanline blocks)",
-                    "PXR24 (32 bit float compression, lossy)",
-                    "B44 (4x4) block compression, lossy",
-                    "B44A (4x4 block extra compression, lossy)"
-                ), 
-                menu_type=hou.menuType.Normal,
-                join_with_next=True
-            ),
-            hou.FloatParmTemplate(
-                name="dwa_cmpression",
-                label="DWA Compression Level",
-                num_components=1,
-                default_value=(85.0,), 
-                min=1.0,
-                max=200.0,
-                conditionals={
-                    hou.parmCondType.HideWhen: "{ compression != dwaa compression != dwab }"
-                },
-            )
-        ],
+        metadata_parm_template(),
         {
             "group_default": "0",
             "group_type": "collapsible",
@@ -182,14 +300,14 @@ def create_ptg(hda):
     ))
     
     ptg.append(folder_parm_template(
-            "cryptomatte_folder",
-            "Cryptomatte IDs", 
-            hou.folderType.Collapsible,
-            [],
-            {
-                "group_default": "1",
-                "group_type": "collapsible",
-            },
+        "cryptomatte_folder",
+        "Cryptomatte IDs", 
+        hou.folderType.Collapsible,
+        cryptomattes_parm_template(),
+        {
+            "group_default": "1",
+            "group_type": "collapsible",
+        },
     ))
     
     return ptg

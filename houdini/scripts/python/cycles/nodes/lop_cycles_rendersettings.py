@@ -8,6 +8,8 @@ import loputils
 # so put scripts/python on the path to import the cycles package.
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 from cycles.nodes import add_tools_shelf, primpath_parm_template, folder_parm_template, copy_parm_template, link_parm, staging_hda_path  # noqa: E402
+from cycles.nodes.lop_cycles_standardrendervars import cycles_rendervars_parm_template
+from cycles.nodes.lop_cycles_cryptomatte import metadata_parm_template, cryptomattes_parm_template
 
 def create_internal_nodes(subnet):
     subnet_input = subnet.indirectInputs()[0]
@@ -37,7 +39,11 @@ def create_internal_nodes(subnet):
     rendersettings.setInput(0, warn)
     
     python = subnet.createNode("pythonscript", "pythonscript")
-    python.parm("python").set("")
+    python.parm("python").set(
+        "from cycles.core.settings import settings_from_node\n"
+        "node = hou.pwd()\n"
+        "settings_from_node(node.parent(), node.editableStage())\n"
+    )
 
     python.setInput(0, rendersettings)
     
@@ -145,6 +151,22 @@ def create_ptg(hda):
             [cameraeffects_folder],
         )
     )
+    
+    rendervars_folder = folder_parm_template(
+        "rendervars_folder",
+        "AOVs (Passes / RenderVars)",
+        hou.folderType.Tabs,
+        [cycles_rendervars_parm_template(), folder_parm_template(
+            "cryptomatte_folder",
+            "Cryptomattes", 
+            hou.folderType.Collapsible,
+            cryptomattes_parm_template(),
+            {
+                "group_default": "1",
+                "group_type": "collapsible",
+            },
+        )]
+    )
 
     # Image Output > Aspect Ratio
     aspectratio_folder = folder_parm_template(
@@ -163,116 +185,7 @@ def create_ptg(hda):
         "metadata_folder",
         "Meta Data",
         hou.folderType.Tabs,
-        [
-            hou.StringParmTemplate(
-                name="artist",
-                label="Artist",
-                num_components=1,
-                default_value=("",)
-            ),
-            hou.StringParmTemplate(
-                name="comment",
-                label="Comment",
-                num_components=1,
-                default_value=("",)
-            ),
-            hou.StringParmTemplate(
-                name="hostname",
-                label="Hostname",
-                num_components=1,
-                default_value=("",)
-            ),
-            hou.StringParmTemplate(
-                name="compression",
-                label="EXR Compression",
-                num_components=1,
-                default_value=("zip",),
-                menu_items=("none", "dwab", "dwaa", "piz", "rle", "zips", "zip", "pix", "b44", "b44a"),
-                menu_labels=(
-                    "No compression", 
-                    "DWA-B, Lossy and Fast (256-scanline block)", 
-                    "DWA-A, Lossy and Fast (32-scanline block)",
-                    "PIZ Wavelet",
-                    "Runlength Encoding",
-                    "ZIP (Single scanline)",
-                    "ZIP (Multi-scanline blocks)",
-                    "PXR24 (32 bit float compression, lossy)",
-                    "B44 (4x4) block compression, lossy",
-                    "B44A (4x4 block extra compression, lossy)"
-                ), 
-                menu_type=hou.menuType.Normal,
-            ),
-            hou.FloatParmTemplate(
-                name="dwa_cmpression",
-                label="DWA Compression Level",
-                num_components=1,
-                default_value=(85.0,), 
-                min=1.0,
-                max=200.0,
-                conditionals={
-                    hou.parmCondType.HideWhen: "{ compression != dwaa compression != dwab }"
-                },
-            ),
-            hou.FolderParmTemplate(
-                name="custom_metadata",
-                label="Custom Metadata",
-                folder_type=hou.folderType.MultiparmBlock,
-                parm_templates=(
-                    hou.StringParmTemplate(
-                        name="metadata_type#",
-                        label="Type",
-                        num_components=1,
-                        default_value=("string",),
-                        menu_items=("string", "int", "float", "color"),
-                        menu_labels=("String", "Integer", "Float", "Color"),
-                        menu_type=hou.menuType.Normal,
-                    ),
-                    hou.StringParmTemplate(
-                        name="metadata_key#",
-                        label="Key",
-                        num_components=1,
-                        default_value=("",),
-                    ),
-                    hou.StringParmTemplate(
-                        name="metadata_string#",
-                        label="Value",
-                        num_components=1,
-                        default_value=("",),
-                        conditionals={
-                            hou.parmCondType.HideWhen: "{ metadata_type# != string }"
-                        },
-                    ),
-                    hou.IntParmTemplate(
-                        name="metadata_int#",
-                        label="Value",
-                        num_components=1,
-                        default_value=(0,),
-                        conditionals={
-                            hou.parmCondType.HideWhen: "{ metadata_type# != int }"
-                        },
-                    ),
-                    hou.FloatParmTemplate(
-                        name="metadata_float#",
-                        label="Value",
-                        num_components=1,
-                        default_value=(0.0,),
-                        conditionals={
-                            hou.parmCondType.HideWhen: "{ metadata_type# != float }"
-                        },
-                    ),
-                    hou.FloatParmTemplate(
-                        name="metadata_color#",
-                        label="Value",
-                        num_components=3,
-                        default_value=(1.0, 1.0, 1.0),
-                        naming_scheme=hou.parmNamingScheme.RGBA,
-                        conditionals={
-                            hou.parmCondType.HideWhen: "{ metadata_type# != color }"
-                        },
-                    )
-                )
-            )
-        ],
+        metadata_parm_template()
     )
 
     ptg.append(
@@ -280,7 +193,7 @@ def create_ptg(hda):
             "imageoutput_folder",
             "Image Output",
             hou.folderType.Tabs,
-            [aspectratio_folder, metadata_folder],
+            [rendervars_folder, aspectratio_folder, metadata_folder],
         )
     )
 
