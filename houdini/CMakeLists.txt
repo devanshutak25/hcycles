@@ -22,7 +22,10 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/_version.py"
     "CYCLES_VERSION = \"${CYCLES_VERSION_MAJOR}.${CYCLES_VERSION_MINOR}\"\n"
 )
   
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/python/cycles/" DESTINATION "houdini/scripts/python/cycles")
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/python/cycles/" DESTINATION "houdini/scripts/python/cycles"
+    PATTERN "__pycache__" EXCLUDE
+    PATTERN "*.pyc" EXCLUDE
+)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/_version.py" DESTINATION "houdini/scripts/python/cycles")
 
 install(CODE "

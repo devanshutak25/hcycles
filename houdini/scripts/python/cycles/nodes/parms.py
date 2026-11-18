@@ -65,7 +65,7 @@ def passes_parm_template():
     def toggles(passes):
         # Blender enables Combined and Z by default.
         return [
-            hou.ToggleParmTemplate(name, label, default_value=name in ("combined", "depth"))
+            hou.ToggleParmTemplate(name, label, default_value=name in ("color", "depth"))
             for name, (label, _) in passes.items()
         ]
 

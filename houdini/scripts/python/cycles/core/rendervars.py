@@ -14,9 +14,10 @@ from pxr import Sdf, UsdRender
 from cycles.core.utils import define_parent, node_errors, prim_path, set_attr
 
 # Blender's View Layer > Passes, keyed by Cycles pass type (cycles/src/scene/pass.cpp),
-# as (label, RenderVar dataType).
+# as (label, RenderVar dataType). Combined is keyed by its Hydra AOV name, color, because
+# that's the name the Hydra delegate knows it by (kAovToPass in cycles/src/hydra/session.cpp).
 DATA_PASSES = {
-    "combined": ("Combined", "color4f"),
+    "color": ("color (Combined)", "color4f"),
     "depth": ("Z", "float"),
     "mist": ("Mist", "float"),
     "position": ("Position", "float3"),
