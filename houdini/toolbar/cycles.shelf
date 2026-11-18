@@ -36,26 +36,34 @@ node.setParmTemplateGroup(group)
     <script scriptType="python"><![CDATA[
 import loptoolutils
 
-# Create the Cycles render settings node and make it current
+# Create the Cycles render settings node
 settings = loptoolutils.genericTool(kwargs, 'cycles::cyclesrendersettings::1.0', 'cyclesrendersettings1')
 settings.setCurrent(True)
 
 # Tell the next genericTool call to wire its input to the settings node
 # and place the new node at the same position
-name = settings.name()
+settings_name = settings.name()
 pos = settings.position()
-kwargs['inputnodename'] = name
-kwargs['inputs'] = [(name, 0)]
+kwargs['inputnodename'] = settings_name
+kwargs['inputs'] = [(settings_name, 0)]
 kwargs['nodepositionx'] = str(pos.x())
-kwargs['nodepositiony'] = str(pos.y())
+kwargs['nodepositiony'] = str(pos.y() - 0.5)
+
+# Create the Render Pass node
+render_pass = loptoolutils.genericTool(kwargs, 'renderpass')
+render_pass.parm("renderSource").setExpression(f'ch("../{settings.parm}/primpath")')
+
+kwargs['inputnodename'] = render_pass.name()
+kwargs['inputs'] = [(render_pass.name(), 0)]
+kwargs['nodepositiony'] = str(pos.y() - 1.0)
 
 # Create the USD Render ROP using the Cycles Hydra delegate
 rop = loptoolutils.genericTool(kwargs, 'usdrender_rop')
-rop.parm("rendersettings").setExpression(f'chs("../{name}/primpath")')
+rop.parm("rendersettings").setExpression(f'chs("../{settings_name}/primpath")')
 rop.parm("renderer").set("HdCyclesPlugin")
+rop.parm("husk_instantshutter").setExpression(f'ch("../{settings_name}/rendersettings/disableMotionBlur")')
 rop.parm("dosnapshot").set(0)
 
-# Leave the settings node current and selected
 settings.setCurrent(True)
 settings.setSelected(True)
     ]]></script>
