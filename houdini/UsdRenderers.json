@@ -3,7 +3,9 @@
         "menulabel": "Cycles",
         "menupriority": 10,
         "defaultpurposes": [ "render" ],
-        "depthstyle": "opengl",
+        "depthstyle": "linear",
+        "drawmodesupport": true,
+        "needsselection": true,
         "restartrendersettings" : [],
         "husk.default_output": "cycles.1001.exr"
     }
