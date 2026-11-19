@@ -11,7 +11,12 @@ CLOSED = {"group_default": "0", "group_type": "collapsible"}
 
 
 def folder_parm_template(name, label, folder_type, templates, tags=None, disable_when=None, hide_when=None):
-    """Create a folder parameter template with optional tags and conditionals."""
+    """Create a folder parameter template with optional tags and conditionals.
+
+    None entries in templates are skipped, so parms that only exist in some Houdini
+    versions (see copy_parm_template) can be listed unconditionally.
+    """
+    templates = [t for t in templates if t is not None]
     folder = hou.FolderParmTemplate(name, label, folder_type=folder_type, parm_templates=templates)
     if tags:
         folder.setTags(tags)
