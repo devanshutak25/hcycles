@@ -77,7 +77,9 @@ def create_ptg(hda):
     ))
 
     for name in ("camera", "res_mode", "resolution", "resolutionMenu"):
-        ptg.append(copy_parm_template(rendersettings, name))
+        template = copy_parm_template(rendersettings, name)
+        if template is not None:  # Not every parm exists in every Houdini version.
+            ptg.append(template)
 
     ptg.append(hou.SeparatorParmTemplate("spacer_01"))
 
