@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <shelfDocument>
-
-    <!-- A tool for generating a cycles-specific material builder -->
-
-    <tool name="vop_cyclesmtlxsubnet" label="USD Cycles Material Builder" icon="$CYCLES_ROOT/icons/cycles.png">
+    <tool name="vop_cyclesmtlxsubnet" label="USD Cycles Material Builder" icon="$CYCLES_ICON">
         <toolMenuContext name="network">
             <contextOpType>Vop/materialbuilder</contextOpType>
         </toolMenuContext>
@@ -12,61 +9,85 @@
 import voptoolutils
 import hou
 import os
-
 mask = 'cycles ' + voptoolutils.USDPREVIEW_TAB_MASK
 node = voptoolutils.createMaskedUsdPreviewSubnet(kwargs, 'cyclesmaterial', mask, 'USD Cycles Material Builder', 'cycles')
 
-settings = hou.FolderParmTemplate('cycles_settings', 'Settings', folder_type=hou.folderType.Tabs)
-group = node.parmTemplateGroup()
-group.append(settings)
-node.setParmTemplateGroup(group)
-        ]]></script>
+# Material settings like Blender's Material Properties > Settings (cycles_material_settings.py).
+import cycles_material_settings
+cycles_material_settings.add_settings(node)
+]]></script>
     </tool>
-
-    <!-- A tool for generating a cycles rendersettings and render rop -->
-
-    <tool name="lop_cycles" label="Cycles (Setup)" icon="$CYCLES_ROOT/icons/cycles.png">
-    <toolMenuContext name="viewer">
-        <contextNetType>LOP</contextNetType>
-    </toolMenuContext>
-    <toolMenuContext name="network">
-        <contextNetType>LOP</contextNetType>
-    </toolMenuContext>
-    <toolSubmenu>Rendering/Cycles</toolSubmenu>
-    <script scriptType="python"><![CDATA[
+    <tool name="lop_cycles_setup" label="Cycles (Setup)" icon="$CYCLES_ICON">
+        <toolMenuContext name="viewer">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolMenuContext name="network">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles</toolSubmenu>
+        <toolSubmenu>Rendering</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+# Like Houdini's Karma (Setup) tool: Cycles Render Settings LOP and a USD Render ROP below it
+# that renders those settings with Cycles.
+import hou
 import loptoolutils
-
-# Create the Cycles render settings node
-settings = loptoolutils.genericTool(kwargs, 'cycles::cyclesrendersettings::1.0', 'cyclesrendersettings1')
-settings.setCurrent(True)
-
-# Tell the next genericTool call to wire its input to the settings node
-# and place the new node at the same position
-settings_name = settings.name()
-pos = settings.position()
-kwargs['inputnodename'] = settings_name
-kwargs['inputs'] = [(settings_name, 0)]
-kwargs['nodepositionx'] = str(pos.x())
-kwargs['nodepositiony'] = str(pos.y() - 0.5)
-
-# Create the Render Pass node
-render_pass = loptoolutils.genericTool(kwargs, 'renderpass')
-render_pass.parm("renderSource_control").set("set")
-render_pass.parm("renderSource").setExpression(f'chs("../{settings_name}/primpath")')
-
-kwargs['inputnodename'] = render_pass.name()
-kwargs['inputs'] = [(render_pass.name(), 0)]
-kwargs['nodepositiony'] = str(pos.y() - 1.0)
-
-# Create the USD Render ROP using the Cycles Hydra delegate
+node = loptoolutils.genericTool(kwargs, 'cyclesrendersettings')
+nodename = node.name()
+kwargs['inputnodename'] = nodename
+kwargs['inputs'] = [(nodename, 0)]
+kwargs['nodepositionx'] = str(node.position().x())
+kwargs['nodepositiony'] = str(node.position().y() - 0.5)
 rop = loptoolutils.genericTool(kwargs, 'usdrender_rop')
-rop.parm("rendersettings").setExpression(f'chs("../{settings_name}/primpath")')
-rop.parm("renderer").set("HdCyclesPlugin")
-rop.parm("husk_instantshutter").setExpression(f'ch("../{settings_name}/rendersettings/disableMotionBlur")')
-rop.parm("dosnapshot").set(0)
-
-settings.setCurrent(True)
-settings.setSelected(True)
-    ]]></script>
+rop.parm('renderer').set('HdCyclesPlugin')
+rop.parm('rendersettings').setExpression('chs("../%s/primpath")' % nodename)
+rop.parm('husk_instantshutter').setExpression(
+    '1 - ch("../%s/%s")' % (nodename, hou.text.encodeParm('cycles:integrator:motion_blur')))
+node.setCurrent(True)
+node.setSelected(True)
+]]></script>
+    </tool>
+    <tool name="lop_cycles_bake_setup" label="Cycles Bake (Setup)" icon="$CYCLES_ICON">
+        <toolMenuContext name="viewer">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolMenuContext name="network">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles</toolSubmenu>
+        <toolSubmenu>Rendering</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+# Texture baking setup: a Cycles Render Settings LOP that bakes the prim selected in the viewer
+# (Bake panel), square resolution, Diffuse Color and Normal render vars, and a USD Render ROP.
+import hou
+import loptoolutils
+node = loptoolutils.genericTool(kwargs, 'cyclesrendersettings', nodename='cyclesbake')
+prim = ''
+for viewer in hou.ui.paneTabs():
+    if isinstance(viewer, hou.SceneViewer):
+        selection = viewer.currentSceneGraphSelection()
+        if selection:
+            prim = str(selection[0])
+            break
+node.parm(hou.text.encodeParm('cycles:bake_object')).set(prim)
+try:
+    node.parm('res_mode').set('manual')
+except hou.Error:
+    pass
+node.parmTuple('resolution').set((2048, 2048))
+node.parm('picture').set('$HIP/render/bake_$OS.$F4.exr')
+for name in ('aov_diffuse_color', 'aov_normal'):
+    if node.parm(name):
+        node.parm(name).set(True)
+nodename = node.name()
+kwargs['inputnodename'] = nodename
+kwargs['inputs'] = [(nodename, 0)]
+kwargs['nodepositionx'] = str(node.position().x())
+kwargs['nodepositiony'] = str(node.position().y() - 0.5)
+rop = loptoolutils.genericTool(kwargs, 'usdrender_rop')
+rop.parm('renderer').set('HdCyclesPlugin')
+rop.parm('rendersettings').setExpression('chs("../%s/primpath")' % nodename)
+node.setCurrent(True)
+node.setSelected(True)
+]]></script>
     </tool>
 </shelfDocument>
