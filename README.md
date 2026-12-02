@@ -392,7 +392,3 @@ Cycles is licensed under the Apache License 2.0, see [cycles/LICENSE](cycles/LIC
 Foundation and contributors ([cycles/AUTHORS](cycles/AUTHORS)); the Houdini Hydra integration builds on the work of
 [cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles). Houdini is a product of SideFX; this project
 is not affiliated with SideFX or the Blender Foundation.
-
-The release packages use NVIDIA components (OptiX, the CUDA compiler, DLSS) under NVIDIA's terms, listed in the
-package's `THIRD_PARTY_NOTICES.txt` with the licence texts in its `licenses` folder; by using them you agree to those
-terms. NVIDIA, OptiX, CUDA and DLSS are trademarks of NVIDIA Corporation.
