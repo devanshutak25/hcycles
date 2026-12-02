@@ -98,7 +98,7 @@ Install layout:
     otls/                       generated HDAs
     soho/parameters/            generated HdCyclesPlugin_*.ds render settings tabs
     husdplugins/                Cycles shader translator
-    toolbar/cycles.shelf        USD Cycles Material Builder tool
+    toolbar/cycles.shelf        Tab tools (material builder, setups, light material)
     packages/cycles.json        Houdini package file
     UsdRenderers.json           renderer registration
 ```
@@ -137,7 +137,7 @@ repository's `houdini` folder, which the delegate's build adds.
 | `CMakeLists.txt` | Installs the package file, `UsdRenderers.json`, icons, shelf and shader translator; builds `shaders_node_dump`; runs the generators with `hython` at install time |
 | `UsdRenderers.json` | Registers `HdCyclesPlugin` as "Cycles": menu priority, render purpose, OpenGL depth style, default `husk` output and the settings that restart the delegate |
 | `packages/cycles.json.in` | Package file template |
-| `toolbar/cycles.shelf` | The USD Cycles Material Builder tool, including its Settings tab |
+| `toolbar/cycles.shelf` | Tab tools: USD Cycles Material Builder (with its Settings tab), Cycles (Setup), Cycles Bake (Setup), Cycles Light Material |
 | `husdplugins/shadertranslators/cycles.py` | Shader translator for render mask `cycles`: bakes ramp parameters into Cycles' 256-entry tables, writes degree parameters in radians |
 | `src/shaders.cpp` | `shaders_node_dump`: writes the Cycles shader node registry to `shader_nodes.json` and the Integrator, Film and Background sockets to `render_settings.json` |
 | `src/shader2hda.py` | One VOP HDA per shader node, with Blender's layout; writes `shader_defaults.json` |

@@ -315,6 +315,12 @@ whole stage) are ignored, and the light keeps its own shading.
    Emission node (or a Principled BSDF with Emission) into the Surface output.
 3. Add an Assign Material LOP: primitives = the light prim, material = `/materials/lightshader`.
 
+The **Cycles Light Material** Tab tool (LOP network, Cycles > Lighting) does steps 2 and 3 at once: select the
+Light LOP (or the light prim in the viewer) and run it. It adds a Material Library LOP with a USD Cycles Material
+Builder `<light>_shader` (an Emission node, white, strength 1, so the light first looks unchanged) and an Assign
+Material LOP that binds `/materials/<light>_shader` to the light. Dive into the builder to edit the network. With
+nothing selected, set the Assign Material LOP's primitives by hand.
+
 - The material's Surface output is the light's emission: an Emission node, or a Principled BSDF with Emission.
   Other closures do nothing on a light. A material without any emission turns the light off.
 - The light's power is the Light LOP's Color x Intensity x 2^Exposure x the color temperature (when enabled), times

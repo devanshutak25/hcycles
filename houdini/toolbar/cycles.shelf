@@ -48,6 +48,64 @@ node.setCurrent(True)
 node.setSelected(True)
 ]]></script>
     </tool>
+    <tool name="lop_cycles_light_material" label="Cycles Light Material" icon="$CYCLES_ICON">
+        <helpURL>https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/lights.md#light-materials-node-networks</helpURL>
+        <toolMenuContext name="viewer">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolMenuContext name="network">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles</toolSubmenu>
+        <toolSubmenu>Lighting</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+# Shade a sphere, rect, disk or distant light with a node network, like a Blender light's node
+# tree: a Material Library LOP with a USD Cycles Material Builder (Emission 1, white, so the light
+# looks unchanged) and an Assign Material LOP binding it to the light (doc/lights.md).
+import hou
+import loptoolutils
+import voptoolutils
+# The light: the prim selected in the viewer, else the prim the selected LOP (a Light LOP) made.
+prim = ''
+for viewer in hou.ui.paneTabs():
+    if isinstance(viewer, hou.SceneViewer):
+        selection = viewer.currentSceneGraphSelection()
+        if selection:
+            prim = str(selection[0])
+            break
+if not prim:
+    for lop in hou.selectedNodes():
+        if isinstance(lop, hou.LopNode) and lop.lastModifiedPrims():
+            prim = str(lop.lastModifiedPrims()[0])
+            break
+name = prim.rsplit('/', 1)[-1] + '_shader' if prim else 'lightshader'
+matlib = loptoolutils.genericTool(kwargs, 'materiallibrary', nodename='cycleslightmaterial')
+net = voptoolutils._setupUsdPreviewBuilderSubnet(
+    destination_node=matlib, name=name, mask='cycles ' + voptoolutils.USDPREVIEW_TAB_MASK,
+    folder_label='USD Cycles Material Builder', render_context='cycles')
+for child in net.children():
+    if child.type().name() != 'subinput':
+        child.destroy()
+emission = net.createNode('cycles_emission', 'emission')
+emission.parmTuple('color').set((1.0, 1.0, 1.0))
+emission.parm('strength').set(1.0)
+net.createNode('suboutput', 'output').setInput(0, emission)
+net.layoutChildren()
+matpath = '/materials/' + name
+matlib.parm('materials').set(1)
+matlib.parm('matnode1').set(name)
+matlib.parm('matpath1').set(matpath)
+kwargs['inputnodename'] = matlib.name()
+kwargs['inputs'] = [(matlib.name(), 0)]
+kwargs['nodepositionx'] = str(matlib.position().x())
+kwargs['nodepositiony'] = str(matlib.position().y() - 1.0)
+assign = loptoolutils.genericTool(kwargs, 'assignmaterial')
+assign.parm('primpattern1').set(prim)
+assign.parm('matspecpath1').set(matpath)
+assign.setCurrent(True)
+assign.setSelected(True)
+]]></script>
+    </tool>
     <tool name="lop_cycles_bake_setup" label="Cycles Bake (Setup)" icon="$CYCLES_ICON">
         <helpURL>operator:Lop/cyclesrendersettings</helpURL>
         <toolMenuContext name="viewer">
