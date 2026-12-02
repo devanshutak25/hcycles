@@ -4415,6 +4415,25 @@
      "type": "VALUE"
     },
     {
+     "default": -1.0,
+     "description": "Microfacet roughness of the refraction, while Roughness stays the roughness of the reflection. Below 0 the refraction uses Roughness. Cycles only, Blender has no such input",
+     "hard_range": [
+      -1.0,
+      1.0
+     ],
+     "hide_value": false,
+     "identifier": "Transmission Roughness",
+     "kind": "input",
+     "label": "Transmission Roughness",
+     "panel": "Transmission",
+     "soft_range": [
+      -1.0,
+      1.0
+     ],
+     "subtype": "FACTOR",
+     "type": "VALUE"
+    },
+    {
      "default": 0.0,
      "description": "",
      "hard_range": [

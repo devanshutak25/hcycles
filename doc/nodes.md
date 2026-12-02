@@ -614,6 +614,7 @@ Node type `cycles_principled_bsdf`. Outputs: BSDF.
 | Specular > Retroreflectivity | `retroreflectivity` | 0 | 0 to 1 | Probability that the specular reflection is sent back toward the incoming direction, like a retroreflective coating. Refraction never retroreflects |
 | Specular > Tangent | `tangent` | 0, 0, 0 |  | Normal |
 | Transmission > Transmission Weight | `transmission_weight` | 0 | 0 to 1 | Float |
+| Transmission > Transmission Roughness | `transmission_roughness` | -1 | -1 to 1 | Microfacet roughness of the refraction, while Roughness stays the roughness of the reflection. Below 0 the refraction uses Roughness. Cycles only, Blender has no such input |
 | Transmission > Transmission Dispersion Scale | `transmission_dispersion_scale` | 0 | 0 to 1 | Float |
 | Transmission > Transmission Dispersion Abbe Number | `transmission_dispersion_abbe_number` | 20 | 9 to 91 | Float |
 | Coat > Coat Weight | `coat_weight` | 0 | 0 to 1 | Float |
