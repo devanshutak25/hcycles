@@ -1,4 +1,5 @@
-# SPDX-FileCopyrightText: 2024 Blender Foundation
+# SPDX-FileCopyrightText: 2026 Christopher Hosken
+# SPDX-FileCopyrightText: 2026 Devanshu Tak
 #
 # SPDX-License-Identifier: Apache-2.0
 
