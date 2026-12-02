@@ -18,6 +18,7 @@
                                     "cycles:texture_resolution_render", "cycles:volume_resolution",
                                     "cycles:bvh_time_steps",
                                     "cycles:use_curves_bvh" ],
+        "diskproducttypes" : [ "cycles:checkpoint", "karma:checkpoint" ],
         "husk.default_output" : "cycles.exr",
         "viewstats" : [ "Samples", "Remaining", "Device", "Warnings" ],
         "statsdatapaths" : {

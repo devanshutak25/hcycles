@@ -423,6 +423,33 @@ UsdRender.Settings(stage.GetPrimAtPath(top.evalParm("primpath"))).GetProductsRel
 """
 
 
+# Checkpointing, like Karma's LOP (husd/karmautils.py): a disk product the delegate writes
+# (UsdRenderers.json diskproducttypes), with Karma's saveFrequency and resume attributes. It
+# targets the beauty var: the checkpoint holds all Cycles passes anyway. After the split, which
+# must not split it.
+CHECKPOINT_SCRIPT = """import hou
+from pxr import Sdf, Usd, UsdRender
+
+top = hou.pwd().parent()
+if top.evalParm("outputcheckpoint"):
+    stage = hou.pwd().editableStage()
+    product = UsdRender.Product.Define(
+        stage, top.evalParm("renderproductsparentprimpath") + "/checkpoint")
+    name = top.parm("productName")
+    time = Usd.TimeCode(hou.frame()) if name.isTimeDependent() else Usd.TimeCode.Default()
+    product.CreateProductNameAttr().Set(name.evalAsString(), time)
+    product.CreateProductTypeAttr().Set("cycles:checkpoint")
+    product.CreateOrderedVarsRel().SetTargets(
+        [Sdf.Path(top.evalParm("rendervarsparentprimpath") + "/beauty")])
+    prim = product.GetPrim()
+    prim.CreateAttribute("saveFrequency", Sdf.ValueTypeNames.Float).Set(
+        top.evalParm("savefrequency"))
+    prim.CreateAttribute("resume", Sdf.ValueTypeNames.Bool).Set(bool(top.evalParm("resume")))
+    UsdRender.Settings(stage.GetPrimAtPath(top.evalParm("primpath"))).GetProductsRel().AddTarget(
+        product.GetPath())
+"""
+
+
 # Cryptomatte layers: (parm, layer name). Each render var holds two ranks of a layer.
 CRYPTOMATTE = [
     ("aov_cryptomatte_object", "CryptoObject"),
@@ -605,8 +632,12 @@ def build_contents(subnet, sockets, ds_dir):
     split_switch.setInput(1, split)
     split_switch.parm("input").setExpression('ch("../splitrendervars")')
 
+    checkpoint = subnet.createNode("pythonscript", "checkpoint")
+    checkpoint.setInput(0, split_switch)
+    checkpoint.parm("python").set(CHECKPOINT_SCRIPT)
+
     default = subnet.createNode("configurelayer", "default_rendersettings")
-    default.setInput(0, split_switch)
+    default.setInput(0, checkpoint)
     default.parm("setrendersettings").setExpression('ch("../setlayerrendersettings")')
     default.parm("rendersettings").set(string_ref("primpath"))
 
@@ -657,6 +688,35 @@ def top_parameters(sockets, reference):
                            "script_action_icon": "BUTTONS_reselect",
                            "script_action_help": "Select image filter list primitives."})
     group.append(image_filters)
+
+    # Karma's Checkpointing parameters (names, labels, default file and frequency), but off by
+    # default: the checkpoint costs a full buffer copy and write.
+    checkpointing = hou.FolderParmTemplate("folder_checkpointing", "Checkpointing",
+                                           folder_type=hou.folderType.Collapsible)
+    checkpointing.addParmTemplate(hou.ToggleParmTemplate(
+        "outputcheckpoint", "Output Checkpoint Files", default_value=False,
+        help="Write the render buffers to a checkpoint file from time to time, for final renders "
+             "(husk). If the process is stopped before the render completes, rerun it with "
+             "Resume From Checkpoint on to continue from the last checkpoint. The file is "
+             "deleted when the frame completes."))
+    checkpointing.addParmTemplate(hou.StringParmTemplate(
+        "productName", "Checkpoint File", 1,
+        default_value=("$HIP/render/$HIPNAME.$OS.$F4.checkpoint",),
+        string_type=hou.stringParmType.FileReference,
+        disable_when="{ outputcheckpoint == 0 }",
+        help="Checkpoint file to write to (always an EXR). Keep the frame in the name, so that "
+             "two processes never share a file."))
+    checkpointing.addParmTemplate(hou.FloatParmTemplate(
+        "savefrequency", "Save Frequency", 1, default_value=(60,), min=0, max=300,
+        disable_when="{ outputcheckpoint == 0 }",
+        help="Seconds between two checkpoint writes."))
+    checkpointing.addParmTemplate(hou.ToggleParmTemplate(
+        "resume", "Resume From Checkpoint", default_value=True,
+        disable_when="{ outputcheckpoint == 0 }",
+        help="When the checkpoint file exists and matches the render (resolution, passes, "
+             "samples, scene), continue from its samples. Otherwise the render starts from the "
+             "first sample."))
+    group.append(checkpointing)
 
     # Camera and resolution like the Render Settings LOP, including its prim and resolution
     # choosers.
@@ -786,6 +846,20 @@ def main():
                     "renderproduct_combineddiffuse", "renderproduct_AOV",
                     "renderproduct_Cd", "renderproduct_Combined_key"]:
         raise RuntimeError("Unexpected split render products %r" % products)
+    # Checkpoint: one more product, not split
+    test.parm("outputcheckpoint").set(True)
+    stage_prims = test.stage()
+    settings_prim = stage_prims.GetPrimAtPath("/Render/%s" % test.name())
+    targets = settings_prim.GetRelationship("products").GetTargets()
+    checkpoint = stage_prims.GetPrimAtPath(targets[-1])
+    file_name = checkpoint.GetAttribute("productName").Get(hou.frame())
+    if len(targets) != 7 or checkpoint.GetName() != "checkpoint" or \
+            checkpoint.GetAttribute("productType").Get() != "cycles:checkpoint" or \
+            checkpoint.GetAttribute("saveFrequency").Get() != 60 or \
+            not checkpoint.GetAttribute("resume").Get() or \
+            not str(file_name).endswith(".0001.checkpoint"):
+        raise RuntimeError("Unexpected checkpoint product %r, %r" % (targets, file_name))
+    test.parm("outputcheckpoint").set(False)
     test.parm("splitrendervars").set(False)
     lights = stage.createNode("pythonscript")
     lights.parm("python").set("\n".join([
