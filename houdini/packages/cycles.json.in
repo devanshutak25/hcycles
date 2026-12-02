@@ -9,7 +9,7 @@
     },
     {
       "CYCLES_ICON": {
-        "value": "$CYCLES_ROOT/icons/blender.png",
+        "value": "$CYCLES_ROOT/icons/cycles.png",
         "method":"replace"
       }
     },
