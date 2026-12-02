@@ -184,6 +184,7 @@ VARIANT_MENUS = {
     # Delegate node (expanded by the translator), not in Blender.
     "parallax_occlusion": "Vector",
     "dome_texture": "Input",
+    "outline": "Input",
 }
 
 
@@ -296,6 +297,14 @@ RANGE_OVERRIDES = {
                       "geometry_thin_walled": (0, 1, True, True)},
     # Delegate node: the expansion caps the layers at 64.
     "parallax_occlusion": {"steps": (1, 64, True, True)},
+    # Delegate node: the expansion caps the rays per ring and the rings.
+    "outline": {"radius": (0.0, 0.01, True, False),
+                "depth_threshold": (0.0, 1.0, True, False),
+                "crease_threshold": (0.0, 2.0, True, True),
+                "depth_blend": (0.0, 1.0, True, True),
+                "samples": (1, 64, True, True),
+                "stencils": (1, 4, True, True),
+                "secondary_samples": (1, 64, True, True)},
 }
 
 
