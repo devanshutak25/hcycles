@@ -369,6 +369,37 @@ The **Transparent** toggle in the panel header turns the panel on; the other set
 | Depth | `cycles:film:mist_depth` | 100 | Distance over which the mist effect fades in. |
 | Falloff | `cycles:film:mist_falloff` | 1 | Type of transition used to fade mist (Blender: 1 linear, 2 quadratic, 0.5 inverse quadratic). |
 
+### Outlines
+
+All *untested*. Outlines draw contour, crease and depth lines on every surface, like Karma's
+Outlines: the delegate adds the [Outline node](nodes.md) to every material, so lines also show in
+reflections and refractions. The Karma Render Settings LOP's Outlines settings
+(`karma:global:outline_*`) set these when they are not authored.
+
+| Setting | USD attribute | Default | Description |
+|---|---|---|---|
+| Outlines | `cycles:outline:enable` | Off | Draw outlines on every surface. Stencil rays are traced on every camera hit (and reflection hit with Secondary Rays): expect longer renders. |
+| Apply to Beauty | `cycles:outline:apply` | On | Draw the lines over the beauty, as an emission of the line color; off writes them only to the `outline` AOV. |
+| Line Types to AOVs | `cycles:outline:lines_aovs` | Off | Also write the `outline_contour`, `outline_crease` and `outline_depth` AOVs. |
+| Radius Scale | `cycles:outline:radius` | 1 | Scale of each object's outline radius (Karma's object Radius, 0.002 by default: the tangent of the stencil cone angle). |
+| Depth Threshold Scale | `cycles:outline:depth_threshold` | 1 | Scale of each object's depth threshold (0.5 by default). |
+| Depth Blend | `cycles:outline:depth_blend` | 0 | 0 keeps the width on screen at any distance, 1 makes far lines thinner. |
+| Mode | `cycles:outline:mode` | `determined` | `determined` (a fixed ray pattern, less noise) or `random` (rotated per shading point). Karma's 0 and 1 are read too. |
+| Primary Rays, Primary Samples | `cycles:outline:primary`, `primary_samples` | On, 4 | Lines on surfaces the camera sees; stencil rays of the first ring. |
+| Stencils | `cycles:outline:primary_stencils` | 1 | Rings of stencil rays, each with twice the rays of the one before. Also used for secondary rays (Karma's Secondary Stencils is not read). |
+| Secondary Rays, Secondary Samples | `cycles:outline:secondary`, `secondary_samples` | On, 4 | Lines on surfaces seen in reflections and refractions. |
+| Intensity | `cycles:outline:intensity` | 1 | Opacity of the lines. |
+| Fit Min, Fit Max | `cycles:outline:fit_min`, `fit_max` | 0, 1 | Remap of the line value: below Fit Min no line, above Fit Max a full line. |
+
+The line color is `cycles:outline:color` (a color, black by default, no parameter in the UI;
+Karma's Default Color `karma:global:outline_color` sets it). Per object, Karma's Render Geometry
+Settings outline properties are read on meshes: `primvars:karma:object:outline_enable`,
+`outline_radius`, `outline_depththreshold`, `outline_creasethreshold`, `outline_contour`,
+`outline_crease` and `outline_depth`. Not read: the object's `outline_idthreshold` and
+`outline_secondary`, Karma's Lines Debug AOVs and the shader exports `export_outline_*`. World,
+light and volume-only materials get no outline. OSL on OptiX draws no lines (Raycast is not
+supported there). Changing a setting rebuilds the materials of the running render.
+
 ### Override
 
 | Setting | USD attribute | Default | Description |
@@ -583,6 +614,7 @@ made plain lighting differ.
 | Enable Motion Blur | `karma:global:enablemblur` | `disableMotionBlur` (inverse). Karma's LOP already writes `disableMotionBlur`; this covers stages that author the Karma attribute. *Untested* |
 | Enable Depth of Field | `karma:global:enable_dof` | `disableDepthOfField` (inverse). *Untested* |
 | Override Lighting | `karma:global:override_lighting` | Override Lighting (0 Off, 1 Emissive Objects, 2 Headlight, 3 Dome Light; the menu labels are read too). *Untested* |
+| Outlines (all of its settings but Secondary Stencils and Lines Debug) | `karma:global:outline_enable`, `outline_apply`, `outline_linesaovs`, `outline_radius`, `outline_primary`, `outline_primary_samples`, `outline_primary_stencils`, `outline_secondary`, `outline_secondary_samples`, `outline_mode`, `outline_intensity`, `outline_fitmin`, `outline_fitmax`, `outline_depthblend`, `outline_depththreshold`, `outline_color` | The Outlines settings of the same names. *Untested* |
 | Enable Caustics, Fake Caustics BSDF, Color, Opacity, Fresnel Darken | `karma:object:causticsenable`, `fakecausticsbsdfenable`, `fakecausticscolor`, `fakecausticsopacity`, `fakecausticsfresneldarken` | Defaults of the fake caustics values (see [Light Paths > Caustics](#light-paths--caustics)); materials and objects win over them. *Untested* |
 
 Karma's object and light settings that are read the same way are listed in
