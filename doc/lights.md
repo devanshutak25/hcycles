@@ -302,6 +302,37 @@ slower path, so the low resolution start of each change is not shown.
 
 See [world.md](world.md).
 
+## Light materials (node networks)
+
+*Untested.* Like a Blender light's node tree, a Cycles material can shade a sphere, rect, disk or distant light.
+Build it in a USD Cycles Material Builder and bind it to the light with an Assign Material LOP. Only a Cycles
+material counts: MaterialX, Karma and USD Preview Surface materials (for example from an Assign Material on the
+whole stage) are ignored, and the light keeps its own shading.
+
+1. Create the light with a Light LOP (sphere, rect, disk or distant). Set color, intensity, exposure, normalize
+   and temperature as usual.
+2. In a Material Library LOP, build a USD Cycles Material Builder, for example `/materials/lightshader`: an
+   Emission node (or a Principled BSDF with Emission) into the Surface output.
+3. Add an Assign Material LOP: primitives = the light prim, material = `/materials/lightshader`.
+
+- The material's Surface output is the light's emission: an Emission node, or a Principled BSDF with Emission.
+  Other closures do nothing on a light. A material without any emission turns the light off.
+- The light's power is the Light LOP's Color x Intensity x 2^Exposure x the color temperature (when enabled), times
+  the material's emission. Normalize still divides by the light's area. Diffuse/Specular multipliers, Visibility,
+  Shadow and Light Group settings still apply.
+- The material replaces the light's own shading: the Light LOP's texture, IES profile, cone, focus, barn doors and
+  the gobo, barndoor, blocker and attenuation light filters are ignored, with a warning in the render stats. Build
+  them as nodes in the material (IES Texture, Image Texture on UV, Light Falloff, ...).
+- Light Path ray-type outputs (Is Camera Ray, Is Diffuse Ray, ...) are always 0 when a light is shaded: use the
+  light's Visibility toggles instead. Ray Length and Ray Depth work.
+- Texture Coordinate UV and Geometry Parametric give the position on rect, disk and sphere lights.
+- Cylinder lights and geometry lights do not take a light material (geometry lights already use the material of
+  their geometry). For the dome light, see [world.md](world.md).
+- A Material Override render setting (clay or another material) does not change light materials. A mesh that
+  shares a light's material keeps it too.
+- Editing the material updates the light live. In the viewport the first frames may still show the plain light
+  until the material has synced.
+
 ## Moving and editing lights
 
 Moving, rotating and editing lights updates the viewport render without a restart. Lights are

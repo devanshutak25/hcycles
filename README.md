@@ -86,6 +86,12 @@ changes visible in renders are listed; the full changelog comes with the release
   volume, so thick parts of such assets render darker (before: depth ignored); dispersion, extra transmission
   roughness, coat affect color and roughness and the scatter inputs now apply; `coat_anisotropy` and
   `coat_rotation` only print a warning; opacity is its luminance.
+- Left-handed meshes that Cycles subdivides (the SOP Import default) are no longer inside out (untested): their
+  normals face outward, so displacement goes outward and Backfacing, glass and refraction see the right side.
+- Face-varying normals that point against a triangle's winding are flipped towards it (untested): such faces
+  rendered black before.
+- Invalid meshes and curves (indices past the points, missing or short points, out of range GeomSubset faces)
+  render empty with a warning instead of crashing or showing garbage (untested).
 - Light passes and light group passes asking for denoising are denoised (before: noisy).
 - Motion blur: focal length, f-stop and focus distance are sampled over the shutter (off-centre shutters and
   animated depth of field change); particles with `age` and `life` blur only over their lifetime.
@@ -247,6 +253,8 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **The depth AOV was camera distance in meters** (1e10 for background) instead of Hydra's 0..1 window depth, which the Houdini viewport uses to composite guides. It is converted with the camera projection in the viewport (`houdini:viewport`); husk renders keep the distance. Later replaced by Houdini's linear depth style (the distance, 0 for background, like Karma), which also draws guides over dome light renders. | `14fb1d2c8` |
 | **Crash writing AOVs while the viewport resized them:** the session thread wrote the depth AOV into a buffer that Houdini reallocated on its own thread. Render buffers and the AOV bindings are locked while the output driver writes them. | `dacbd0d75` |
 | **Only the dome showed in the viewport once a dome light was on:** Houdini's *Display Environment Maps* draws the dome's texture over AOVs given as OpenGL textures. With a dome light the color AOV goes through the CPU buffers like Karma's. | `7387e37d6` |
+| **Invalid mesh and curve data** (untested): topology with indices past the points, negative counts or a count mismatch, missing or short points, and out of range GeomSubset faces are checked; the prim renders empty with a warning. Face-varying normals against the winding are flipped (they rendered black). | `08d1d3e06` |
+| **Left-handed subdivision meshes were inside out** (untested): face corners and per-corner attributes (UVs, primvars, Karma `hituv`) are reversed. Port of blender/cycles PR 112 by Adrien Delmas. | `20f316dce` |
 
 ### Render delegate features
 
@@ -286,6 +294,7 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **USD fallback values:** UsdPrimvarReader `fallback` for geometry without the primvar, UsdUVTexture `fallback` for missing files and UDIM tiles (black by default like Karma, not Cycles' pink), through Cycles 5.3's Missing inputs. | `2bf144b20` |
 | **Raycast object visibility** (`cycles:object:visible_raycast`). | `ce53c975f` |
 | **Per-object settings** from constant `cycles:object:<setting>` primvars: `visible_camera`/`_diffuse`/`_glossy`/`_transmission`/`_volume_scatter`/`_shadow`, `is_shadow_catcher`, `use_holdout`, shadow caustics, shadow terminator offsets, `ao_distance`. | `30aa47d9d` |
+| **Light materials** (untested): a Cycles material bound to a sphere, rect, disk or distant light shades it, like a Blender light's node tree; the color temperature multiplies its strength; the Light LOP's texture, IES, cone and light filters are then ignored with a warning ([doc/lights.md](doc/lights.md#light-materials-node-networks)). | `b5954c41f` |
 
 ### Houdini user interface
 

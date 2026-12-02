@@ -53,7 +53,8 @@ with an alpha of 0.
 Instead of the World Material setting, you can also bind the material to the dome light with an
 Assign Material LOP. The World Material setting wins when both are set. Only a Cycles material
 bound to the dome light becomes the world: other materials (MaterialX, Karma, USD Preview
-Surface), for example from an Assign Material on the whole stage, are ignored.
+Surface), for example from an Assign Material on the whole stage, are ignored. Other lights take a bound
+Cycles material too: see [Light materials](lights.md#light-materials-node-networks).
 
 Changes update the viewport render live: editing the world material's nodes, rotating the dome,
 setting or clearing the World Material, binding or unbinding a material, deleting the material
