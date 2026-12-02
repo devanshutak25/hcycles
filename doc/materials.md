@@ -110,7 +110,7 @@ The Tab menu groups the nodes like Blender's Add menu:
 
 | Tab menu | Nodes |
 |---|---|
-| Cycles > Input | Ambient Occlusion, Attribute, Bevel, Camera Data, Color Attribute, Curves Info, Dome Texture (world materials, see [world.md](world.md)), Fresnel, Geometry, Layer Weight, Light Path, Object Info, Particle Info, Point Info, Raycast, Scene Time, Tangent, Texture Coordinate, UV Map, Volume Info, Wireframe |
+| Cycles > Input | Ambient Occlusion, Attribute, Bevel, Camera Data, Color Attribute, Curves Info, Dome Texture (world materials, see [world.md](world.md)), Fresnel, Geometry, Layer Weight, Light Path, Object Info, Outline (not in Blender, see [below](#outline-node)), Particle Info, Point Info, Raycast, Scene Time, Tangent, Texture Coordinate, UV Map, Volume Info, Wireframe |
 | Cycles > Input > Constant | Color, Value |
 | Cycles > Output | AOV Output |
 | Cycles > Shader | Add Shader, Background, Diffuse BSDF, Emission, Glass BSDF, Glossy BSDF, Hair BSDF, Holdout, Metallic BSDF, Mix Closure Weight, Mix Shader, Principled BSDF, Principled Hair BSDF, Principled Volume, Ray Portal BSDF, Refraction BSDF, Sheen BSDF, Subsurface Scattering, Toon BSDF, Translucent BSDF, Transparent BSDF, Volume Absorption, Volume Coefficients, Volume Scatter |
@@ -209,6 +209,43 @@ each reading the texture coordinates of one layer. In those copies, the inputs t
 same output as the node's own Vector input) read the shifted coordinates; procedural textures on
 Generated or Object coordinates are not shifted. The silhouette of the mesh does not change. The
 Parallax Occlusion node is *untested*.
+
+### Outline node
+
+The **Outline** node (`cycles_outline`, Cycles > Input, not in Blender) draws ray-traced lines like
+Karma's outlines, for toon and technical renders. It casts rings of rays around the shading point
+from the origin of the incoming ray and returns 1 where they find an edge:
+
+| Output | Line where |
+|---|---|
+| Contour | the rays miss the object or hit another object (silhouettes and overlaps) |
+| Crease | the normal at the hit turns by more than Crease Threshold (hard edges) |
+| Depth | the hit is off the tangent plane by more than Depth Threshold (folds over a far surface) |
+| Line | any of them (the largest of the three) |
+
+Use Line as the factor of a Mix Shader between the shader and a black Emission. Lines are drawn
+on the near side of an edge only, and full strength where half the rays find the edge.
+
+| Input | Default | Description |
+|---|---|---|
+| Radius | 0.002 | Width of the line, as the tangent of the cone angle around the incoming ray (so it does not depend on the distance or the resolution) |
+| Depth Threshold | 0.5 | Depth line limit, relative to the distance along the ray to the tangent plane |
+| Crease Threshold | 0.1 | Crease line limit, as 1 - cos of the angle between the normals |
+| Depth Blend | 0 | 0 keeps the line width constant on screen, 1 makes it a width in stage units |
+| Samples | 4 | Rays in the first ring (1 to 64) |
+| Stencils | 1 | Rings of rays (1 to 4); ring k has Samples * 2^k rays, so Stencils 3 casts 7 * Samples rays |
+| Secondary Samples | 4 | Rays per ring for reflections and refractions (1 to 64) |
+| Primary | On | Lines seen by the camera |
+| Secondary | On | Lines in glossy reflections and refractions |
+| Random | Off | Rotate the rings randomly per point: less stepping, more noise |
+
+Radius, the thresholds and Depth Blend can be linked. Like Parallax Occlusion, the delegate
+expands the node into standard Raycast and math nodes (about 17 nodes per ray), so it works with
+SVM on every device and with OSL on the CPU, but not with OSL on OptiX (no Raycast there, see
+[osl.md](osl.md#limits)). Rays for other ray types (diffuse bounces, shadows) are not traced, and
+the outputs are 0 there. More samples and stencils give wider, smoother lines and cost render
+time. The render settings and AOVs of Karma's outlines are not read yet. The Outline node is
+*untested*.
 
 ### Geometry node: Pointiness and Random Per Island
 
