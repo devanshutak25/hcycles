@@ -434,13 +434,16 @@ it into a Cycles shader graph.
   shading normal. Karma Voronoi uses Cycles' Voronoi: the same character, but a different
   pattern than Karma's, and no third nearest point (F3, `p3`): the second is used, with a warning.
 - Karma's pattern nodes are native code in Karma, so these are approximations: Karma AO and
-  Ambient Occlusion sample the whole hemisphere (a cone angle other than 90 and the trace set are
-  ignored with a warning); Rounded Edge rounds concave and convex edges in the object itself (mode
-  and scope warn, the cusp angle is ignored), and its mask is noisy at the edges; Distance traces
-  one ray along the normal (samples, cone angle, mode, object space and trace set are ignored with a
-  warning); the AO and Distance trace sets and the Rounded Edge scope are read with the objects'
-  trace sets (see [objects.md](objects.md#karma-object-settings)), but the renderer does not use
-  them yet (*untested*); the Melanin color, the Tangent Rotate direction and the Voronoi frequency and offset
+  Ambient Occlusion sample the whole hemisphere (a cone angle other than 90 is ignored with a
+  warning); Rounded Edge rounds concave and convex edges (mode warns, the cusp angle is ignored),
+  and its mask is noisy at the edges; Distance traces one ray along the normal (samples, cone
+  angle, mode and object space are ignored with a warning). The AO and Distance trace set and the
+  Rounded Edge scope work with the objects' trace sets (see
+  [objects.md](objects.md#karma-object-settings)) on the CPU and on OptiX with SVM (*untested*):
+  only members of the set occlude, are hit or are rounded together. Other devices (CUDA without
+  OptiX, HIP, HIP-RT, Metal, oneAPI) and OSL shading ignore them without a warning: AO and
+  Distance see every object and Rounded Edge rounds the object itself. The Rounded Edge scope is
+  read as `scope:<set>` (or a set name), a format not yet checked against a Karma scene; the Melanin color, the Tangent Rotate direction and the Voronoi frequency and offset
   order are not verified against Karma; Ray Switch sees subsurface exit rays as diffuse
   reflection; Curvature only finds edges and creases closer than Max Distance (convexity needs a
   closed surface behind the edge), and its scale, bias and occlusion weighting are not verified
