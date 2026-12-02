@@ -151,6 +151,23 @@ SESSION_SETTINGS = {
     "cycles:bake_cage_extrusion": {"type": "float", "default": 0.0},
     "cycles:bake_max_ray_distance": {"type": "float", "default": 0.0},
     "cycles:material_override": {"type": "string", "default": ""},
+    # Outlines on every surface (rm40), like Karma's Outlines
+    "cycles:outline:enable": {"type": "boolean", "default": False},
+    "cycles:outline:apply": {"type": "boolean", "default": True},
+    "cycles:outline:lines_aovs": {"type": "boolean", "default": False},
+    "cycles:outline:radius": {"type": "float", "default": 1.0},
+    "cycles:outline:depth_threshold": {"type": "float", "default": 1.0},
+    "cycles:outline:depth_blend": {"type": "float", "default": 0.0},
+    "cycles:outline:mode": {"type": "menu", "default": "determined",
+                            "enum_values": {"determined": "Determined", "random": "Random"}},
+    "cycles:outline:primary": {"type": "boolean", "default": True},
+    "cycles:outline:primary_samples": {"type": "int", "default": 4},
+    "cycles:outline:primary_stencils": {"type": "int", "default": 1},
+    "cycles:outline:secondary": {"type": "boolean", "default": True},
+    "cycles:outline:secondary_samples": {"type": "int", "default": 4},
+    "cycles:outline:intensity": {"type": "float", "default": 1.0},
+    "cycles:outline:fit_min": {"type": "float", "default": 0.0},
+    "cycles:outline:fit_max": {"type": "float", "default": 1.0},
     # Karma's fake caustics (rm41): which refractive materials get them
     "cycles:fake_caustics": {"type": "menu", "default": "karma",
                              "enum_values": {"off": "Off", "karma": "Karma Properties Only",
@@ -757,6 +774,57 @@ LAYOUT = [
               range=(0, 4, True, False)),
         ], open=True),
     ]),
+    P("Outlines", [
+        S("cycles:outline:enable", "Outlines",
+          "Draw contour, crease and depth lines on every surface, like Karma's Outlines: stencil "
+          "rays traced around each shading point find the edges, so lines also show in "
+          "reflections and refractions. Per object, Karma's Render Geometry Settings outline "
+          "properties (radius, thresholds, line types) are read. Rays are traced on every "
+          "camera hit: expect longer renders. OSL on OptiX draws no lines."),
+        S("cycles:outline:apply", "Apply to Beauty",
+          "Draw the lines in the beauty image. Off writes them only to the outline AOV."),
+        S("cycles:outline:lines_aovs", "Line Types to AOVs",
+          "Also write the outline_contour, outline_crease and outline_depth AOVs (add render "
+          "vars of these names)."),
+        S("cycles:outline:radius", "Radius Scale",
+          "Scale of the line width: of each object's outline radius (Karma's object Radius, "
+          "0.002 by default, the tangent of the cone angle of the stencil rays).",
+          range=(0, 10, True, False)),
+        S("cycles:outline:depth_threshold", "Depth Threshold Scale",
+          "Scale of each object's depth threshold (0.5 by default): the relative change of "
+          "distance that makes a depth line.",
+          range=(0, 10, True, False)),
+        S("cycles:outline:depth_blend", "Depth Blend",
+          "0 keeps the line width the same on screen at any distance, 1 makes far lines "
+          "thinner.",
+          range=(0, 1, True, True)),
+        S("cycles:outline:mode", "Mode",
+          "Determined casts the stencil rays in a fixed pattern (less noise), Random rotates it "
+          "at each shading point."),
+        S("cycles:outline:primary", "Primary Rays",
+          "Find lines on surfaces seen by the camera."),
+        S("cycles:outline:primary_samples", "Primary Samples",
+          "Stencil rays of the first ring, for camera rays.",
+          range=(1, 64, True, True), disablewhen="{ cycles:outline:primary == 0 }"),
+        S("cycles:outline:primary_stencils", "Stencils",
+          "Rings of stencil rays: each further ring has twice as many rays. Used for the "
+          "secondary rays too.",
+          range=(1, 4, True, True)),
+        S("cycles:outline:secondary", "Secondary Rays",
+          "Find lines on surfaces seen in reflections and refractions."),
+        S("cycles:outline:secondary_samples", "Secondary Samples",
+          "Stencil rays of the first ring, for reflection and refraction rays.",
+          range=(1, 64, True, True), disablewhen="{ cycles:outline:secondary == 0 }"),
+        S("cycles:outline:intensity", "Intensity",
+          "Opacity of the lines.",
+          range=(0, 1, True, False)),
+        S("cycles:outline:fit_min", "Fit Min",
+          "Line value mapped to no line: raise it to drop faint lines.",
+          range=(0, 1, True, True)),
+        S("cycles:outline:fit_max", "Fit Max",
+          "Line value mapped to a full line.",
+          range=(0, 1, True, True)),
+    ], toggle="cycles:outline:enable"),
     P("Override", [
         S("cycles:material_override", "Material Override",
           "Render every surface with one material, like Blender's View Layer Material Override: "
