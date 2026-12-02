@@ -173,6 +173,8 @@ setting of the same object is not authored:
 | Instance Time Samples | `primvars:karma:object:instance_samples` (on a point instancer) | Motion samples of the instances. *Untested* |
 | Render Curves As | `primvars:karma:object:curve_style` | Shape of the object's curves, see [Curves](#curves). *Untested* |
 | Width Scale | `primvars:karma:object:width_scale` | Multiplies the radii of curves and points (not Gaussian splats). *Untested* |
+| Trace sets | `primvars:karma:object:custom_tracesets`, `primvars:karma:object:tracesets` | The trace sets the object belongs to (names separated by spaces, tabs or commas), for the trace set of Karma AO, Distance and Rounded Edge nodes (see [materials.md](materials.md#materialx-and-karma-materials)). Read, but not used by the renderer yet: these nodes still see every object and warn about their trace set. Instances take the prototype's sets. *Untested* |
+| SSS Trace Set | `primvars:karma:object:sss_traceset` | The trace set that subsurface scattering of the object traces against; the object is also a member of it. Read, but not used by the renderer yet. *Untested* |
 | Fix Shadow Terminator | `primvars:karma:object:smoothp` | Off sets the Geometry Offset of Shading > Shadow Terminator to 0. On keeps Cycles' default offset (0.1); Karma's own fix works differently, so lit low poly shapes do not match exactly. *Untested* |
 
 Karma's Linear Blur motion style has no Cycles equivalent: Cycles always blurs transforms with
@@ -181,6 +183,11 @@ rotation. Render Points As other than Spheres (`karma:object:point_style`) and C
 sides of surfaces render, with a warning. Set on an object, the warning names the prim and is
 given once per object and setting (re-syncs do not repeat it); husk prints it too. Set as a
 render setting (there is no prim), it is given once per session.
+
+Cycles has 31 trace sets: a Houdini session (or husk process) takes the first 31 trace set names
+it meets, from objects and nodes; more names are ignored, with one warning.
+`*` and an empty name mean every object. Names are kept until Houdini quits, so a long session
+that meets more than 31 different names needs a restart.
 
 ## Primvars in shaders
 
