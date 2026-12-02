@@ -151,6 +151,10 @@ SESSION_SETTINGS = {
     "cycles:bake_cage_extrusion": {"type": "float", "default": 0.0},
     "cycles:bake_max_ray_distance": {"type": "float", "default": 0.0},
     "cycles:material_override": {"type": "string", "default": ""},
+    # Karma's fake caustics (rm41): which refractive materials get them
+    "cycles:fake_caustics": {"type": "menu", "default": "karma",
+                             "enum_values": {"off": "Off", "karma": "Karma Properties Only",
+                                             "on": "On"}},
     # Karma's Override Lighting modes, in Karma's order
     "cycles:override_lighting": {"type": "menu", "default": "off",
                                  "enum_values": {"off": "Off", "emissive": "Emissive Objects",
@@ -553,6 +557,15 @@ LAYOUT = [
             S("cycles:integrator:caustics_refractive", "Refractive",
               "Use refractive caustics, resulting in a brighter image (more noise but added "
               "realism)."),
+            S("cycles:fake_caustics", "Fake Caustics",
+              "Tinted see-through shadows of refractive surfaces (glass, water) instead of "
+              "brute-force caustics, like Karma's fake caustics. Karma Properties Only gives them "
+              "to materials and objects with a Karma fake caustics property (Karma Material "
+              "Properties, Render Geometry Settings, or this render settings prim), so other "
+              "scenes keep their look. On gives them to every refractive material, as Karma does "
+              "by default. Off ignores the Karma properties. Real caustics where Karma's Enable "
+              "Caustics is on, and on Cast Shadow Caustics (MNEE) objects. Turn Refractive off "
+              "to not count the light through glass twice on area and dome lights."),
         ], open=True),
         P("Fast GI Approximation", [
             S("cycles:fast_gi", "Fast GI Approximation",
