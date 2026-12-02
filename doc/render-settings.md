@@ -49,6 +49,22 @@ leaving Transparent unset gives the automatic behavior described in the
 Settings inside a panel whose header toggle is off (for example the Denoise options when Denoise is
 off, or Motion Steps when Motion Blur is off) are disabled in the UI and are not authored.
 
+The **Checkpointing** folder (*untested*) saves the progress of a husk render, so a stopped job
+can continue, like Karma's. It has Karma's parameters, but checkpoints are off by default (on in
+Karma):
+
+| Parameter | USD attribute | Default | Description |
+|---|---|---|---|
+| Output Checkpoint Files | (`outputcheckpoint`, LOP only) | Off | Adds a render product `Products/checkpoint` of type `cycles:checkpoint` that saves the render buffers from time to time. Final renders (husk) only. The file is deleted when the frame completes. |
+| Checkpoint File | `productName` | `$HIP/render/$HIPNAME.$OS.$F4.checkpoint` | File to save to, always an EXR. Keep the frame in the name, so that two processes never share a file. |
+| Save Frequency | `saveFrequency` | 60 | Seconds between two saves. 0 saves nothing; an existing file is still resumed. |
+| Resume From Checkpoint | `resume` | On | When the file exists and matches the render (resolution, passes, samples, scene), continue from its samples. Otherwise the render starts from the first sample. |
+
+The attributes are authored on the checkpoint product, not on the render settings prim. The
+Karma Render Settings LOP's checkpoint product (type `karma:checkpoint`) is read the same way.
+Both types are disk product types in `UsdRenderers.json`, so husk hands them to Cycles instead of
+writing them. See [rendering.md](rendering.md#husk) for how resuming works and its limits.
+
 ### Cycles tab on the Render Settings LOP
 
 The stock **Render Settings LOP** gets a **Cycles** tab with the same settings. Like Houdini's other
