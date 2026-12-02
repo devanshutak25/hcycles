@@ -341,6 +341,8 @@ nothing selected, set the Assign Material LOP's primitives by hand.
 - Light Path ray-type outputs (Is Camera Ray, Is Diffuse Ray, ...) are always 0 when a light is shaded: use the
   light's Visibility toggles instead. Ray Length and Ray Depth work.
 - Texture Coordinate UV and Geometry Parametric give the position on rect, disk and sphere lights.
+  On rect and disk lights an image on UV is oriented like the light's own texture (`inputs:texture:file`) and
+  like Karma, not mirrored.
 - Cylinder lights and geometry lights do not take a light material (geometry lights already use the material of
   their geometry). For the dome light, see [world.md](world.md).
 - A Material Override render setting (clay or another material) does not change light materials. A mesh that
