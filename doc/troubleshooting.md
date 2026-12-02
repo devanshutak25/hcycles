@@ -151,13 +151,18 @@ These are the open limits of the current version that affect users.
   point instancer's links (single points cannot be linked on their own).
 - Karma Physical Sky, Atmospheric mode: an approximation (sky near and opposite a low sun is
   darker than Karma's), see [world.md](world.md#karma-physical-sky).
+- A world volume (a volume shader on the world material) absorbs the sky and distant lights
+  completely, as in Blender. For fog lit by a sky or sun, use a fog box: the Fog option of the
+  Cycles Sun & Sky LOP, or any closed mesh around the scene with a volume material, like Karma's
+  Fog Box. See [world.md](world.md#world-volumes).
 
 **Materials and textures**
 
 - UsdPreviewSurface: `occlusion` is not translated; `opacityMode` is ignored; `ior` is ignored in the
   specular workflow; UsdUVTexture scale and bias only apply when authored as values; UsdTransform2d uses only authored values (connected inputs are ignored).
-- MaterialX: approximated OpenPBR coat, layering from fitted albedos, unfiltered hex tiling; some
-  compositing nodes and volume materials are not supported. Editing a parameter rebuilds the whole shader.
+- MaterialX: layering from fitted albedos, unfiltered hex tiling; some compositing nodes and
+  volume materials are not supported; MtlX Curve Adjust outputs 0, as in Karma. Editing a parameter
+  rebuilds the whole shader.
 - Copernicus (`op:`) textures follow COP changes in the viewport (*untested*); husk renders of USD
   files cannot read them.
 - Ramps: Houdini's monotone cubic keys approximate Blender's curve handles; Min X and Max X stay
@@ -167,8 +172,11 @@ These are the open limits of the current version that affect users.
 
 **OSL**
 
-- On the GPU only OptiX supports OSL, and OSL shaders cannot trace rays there (Ambient Occlusion
-  and Raycast nodes do nothing). The first OptiX render compiles every OSL shader.
+- On the GPU only OptiX supports OSL, and OSL shaders cannot trace rays there: the Ambient
+  Occlusion, Bevel and Raycast nodes, and the Karma AO, Curvature, Rounded Edge and Distance nodes
+  of Karma materials, do not work. OSL is a render setting for the whole scene, so this affects
+  every material, not only the ones with a Script node. Use SVM (OSL off) for these nodes on the
+  GPU. The first OptiX render compiles every OSL shader.
 - `getattribute()` in a Script node only finds attribute names given as string constants or
   parameter defaults.
 
@@ -208,9 +216,12 @@ These are the open limits of the current version that affect users.
 
 **Other**
 
-- Path guiding works on the CPU only (like in Blender); GPU renders ignore it.
+- Path guiding works on the CPU only (like in Blender); GPU renders ignore it. With the
+  Directional Sampling Type Diffuse Product MIS (Path Guiding > Debug) guided renders come out a
+  few percent darker; keep the default, Re-sampled Importance Sampling.
 - AMD (HIP) and Intel (oneAPI) GPUs are not supported.
 - The Huang hair model gives a slightly different noise pattern on the CPU and the GPU for the same
   seed (the average is the same).
-- Running two GPU renders at the same time on one GPU can stall one of them.
+- Run one GPU render at a time: two renders on the same GPU (for example the viewport and a
+  `husk` job, or two `husk` jobs) can stall one of them for minutes.
 - The Cycles Render Settings LOP still needs some layout polish.

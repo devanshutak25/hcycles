@@ -43,6 +43,8 @@ Environment variables that help with `husk`:
 | `CYCLES_LOGGING_LEVEL=debug` | More detailed log |
 | `HD_CYCLES_TIMING_MATERIALS=1` | Print the time of each material sync and Cycles' update statistics (time of each scene update per manager: shaders, lights, geometry, ...) |
 | `HD_CYCLES_TIMING_LOCK=1` | Print how long the prim syncs and the commit after them waited for the scene lock (held by Cycles' scene update: BVH, lights, images), once per sync |
+| `HD_CYCLES_DEFER_SYNC=0` | In the viewport, edits of existing prims wait for Cycles' scene update to finish, as in `husk`. Unset (or `1`), they are deferred while the update runs (at most 2 seconds), so the UI does not wait; set `0` if viewport edits show up late |
+| `HD_CYCLES_MTLX_OPENPBR_PRINCIPLED=1` | Translate MaterialX OpenPBR Surface to the Principled BSDF approximation instead of the Cycles OpenPBR BSDF (for comparisons, see [materials.md](materials.md#materialx-and-karma-materials)) |
 | `CYCLES_LIGHT_TREE_REFIT=1` (or `0`) | Refit the light tree in final renders too (`0`: never refit, always rebuild). Unset, only interactive renders refit, see below |
 | `CYCLES_LIGHT_TREE_VERIFY=1` | After each light tree refit, build the tree again and compare the energies (for tests; slow) |
 | `CYCLES_LIGHT_OBJECT_GEOMETRY_UPDATE=1` | Light-only edits also run the geometry update, as in earlier builds (for comparisons) |

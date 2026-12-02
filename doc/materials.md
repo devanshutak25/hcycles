@@ -284,12 +284,16 @@ it into a Cycles shader graph.
 
 **Supported:**
 
-- Surface shaders: `standard_surface`, `open_pbr_surface`, `UsdPreviewSurface`, `gltf_pbr` and the
-  Disney shaders (`disney_principled`, `disney_brdf_2012`, `disney_bsdf_2015`; untested), all mapped
-  to the Principled BSDF. The `standard_surface` and `open_pbr_surface` `transmission_color` tints
-  every interface, as their graphs and Karma do, so a closed object transmits it squared; a thin-walled
-  surface tints it once per crossing. The Principled BSDF has one base color, so a partly transmissive
-  surface mixes the squared color into it by the transmission weight.
+- Surface shaders: `standard_surface`, `UsdPreviewSurface`, `gltf_pbr` and the Disney shaders
+  (`disney_principled`, `disney_brdf_2012`, `disney_bsdf_2015`; untested) are mapped to the Principled
+  BSDF. `standard_surface` reads all 42 inputs of its definition (see the limits below). With a
+  `transmission_depth` of 0, the `standard_surface` `transmission_color` tints every interface, as its
+  graph and Karma do, so a closed object transmits it squared; a thin-walled surface tints it once per
+  crossing. The Principled BSDF has one base color, so a partly transmissive surface mixes the squared
+  color into it by the transmission weight.
+- `open_pbr_surface` (OpenPBR 1.1.1) renders with the Cycles OpenPBR BSDF, which has every OpenPBR
+  input (coat anisotropy and darkening, fuzz, thin film, dispersion, transmission depth and scatter)
+  with Cycles' closures; see the limits below.
 - About 100 nodes of the MaterialX standard and PBR libraries: images (`image`, with UDIM file
   names; colors have associated alpha like Karma's, see [Image alpha](#image-alpha)), math (add, multiply, mix, clamp, power, dot, cross product, normalize, transforms,
   comparisons, ...), noise (`noise2d/3d`, `fractal2d/3d`, `cellnoise2d/3d`, `worleynoise2d/3d`), `flake2d/3d`,
@@ -375,8 +379,11 @@ it into a Cycles shader graph.
   reflection; Curvature only finds edges and creases closer than Max Distance (convexity needs a
   closed surface behind the edge), and its scale, bias and occlusion weighting are not verified
   against Karma.
-- MtlX Curve Adjust (`curveadjust`) is not supported: Houdini's USD libraries do not pass its knots
-  to the delegate.
+- With Open Shading Language on an OptiX device, Karma AO, Curvature, Rounded Edge and Distance
+  do not work, like the Ambient Occlusion, Bevel and Raycast nodes they map to (see
+  [osl.md](osl.md#limits)). Use SVM (OSL off) for materials with these nodes on the GPU.
+- MtlX Curve Adjust (`curveadjust`, removed from MaterialX in 1.39.2) is not translated: its output
+  is 0, as in Karma, which does not implement it either.
 - Directional EDFs (untested): only MDL defines `conical_edf` and `measured_edf`, so Karma may not
   render them. Their color is the radiance at the peak, as for `uniform_edf` (MDL's factor pi is
   left out). `conical_edf` angles are full cone angles, as MDL uses them; with `outer_angle` above
@@ -384,30 +391,50 @@ it into a Cycles shader graph.
   `measured_edf` reads the IES profile with its nadir along the normal, normalized by its largest
   value; a missing or unreadable IES file emits uniformly, with a warning. The direction is evaluated per shading point: the light tree does not know it, so these
   emitters are noisier than lights.
-- The OpenPBR coat is approximated: the base specular under the coat is roughened and reflects
-  against the coat IOR as in the OpenPBR graph (untested), but the refraction keeps `specular_ior`,
-  and `coat_roughness_anisotropy` and `geometry_coat_tangent` are ignored, with a warning (the coat
-  is isotropic). `specular_weight` also scales the metal reflectance (exact at normal incidence
-  only), `specular_roughness_anisotropy` is converted to the Principled anisotropy (exact up to
-  0.9), and transmission dispersion maps to the Principled dispersion (untested). An OpenPBR
+- OpenPBR renders with the Cycles OpenPBR BSDF. Where it differs from the OpenPBR graph that Karma
+  renders: a `specular_weight` above 1 on a metal is clamped to 1, and a thin-walled
+  `subsurface_color` is not squared, as OpenPBR 1.1.2 specifies (Houdini 22.0's OpenPBR 1.1.1 graph
+  squares it, so Karma may render it darker; not verified). The environment variable
+  `HD_CYCLES_MTLX_OPENPBR_PRINCIPLED=1` maps OpenPBR to the Principled BSDF instead, for
+  comparisons. That approximation roughens the base specular under the coat and reflects it
+  against the coat IOR, but keeps `specular_ior` for the refraction; it ignores
+  `coat_roughness_anisotropy` and `geometry_coat_tangent` with a warning (isotropic coat); it
+  scales the metal reflectance by `specular_weight` (exact at normal incidence only); and a partial
+  `transmission_weight` lightens the base color.
+- Interior volume (OpenPBR and `standard_surface`; *untested* for `standard_surface`): a
   `transmission_depth` above 0 (or connected) on a closed transmissive surface is an interior
   volume, as in the OpenPBR graph: homogeneous Volume Coefficients with extinction
   -ln(`transmission_color`) / depth (the color is transmitted after a path of `transmission_depth`,
   in scene units), scattering `transmission_scatter` / depth and `transmission_scatter_anisotropy`
-  as the phase anisotropy, and the surface untinted. It is the material's volume unless a volume
-  terminal is authored (which wins, with a warning). A white `transmission_color` without
-  scattering absorbs nothing and builds no volume. Limits: the mesh must be closed (an open mesh
-  absorbs everything behind it, as in Karma); textured color, depth or scatter are evaluated at
-  volume points, where UVs are undefined; only the first OpenPBR of a material gets a volume, the
-  other OpenPBRs of a mix are inside its medium, untinted; in a mixed Cycles/MaterialX network the
-  color tints the surface once instead (not squared), with a warning; nested dielectrics with depth
-  on both sides absorb twice where their volumes overlap; alpha cutouts (`geometry_opacity` below
-  1) still enter the medium and absorb; a partial `transmission_weight` also lightens the base
-  color (one Principled base color: its transmission part is white); scattering needs enough
-  volume bounces (`karma:object:volumelimit`). A depth of 0 tints every interface (the color
+  as the phase anisotropy, and the surface untinted. A white `transmission_color` without
+  scattering absorbs nothing and builds no volume. A depth of 0 tints every interface (the color
   squared through a closed object). A thin wall ignores the depth and is tinted once per wall,
-  like a depth of 0, as Karma renders it. A `transmission_weight` of 0 has no volume. Houdini's
-  `standard_surface` graph ignores `transmission_depth`, so it always tints every interface.
+  like a depth of 0, as Karma renders it. A transmission weight of 0 has no volume. Limits: the
+  mesh must be closed (an open mesh absorbs everything behind it, as in Karma); textured color,
+  depth or scatter are evaluated at volume points, where UVs are undefined; only the first surface
+  of a material gets a volume, the other surfaces of a mix are inside its medium, untinted; nested
+  dielectrics with depth on both sides absorb twice where their volumes overlap; alpha cutouts
+  (`geometry_opacity` below 1) still enter the medium and absorb; scattering needs enough volume
+  bounces (`karma:object:volumelimit`).
+  - OpenPBR: an authored volume terminal is added to the interior volume, and where a connected
+    depth is 0 the volume is clear (untinted).
+  - `standard_surface` (and OpenPBR with `HD_CYCLES_MTLX_OPENPBR_PRINCIPLED=1`): an authored volume
+    terminal wins over the interior volume, with a warning; in a mixed Cycles/MaterialX network
+    the color tints the surface once instead (not squared), with a warning.
+  - `standard_surface` assets with a `transmission_depth` above 0 (often exported from Maya or
+    Arnold) render darker in thick parts than with earlier versions, which ignored the depth.
+    `transmission_scatter` is used, although Karma ignores it. The extinction is not yet
+    compared with Karma.
+- `standard_surface` (*untested*): `transmission_dispersion` is the Abbe number (0 is off; thin walls
+  have no dispersion). `transmission_extra_roughness` is added to `specular_roughness` for the
+  transmission: the material then renders as two Principled BSDFs mixed by the transmission
+  weight, and the reflection of the transmissive part also takes the extra roughness (the
+  refraction is right); such materials evaluate coat, sheen and emission twice, which is slower.
+  `coat_affect_color` darkens and saturates the diffuse and subsurface colors under the coat
+  (approximated for a metalness between 0 and 1), and `coat_affect_roughness` roughens the
+  specular, metal and transmission under it. `coat_anisotropy` and `coat_rotation` are ignored
+  with a warning (the Cycles coat is isotropic). `opacity` is used as its luminance, as in the
+  graph.
 - `gltf_pbr` transmission is tinted by `base_color` at every interface (squared through a closed
   object), as in Houdini's graph and Karma. Attenuation (KHR_materials_volume, untested against
   Karma): with `transmission` above 0, a `thickness` above 0 (0 is thin walled) and an

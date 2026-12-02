@@ -26,6 +26,7 @@ variables need to be set by hand.
      cycles.json
      hdCycles\
        README.txt
+       doc\            this manual (start with index.md)
        houdini\        the Houdini side: plugin DLL, HDAs, render settings UI, shelf tool
        lib\            precompiled CUDA and OptiX kernels
        shader\         OSL headers and compiled OSL shaders of the Cycles nodes

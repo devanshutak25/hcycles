@@ -17,7 +17,7 @@ or change it will find the internals in [developers.md](developers.md).
 | Rendering | Solaris viewport (free view and through a camera), `husk`, USD Render ROP, TOPs (USD Render Scene, USD Render Files, ROP Fetch) |
 | Devices | NVIDIA GPUs through OptiX or CUDA, chosen automatically, and the CPU; a choice of GPUs and **Use CPU Too** for husk. AMD (HIP) and Intel (oneAPI) GPUs are not enabled |
 | Denoising | OpenImageDenoise (GPU or CPU) and the OptiX denoiser; DLSS Ray Reconstruction for the viewport in builds made with the DLSS SDK |
-| Shaders | All user-facing Cycles shader nodes (99 nodes) as VOP nodes inside a **USD Cycles Material Builder**, laid out like Blender's shader editor |
+| Shaders | All user-facing Cycles shader nodes (100 nodes, plus the delegate's Parallax Occlusion and Dome Texture) as VOP nodes inside a **USD Cycles Material Builder**, laid out like Blender's shader editor |
 | Other materials | Karma and MaterialX materials (Standard Surface, OpenPBR, glTF PBR, about 100 MaterialX nodes, MaterialX volumes) and UsdPreviewSurface are translated to Cycles; Houdini `.rat` and Copernicus (`op:`) textures |
 | OSL | Open Shading Language on the CPU and with OptiX, a **Cycles Script** node for `.osl`/`.oso` files, and Houdini's OSL Generic Shader Builder |
 | Lights | USD sphere, rect, disk, distant and dome lights, matching Karma's intensities, and cylinder lights as mesh lights; point-instanced lights; geometry lights (Geometry Light LOP, *untested*); light and shadow linking; per-light Cycles settings and light groups |
@@ -55,12 +55,21 @@ yet. They are expected to work as described; report what you find.
 
 ## Help in Houdini
 
-Press **F1** on a Cycles node (a Cycles shader node, the Cycles Script node, or the Cycles Render
-Settings, World and Sun & Sky LOPs), or click the **?** in its parameter pane, to open its help
-page in Houdini's help browser. The pages are written into the nodes' HDAs when the plugin is
-installed and list every parameter with its default, limits and choices. The Cycles tabs of
-Houdini's own nodes (Render Settings, Camera, Light and Render Geometry Settings LOPs) are
-described in this manual only: F1 there opens SideFX's page for that node.
+Press **F1** on a Cycles node (a Cycles shader node, the Cycles Script node, a Cycles Script node
+with a loaded shader, or the Cycles Render Settings, World and Sun & Sky LOPs), or click the **?**
+in its parameter pane, to open its help page in Houdini's help browser. The pages are written into
+the nodes' HDAs when the plugin is installed and list every parameter with its default, limits and
+choices; each page links to its chapter of this manual online. The help of the Cycles shelf tools
+(USD Cycles Material Builder, Cycles (Setup), Cycles Bake (Setup)) opens the materials chapter or
+the Cycles Render Settings LOP's page.
+
+The Cycles tabs of Houdini's own nodes (Render Settings, Camera, Light and Render Geometry
+Settings LOPs) and the USD Cycles Material Builder (a Houdini subnet) are described in this manual
+only: F1 there opens SideFX's page for that node.
+
+The manual also comes with the plugin: the `doc` folder next to `houdini` in the install (in the
+shareable zip, `packages\hdCycles\doc`). The online version is at
+<https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/index.md>.
 
 ## Tested versions
 

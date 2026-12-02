@@ -40,6 +40,9 @@ A few things to know:
   Two different shader files with the same file name share one node type: give them different
   names.
 - Press **Load Shader** again after editing the shader to update the node's ports.
+- **F1** on a loaded node opens a help page with the shader's inputs and outputs and their help
+  text. Node types embedded in hip files saved with earlier versions have no help page: load the
+  shader into a new Cycles Script node to replace the embedded type.
 - Supported parameter types are `float`, `int`, `string`, `color`, `point`, `vector`, `normal` and
   `closure color`. Matrices, arrays and structs are skipped, like in Cycles.
 - Parameter metadata such as ranges and help text becomes the parameter's range and help.
@@ -63,8 +66,12 @@ folder.
 ## Limits
 
 - **On the GPU, only OptiX supports OSL.**
-- **OSL shaders cannot trace rays on the GPU:** the **Ambient Occlusion** and **Raycast** nodes do
-  nothing with OSL on OptiX. Blender has the same limit.
+- **OSL shaders cannot trace rays on the GPU:** the **Ambient Occlusion**, **Bevel** and **Raycast**
+  nodes do not work with OSL on OptiX (Ambient Occlusion gives 1, Bevel the unchanged normal,
+  Raycast no hit), and neither do the Karma AO, Curvature, Rounded Edge and Distance nodes of
+  Karma materials, which are translated to them. OSL is a render setting for the whole scene, so
+  this affects every material, not only the ones with a Script node. Use SVM (OSL off) for these
+  nodes on the GPU; on the CPU they work with OSL. Blender has the same limit.
 - **The first OptiX render compiles every OSL shader** of the scene and can take minutes for scenes
   with many materials. Later renders are faster.
 - The **Color Attribute** node gives a different result than SVM when the geometry has no color

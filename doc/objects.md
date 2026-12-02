@@ -268,6 +268,19 @@ signal of 0.5). Cycles stores the degree 1 to 3
 coefficients in 8 bits, clamped to [-1, 1]. Splats without a material use Cycles' default splat
 shader (the splat's view-dependent radiance as emission); a bound material replaces it.
 
+**Relighting:** splats normally show their captured radiance and ignore the scene's lights. To
+light them with the scene's lights, bind a material to the splat prim: a Cycles **Attribute** node
+with Name `radiance`, its Color into the Color of a **Diffuse BSDF** (or the Base Color of a
+Principled BSDF), and that into the surface output. To keep the captured look and add the lights
+on top, add an **Emission** shader with the same Color through an **Add Shader**. For relit splats
+to cast shadows, turn on **Shadow** in Ray Visibility on the Cycles tab of a Render Geometry
+Settings LOP (SOP Import turns splat shadows off; an authored Cycles setting wins over Karma's
+Render Visibility). For splats without spherical harmonics, an Attribute node reading
+`displayColor` also works as the color. Limits of this recipe: `radiance` includes the view
+dependent spherical harmonics, so the color changes with the view direction; bright splats can
+exceed 1, which adds energy to indirect light; a splat is only lit from the side that faces the
+camera. *Untested.*
+
 Flat splats (2DGS style, a scale down to about 1e-9) keep their full opacity. Each splat is cut
 where its response falls below 1/255, like 3DGS (Cycles' own cut is 0.01). Scans are often
 captured close to the camera: give the camera a near clipping range below 1 (USD's default

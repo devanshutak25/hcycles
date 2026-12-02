@@ -201,7 +201,10 @@ lights inside the scene (sphere, rect, disk lights, emissive objects) light a wo
 how Cycles 5.x works in Blender too.
 
 For fog lit by a sky or a distant light, use a fog box instead: a closed mesh (for example a Cube
-around the scene) with the volume material bound to it. The Sun & Sky LOP's Fog option creates one.
+around the scene) with the volume material bound to it, the same approach as Karma's Fog Box LOP.
+Light from the sky and the sun then enters the fog through the sides of the box. The Sun & Sky
+LOP's Fog option creates one (see [Cycles Sun & Sky LOP](#cycles-sun--sky-lop)); keep the camera
+and the scene inside the box.
 
 ## Limits
 
