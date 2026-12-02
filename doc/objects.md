@@ -188,9 +188,12 @@ Cycles has 31 trace sets: a Houdini session (or husk process) takes the first 31
 it meets, from objects and nodes; more names are ignored, with one warning.
 `*` and an empty name mean every object. Names are kept until Houdini quits, so a long session
 that meets more than 31 different names needs a restart. Trace sets take effect on the CPU and on
-OptiX with SVM shading. CUDA without OptiX, HIP, HIP-RT, Metal, oneAPI, OSL shading, CPU with
-the BVH2 layout and CPU+CUDA/HIP multi-device renders ignore them without a warning: AO and
-Distance nodes see every object, Rounded Edge and subsurface scattering only the object itself.
+OptiX with SVM shading. CUDA without OptiX, HIP, HIP-RT, Metal, oneAPI and CPU+CUDA/HIP
+multi-device renders ignore them: AO and Distance nodes see every object, Rounded Edge and
+subsurface scattering only the object itself. The first object in a trace set then gives one
+warning per Houdini session or husk process: "Karma trace sets are ignored on <device>: only the
+CPU and OptiX support them". With OSL shading the warning says AO and Rounded Edge trace sets are
+ignored; SSS trace sets still work. CPU with the BVH2 layout also ignores them, without a warning.
 Rounded Edge scope and the SSS trace set always include the shaded object; AO and Distance
 trace sets do not, unless it is a member (this controls self-occlusion). Distance with a trace
 set still hits objects hidden from raycast visibility and never hits curves or points.
