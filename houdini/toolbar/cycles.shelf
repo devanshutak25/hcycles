@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <shelfDocument>
     <tool name="vop_cyclesmtlxsubnet" label="USD Cycles Material Builder" icon="$CYCLES_ICON">
+        <helpURL>https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/materials.md</helpURL>
         <toolMenuContext name="network">
             <contextOpType>Vop/materialbuilder</contextOpType>
         </toolMenuContext>
@@ -18,6 +19,7 @@ cycles_material_settings.add_settings(node)
 ]]></script>
     </tool>
     <tool name="lop_cycles_setup" label="Cycles (Setup)" icon="$CYCLES_ICON">
+        <helpURL>operator:Lop/cyclesrendersettings</helpURL>
         <toolMenuContext name="viewer">
             <contextNetType>LOP</contextNetType>
         </toolMenuContext>
@@ -47,6 +49,7 @@ node.setSelected(True)
 ]]></script>
     </tool>
     <tool name="lop_cycles_bake_setup" label="Cycles Bake (Setup)" icon="$CYCLES_ICON">
+        <helpURL>operator:Lop/cyclesrendersettings</helpURL>
         <toolMenuContext name="viewer">
             <contextNetType>LOP</contextNetType>
         </toolMenuContext>
