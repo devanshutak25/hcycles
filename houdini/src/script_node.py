@@ -34,6 +34,47 @@ OSL_TYPES = {
     "closure color": ("surface", 0),
 }
 
+# Same as node_help.MANUAL_URL: this module runs inside the HDA, where node_help is not installed.
+MANUAL_URL = "https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/"
+
+
+def _wiki(text):
+    """Text as wiki markup: brackets would start links."""
+    return str(text).replace("[", "\\[").replace("]", "\\]")
+
+
+def help_page(name, label, shader, params):
+    """F1 page of a loaded shader's node type: its inputs and outputs, with the shader's help."""
+    lines = ["= %s =" % label, "", "#type: node", "#context: vop", "#internal: %s" % name,
+             "#tags: cycles, osl", "",
+             '"""Runs the OSL shader %s, like Blender\'s Script node."""' % _wiki(shader), "",
+             "Press Load Shader after editing the shader file to update the inputs and outputs. "
+             "See [Open Shading Language (OSL)|%sosl.md] (`doc/osl.md` in the hdCycles manual)."
+             % MANUAL_URL, "",
+             "@parameters", "",
+             "Shader File:", "    #id: filepath", "",
+             "    OSL shader source (.osl) or bytecode (.oso).", "",
+             "Load Shader:", "    #id: load", "",
+             "    Read the shader file and update the inputs and outputs of this node."]
+    outputs = []
+    for param in params:
+        if param["type"] not in OSL_TYPES:
+            continue
+        title = _wiki(param["meta"].get("label") or param["name"]).replace(":", " ")
+        if param["output"]:
+            outputs.append(title)
+            continue
+        lines += ["", "%s:" % title, "    #id: %s" % param["name"], "",
+                  "    " + _wiki(param["meta"].get("help") or "OSL %s input." % param["type"])]
+        default = " ".join(param["default"])
+        if default and param["type"] != "closure color":
+            lines += ["", "    Default `%s`." % default]
+    if outputs:
+        lines += ["", "@outputs"]
+        for title in outputs:
+            lines += ["", "%s:" % title, "    Output of the shader."]
+    return "\n".join(lines) + "\n"
+
 
 def _oslc():
     root = hou.text.expandString("$CYCLES_ROOT")
@@ -194,6 +235,10 @@ def create_type(path, python_module):
         definition.setParmTemplateGroup(group)
         definition.addSection("PythonModule", python_module)
         definition.setExtraFileOption("PythonModule/IsPython", True)
+        try:
+            definition.addSection("Help", help_page(name, label, shader, params))
+        except hou.Error:
+            pass  # only costs the help, like node_help.add_help
         definition.copyToHDAFile("Embedded")
         hou.hda.uninstallFile(hda_path, change_oplibraries_file=False)
     return name
