@@ -350,6 +350,15 @@ materials and materials without a surface (volume-only materials) keep theirs. C
 setting, or editing the override material, rebuilds the materials of the running render without
 a restart. `clay` was checked in renders (CPU and OptiX); a material path is *untested*.
 
+| Setting | USD attribute | Default | Description |
+|---|---|---|---|
+| Override Lighting | `cycles:override_lighting` | `off` | Karma's Override Lighting, for lookdev: `off` uses the stage's lights; `emissive` turns every light off (dome lights too: a black world), so only emissive objects and mesh lights light the scene; `headlight` also adds a distant light (intensity 1, angle 0.53 degrees) shining along the render camera; `dome` instead makes the world white (strength 1, opaque, like a dome light). *Untested* |
+
+Override Lighting changes the running render without a restart: the lights sync again with zero
+strength, and switching back to `off` syncs them again with their own. The headlight follows the
+camera at every restart (each camera move). Emissive materials are never overridden. The Karma
+attribute `karma:global:override_lighting` sets it too (see below).
+
 ### Performance > Threads
 
 | Setting | USD attribute | Default | Description |
@@ -541,6 +550,7 @@ made plain lighting differ.
 | Abort on Missing Texture, Abort if No GPU Device | `karma:global:abortmissingtexture`, `abortnogpudevice` | Abort on Missing Textures, Abort Without GPU |
 | Enable Motion Blur | `karma:global:enablemblur` | `disableMotionBlur` (inverse). Karma's LOP already writes `disableMotionBlur`; this covers stages that author the Karma attribute. *Untested* |
 | Enable Depth of Field | `karma:global:enable_dof` | `disableDepthOfField` (inverse). *Untested* |
+| Override Lighting | `karma:global:override_lighting` | Override Lighting (0 Off, 1 Emissive Objects, 2 Headlight, 3 Dome Light; the menu labels are read too). *Untested* |
 
 Karma's object and light settings that are read the same way are listed in
 [objects.md](objects.md#karma-object-settings) and [lights.md](lights.md#karma-light-settings).
