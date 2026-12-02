@@ -178,7 +178,9 @@ setting of the same object is not authored:
 Karma's Linear Blur motion style has no Cycles equivalent: Cycles always blurs transforms with
 rotation. Render Points As other than Spheres (`karma:object:point_style`) and Cull Backface
 (`karma:object:cull_backface`) have no Cycles equivalent either: points stay spheres and both
-sides of surfaces render, with a warning in the log.
+sides of surfaces render, with a warning. Set on an object, the warning names the prim and is
+given once per object and setting (re-syncs do not repeat it); husk prints it too. Set as a
+render setting (there is no prim), it is given once per session.
 
 ## Primvars in shaders
 
@@ -256,7 +258,7 @@ Karma's Render Curves As maps to the Cycles shapes like this (*untested*):
 |---|---|
 | Flat Ribbons (0) | Rounded Ribbons |
 | Rounded Curves (1, Karma's default) | 3D Curves |
-| Oriented Ribbons (2) | 3D Curves, with a warning: Cycles has no ribbons oriented to the curve normals |
+| Oriented Ribbons (2) | 3D Curves, with a warning (per object, naming the prim, see [Karma object settings](#karma-object-settings)): Cycles has no ribbons oriented to the curve normals |
 | USD Default Behaviour (3) | 3D Curves (USD's oriented ribbons for curves with normals are not supported) |
 
 The Karma Render Settings LOP authors Render Curves As also at its default, so a scene with one
