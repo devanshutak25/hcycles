@@ -911,6 +911,9 @@ GEOMETRY_SETTINGS = {
                                                                  "default": 0.1},
     "primvars:cycles:object:shadow_terminator_shading_offset": {"type": "float",
                                                                 "default": 0.0},
+    "primvars:cycles:object:curve_shape": {"type": "menu", "default": "ribbon",
+                                           "enum_values": {"ribbon": "Ribbons",
+                                                           "thick": "3D Curves"}},
     "primvars:cycles:object:ao_distance": {"type": "float", "default": 0.0},
     "primvars:cycles:object:lightgroup": {"type": "string", "default": ""},
     "primvars:cycles:object:pass_id": {"type": "int", "default": 0},
@@ -1025,6 +1028,12 @@ GEOMETRY_LAYOUT = [
               "Push the shadow terminator towards the light to hide artifacts on low poly "
               "geometry.",
               range=(0, 1, True, True)),
+        ], open=True),
+        P("Curves", [
+            S("primvars:cycles:object:curve_shape", "Shape",
+              "Form of this object's curves: Ribbons render them as flat ribbons with rounded "
+              "normals, 3D Curves as circular 3D geometry. Wins over Karma's Render Curves As "
+              "(karma:object:curve_style); when neither is set, the Shape render setting is used."),
         ], open=True),
         P("Light Group", [
             S("primvars:cycles:object:lightgroup", "Light Group",
