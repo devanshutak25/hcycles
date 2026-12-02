@@ -151,6 +151,10 @@ SESSION_SETTINGS = {
     "cycles:bake_cage_extrusion": {"type": "float", "default": 0.0},
     "cycles:bake_max_ray_distance": {"type": "float", "default": 0.0},
     "cycles:material_override": {"type": "string", "default": ""},
+    # Karma's Override Lighting modes, in Karma's order
+    "cycles:override_lighting": {"type": "menu", "default": "off",
+                                 "enum_values": {"off": "Off", "emissive": "Emissive Objects",
+                                                 "headlight": "Headlight", "dome": "Dome Light"}},
     "cycles:bake_margin": {"type": "int", "default": 16},
     "cycles:bake_normal_space": {"type": "menu", "default": "tangent",
                                  "enum_values": {"tangent": "Tangent", "object": "Object",
@@ -748,6 +752,11 @@ LAYOUT = [
           "overridden too. Lights, dome light world materials and materials without a surface "
           "(volumes) keep theirs. Empty renders the materials.",
           tags=PRIM_PATH_TAGS),
+        S("cycles:override_lighting", "Override Lighting",
+          "Override the lighting of the scene, like Karma: Off uses the lights of the stage. "
+          "Emissive Objects turns every light off (dome lights too), so only emissive objects "
+          "light the scene. Headlight turns the lights off and adds a distant light shining "
+          "along the camera. Dome Light turns the lights off and makes the world white."),
     ]),
     P("Performance", [
         P("Threads", [
