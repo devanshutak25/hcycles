@@ -101,6 +101,9 @@ changes visible in renders are listed; the full changelog comes with the release
 - Light passes and light group passes asking for denoising are denoised (before: noisy).
 - Motion blur: focal length, f-stop and focus distance are sampled over the shutter (off-centre shutters and
   animated depth of field change); particles with `age` and `life` blur only over their lifetime.
+- Curves in scenes with a Karma Render Settings LOP render as round tubes (3D Curves), like Karma (untested): the
+  LOP authors Karma's Render Curves As (default Rounded Curves), which now picks the curve shape while no Cycles
+  Shape is set (before: flat ribbons). Karma's Width Scale and Fix Shadow Terminator off now apply too.
 
 **Compared with Blender:** lights are hidden from camera rays by default (like Karma). Light shadow color and
 shadow distance, Diffuse/Specular multipliers on lights, shutter-sampled camera optics and point lifetimes are
@@ -305,6 +308,7 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **Light materials** (untested): a Cycles material bound to a sphere, rect, disk or distant light shades it, like a Blender light's node tree; the color temperature multiplies its strength; the Light LOP's texture, IES, cone and light filters are then ignored with a warning ([doc/lights.md](doc/lights.md#light-materials-node-networks)). | `b5954c41f` |
 | **Deferred viewport syncs** (untested): viewport edits are deferred only when the resync scene index exists to sync them again, otherwise they wait for the scene lock; `HD_CYCLES_TIMING_LOCK=1` also prints the number of deferred prims and which prims and materials were synced again, to diagnose viewport edits that do not show. | `c271d4c2b` |
 | **Principled BSDF Transmission Roughness** (untested, core Cycles): a separate roughness for the refraction (default -1 uses Roughness, so existing scenes do not change), as two glass closures when it differs; on the Cycles Principled BSDF node's Transmission panel. MaterialX `standard_surface` `transmission_extra_roughness` uses it instead of mixing two Principled BSDFs, so the reflection keeps `specular_roughness`. | `c7d6981b8`, `8a74e0d2e` |
+| **Karma curve style, width scale and object properties** (untested): Karma's Render Curves As (`karma:object:curve_style`), per object or as the render setting default, picks the curve shape (Flat Ribbons = ribbon, the other styles round tubes; Oriented Ribbons render as tubes with a warning); a per-object `cycles:object:curve_shape` (ribbon / thick) wins over it. Width Scale multiplies curve and point radii, Fix Shadow Terminator off sets the shadow terminator geometry offset to 0, and live edits of these primvars rebuild the curves or radii. Properties Cycles has no equivalent for warn: Render Points As discs, Cull Backface, Single Sided off on rect and disk lights, Light Geometry Casts Shadow. | `1909daaf6` |
 
 ### Houdini user interface
 
@@ -340,6 +344,7 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **DLSS in the Denoiser menu**, Raycast in the object Ray Visibility panel, and Tab menu entries for the Integer Math, Boolean Math and Get Vector Component nodes. | `04b777417`, `ce53c975f`, `ab710a14c` |
 | **Cycles tab on the Render Geometry Settings LOP** (`HdCyclesPlugin_Geometry.ds`) for the per-object settings, laid out like Blender's object Visibility panel. | `30aa47d9d` |
 | **Cryptomatte and data passes were color converted when saved:** husk converts color-typed render vars from the OCIO `scene_linear` role to the file's output color space, which broke the Cryptomatte IDs (and positions, normals, UVs, vectors) with ACEScg configs. The LOP authors them as `float3`/`float4`. | `0760fa75c` |
+| **Curves > Shape on the Cycles tab of the Render Geometry Settings LOP** (`primvars:cycles:object:curve_shape`: Ribbons / 3D Curves; unset uses the scene's shape), and a change of Karma's Render Curves As render setting restarts the viewport render (the scene curve shape is fixed when the scene is created). | `1e07e63` |
 
 ### Documentation
 

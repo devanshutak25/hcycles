@@ -174,6 +174,10 @@ authored, like Karma's Render Light Geometry for Camera:
 | Contributions | `inputs:karma:light:contribs` | Diffuse, Glossy (`reflect` and `coat`), Transmission (`refract`), Volume Scatter ray visibility; `sss` has no Cycles ray type. *Untested* |
 | Spread | `inputs:karma:light:spread` | Spread: Karma's 0 (parallel) to 1 (diffuse) as 0 to 180 degrees, linearly (approximate between the ends). *Untested* |
 
+Karma's **Single Sided** off (`inputs:karma:light:singlesided`, rect and disk lights) and **Light
+Geometry Casts Shadow** on (`inputs:karma:light:lightgeocastsshadow`) have no Cycles equivalent:
+area lights stay one-sided and lights never block light. The light's render stats show a warning.
+
 ### Light Group
 
 | Setting | USD attribute | Default | Description |

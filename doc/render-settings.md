@@ -258,7 +258,7 @@ The **Fast GI Approximation** toggle in the panel header turns the panel on; the
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Shape | `cycles:curve_shape` | Rounded Ribbons | Form of curves. Rounded Ribbons render curves as flat ribbons with rounded normals, for fast rendering. 3D Curves render curves as circular 3D geometry, for accurate results when viewing closely. Choices: Rounded Ribbons (`ribbon`), 3D Curves (`thick`). Also in the viewport display options. **Restarts the render.** |
+| Shape | `cycles:curve_shape` | Rounded Ribbons | Form of curves. Rounded Ribbons render curves as flat ribbons with rounded normals, for fast rendering. 3D Curves render curves as circular 3D geometry, for accurate results when viewing closely. Choices: Rounded Ribbons (`ribbon`), 3D Curves (`thick`). Also in the viewport display options. Not authored, Karma's Render Curves As render setting is used, and objects can set their own shape, see [objects.md](objects.md#curves). **Restarts the render.** |
 | Curve Subdivisions | `cycles:curve_subdivisions` | 3 | Number of subdivisions used in curve intersection, as a power of 2 (Blender uses 2). **Restarts the render.** |
 
 ### Subdivision

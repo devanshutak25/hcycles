@@ -115,6 +115,12 @@ Shadow caustics also need **Shadow Caustics** on the light (see [lights.md](ligh
 | Geometry Offset | `primvars:cycles:object:shadow_terminator_geometry_offset` | 0.1 | Offset rays from the surface to reduce shadow terminator artifacts on low poly geometry. Only affects triangles at grazing angles to the light |
 | Shading Offset | `primvars:cycles:object:shadow_terminator_shading_offset` | 0 | Push the shadow terminator towards the light to hide artifacts on low poly geometry |
 
+### Shading > Curves
+
+| Setting | USD attribute | Default | Description |
+|---|---|---|---|
+| Shape | `primvars:cycles:object:curve_shape` | (unset) | Form of this object's curves: Ribbons (`ribbon`) render them as flat ribbons with rounded normals, 3D Curves (`thick`) as circular 3D geometry. Wins over Karma's Render Curves As. Unset (control off), the scene's Shape render setting is used, see [Curves](#curves). *Untested* |
+
 ### Shading > Light Group
 
 | Setting | USD attribute | Default | Description |
@@ -165,9 +171,14 @@ setting of the same object is not authored:
 | Transform Time Samples, Geometry Time Samples, Motion Samples from Stage | `primvars:karma:object:xformsamples`, `geosamples`, `samplesfromstage` | Transform Samples, Deformation Samples, Samples from Stage. *Untested* |
 | Velocity Blur, Instance Velocity Blur | `primvars:karma:object:vblur`, `instance_vblur` | How velocities blur, see [motion-blur.md](motion-blur.md#velocity-blur-modes). *Untested* |
 | Instance Time Samples | `primvars:karma:object:instance_samples` (on a point instancer) | Motion samples of the instances. *Untested* |
+| Render Curves As | `primvars:karma:object:curve_style` | Shape of the object's curves, see [Curves](#curves). *Untested* |
+| Width Scale | `primvars:karma:object:width_scale` | Multiplies the radii of curves and points (not Gaussian splats). *Untested* |
+| Fix Shadow Terminator | `primvars:karma:object:smoothp` | Off sets the Geometry Offset of Shading > Shadow Terminator to 0. On keeps Cycles' default offset (0.1); Karma's own fix works differently, so lit low poly shapes do not match exactly. *Untested* |
 
 Karma's Linear Blur motion style has no Cycles equivalent: Cycles always blurs transforms with
-rotation.
+rotation. Render Points As other than Spheres (`karma:object:point_style`) and Cull Backface
+(`karma:object:cull_backface`) have no Cycles equivalent either: points stay spheres and both
+sides of surfaces render, with a warning in the log.
 
 ## Primvars in shaders
 
@@ -223,18 +234,41 @@ USD's implicit shapes (Sphere, Cube, Cone, Cylinder, Capsule and Plane) are conv
 
 ## Curves
 
-Curves render in one of two shapes, chosen for the whole scene with Render Settings > Curves >
-**Shape** (`cycles:curve_shape`):
+Curves render in one of two shapes:
 
 | Shape | Use |
 |---|---|
 | Rounded Ribbons (default) | Flat ribbons facing the camera with rounded normals. Fast, good for hair seen from a distance |
 | 3D Curves | Round tubes. Accurate for close-ups and when hair is seen from different angles |
 
-Changing the shape restarts the render. The Blender Defaults button of the Cycles Render Settings
-LOP sets 3D Curves.
+The shape of an object's curves is the first of these that is set:
 
-Curve width comes from `widths` (constant, uniform, varying or vertex). Every USD curve type
+1. **Shape** on the Cycles tab of the Render Geometry Settings LOP
+   (`primvars:cycles:object:curve_shape`, see [Shading > Curves](#shading--curves)).
+2. Karma's **Render Curves As** on the Render Geometry Settings LOP
+   (`primvars:karma:object:curve_style`).
+3. The scene's shape: Render Settings > Curves > **Shape** (`cycles:curve_shape`), else Karma's
+   Render Curves As render setting (`karma:object:curve_style`, Karma Render Settings LOP).
+
+Karma's Render Curves As maps to the Cycles shapes like this (*untested*):
+
+| Render Curves As (`karma:object:curve_style`) | Cycles shape |
+|---|---|
+| Flat Ribbons (0) | Rounded Ribbons |
+| Rounded Curves (1, Karma's default) | 3D Curves |
+| Oriented Ribbons (2) | 3D Curves, with a warning: Cycles has no ribbons oriented to the curve normals |
+| USD Default Behaviour (3) | 3D Curves (USD's oriented ribbons for curves with normals are not supported) |
+
+The Karma Render Settings LOP authors Render Curves As also at its default, so a scene with one
+renders curves as 3D Curves, like Karma, unless a Cycles Shape is set. A scene with neither uses
+Rounded Ribbons.
+
+Changing the scene's shape (the Cycles Shape render setting or Karma's Render Curves As render
+setting) restarts the render; a per-object shape changes without a restart. The Blender Defaults
+button of the Cycles Render Settings LOP sets 3D Curves.
+
+Curve width comes from `widths` (constant, uniform, varying or vertex), times Karma's Width Scale
+(`karma:object:width_scale`) when it is set. Every USD curve type
 renders with its own shape: linear curves as Cycles' linear 3D curves (with the 3D Curves shape),
 cubic Bezier, B-spline and Catmull-Rom curves converted to Cycles' Catmull-Rom keys (Bezier curves
 sampled 3 times per segment, B-splines twice), periodic curves closed and pinned curves through
