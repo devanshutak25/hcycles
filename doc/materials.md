@@ -357,9 +357,29 @@ it into a Cycles shader graph.
   properties have no per-material Cycles setting and are ignored with a warning: the sampling
   qualities, light sampling quality and diffuse/specular multipliers, the limits (Cycles' bounce
   limits are global, see the render settings), uniform volume (Cycles finds homogeneous volumes itself), LPE tag, MtlX image width and blur,
-  thin wall at refract limit, caustics and their roughness clamp, internal reflection, and the fake
-  caustics settings. The Dielectric Priority sets the Volume Stack Priority (see
-  [Nested dielectrics](#nested-dielectrics)).
+  thin wall at refract limit, the caustics roughness clamp and internal reflection. The caustics
+  and fake caustics properties are read, see below. The Dielectric Priority sets the Volume Stack
+  Priority (see [Nested dielectrics](#nested-dielectrics)).
+- Karma fake caustics (untested): the Karma Material Properties caustics settings
+  (`karma:causticsenable`, `karma:fakecausticsbsdfenable`, `karma:fakecausticscolor`,
+  `karma:fakecausticsopacity`, `karma:fakecausticsfresneldarken` on the surface shader) make glass
+  cast a light, tinted shadow, like Karma's fake caustics. They are used only when at least one of
+  them is authored, so materials without them render as before; native Cycles materials that carry
+  these inputs get them too. With Caustics Enable (`causticsenable`) off, Karma's default, shadow
+  rays see through the material's refractive lobes (Glass and Refraction BSDF, the transmission of
+  the Principled BSDF and OpenPBR; a Transparent BSDF mixed in passes its color; diffuse, glossy,
+  emission and OSL script closures stay opaque) with the transparency
+  `1 - opacity * (1 - color * T)`, clamped to 0..1. T is the transmission color of the lobes (white when `fakecausticsbsdfenable` is 0) times their weight,
+  darkened at grazing angles by `fakecausticsfresneldarken` (`1 - darken * Fresnel(IOR)`). With
+  Caustics Enable on, Cycles' path-traced caustics are kept. Materials with no refractive lobe, and
+  world materials, do not change. The Material Builder setting Transparent Shadows off
+  (`config:cycles:use_transparent_shadow` 0) turns the effect off. Limits: only shadow rays see
+  through, so the caustics of area and dome lights through glass are still path traced and add to
+  the fake shadow (counted twice); turn Render Settings > Light Paths > Caustics > Refractive off
+  (`cycles:integrator:caustics_refractive`) for such scenes. Distant and point lights are not
+  affected. The tint per surface crossing, the Fresnel term and colors above 1 are not yet
+  calibrated against Karma; coat, sheen and specular tint are not part of T. Per-object and render setting fake
+  caustics (`karma:object:causticsenable`, ...) are not read yet.
 - Karma AOVs (untested): the Karma AOV node (an `aov:<name>` input of the surface shader) and the
   legacy Karma AOV 1.0 (a `dot` node with the note `aov:<name>`) write their input to the shader
   AOV `<name>`, so the render var Houdini creates for it (source type `raw`) gets it. Not with
