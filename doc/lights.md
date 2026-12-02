@@ -5,6 +5,11 @@ LOP create. Their brightness matches Karma within 1%, so a scene lit for Karma l
 Cycles. Emissive geometry (any material with an Emission shader or Principled BSDF emission) is a
 light source too.
 
+For lookdev, the **Override Lighting** render setting (*untested*), like Karma's, turns every light
+off and keeps only emissive objects, or replaces the lights with a headlight along the camera or a
+white dome, without changing the stage. See
+[render-settings.md](render-settings.md#override).
+
 ## Light types
 
 | USD light | Cycles light | Notes |

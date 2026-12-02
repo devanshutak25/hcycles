@@ -69,6 +69,28 @@ matte collections, see [aovs.md](aovs.md#render-passes).
 - Scenes set up for Karma keep its samples, bounce limits, denoiser and aborts, see
   [render-settings.md](render-settings.md#karma-render-settings).
 
+**Checkpoints** (*untested*, the delegate side is not finished yet): like Karma, a long husk
+render can save its progress and continue after the job is stopped. Turn on **Output Checkpoint
+Files** in the Checkpointing folder of the Cycles Render Settings LOP (off by default, unlike
+Karma). It adds a render product of type `cycles:checkpoint` with:
+
+| Parameter | USD attribute | Default | Description |
+|---|---|---|---|
+| Checkpoint File | `productName` | `$HIP/render/$HIPNAME.$OS.$F4.checkpoint` | File the render buffers are saved to, always an EXR whatever the extension. Keep the frame in the name, so that two processes never share a file |
+| Save Frequency | `saveFrequency` | 60 | Seconds between two saves. 0 saves nothing, but an existing file is still resumed |
+| Resume From Checkpoint | `resume` | On | When the file exists and matches the render (resolution, passes, samples, scene and frame), continue from its samples; otherwise render from the first sample |
+
+The file is written to a temporary file first and then renamed, so a job killed while saving keeps
+the last good checkpoint, and it is deleted when the frame finishes. Rerun the same husk command
+to resume. With a fixed number of samples the resumed image matches an uninterrupted render;
+with adaptive sampling it matches within noise. Path guiding training, the render time and the
+time limit start again. Only final renders save checkpoints, never the viewport, and renders
+that Cycles splits into tiles (large images) or that use the denoiser's upscaling render from
+the start. The Karma Render Settings LOP's checkpoint product (`karma:checkpoint`, on by default
+for the CPU engine) is read the same way, so a Karma scene rendered with Cycles in husk also
+writes checkpoint files. Both product types are declared in `UsdRenderers.json`, so husk hands
+them to Cycles instead of writing them itself.
+
 **Large images** are rendered in tiles, like in Blender: Cycles writes finished tiles to temporary
 files in the system's temporary folder and assembles the image at the end. Make sure that folder
 has space for very large renders.
