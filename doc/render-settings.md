@@ -261,8 +261,8 @@ Properties (`inputs:karma:<name>` on its surface shader), else the render settin
 Caustics, so in the `karma` mode that one alone does not turn fake caustics on. Objects with Cast
 Shadow Caustics (MNEE) get no fake caustics unless their own Enable Caustics is authored: MNEE
 already casts their shadow caustics. Fake caustics need transparent shadows (a material with
-`use_transparent_shadow` off has none). Lights that rays can hit (area, dome) still add their
-path traced caustics through the glass: turn Refractive off to not count that light twice. The
+`use_transparent_shadow` off has none). Rays after a diffuse bounce see the glass as the same
+fake transparency, so no light adds a path traced caustic on top (Refractive need not be off). The
 object values are read on meshes; curves and points are *untested*. Changing the mode or a Karma
 property rebuilds the materials in a running render.
 

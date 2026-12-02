@@ -406,17 +406,18 @@ it into a Cycles shader graph.
   rays see through the material's refractive lobes (Glass and Refraction BSDF, the transmission of
   the Principled BSDF and OpenPBR; a Transparent BSDF mixed in passes its color; diffuse, glossy,
   emission and OSL script closures stay opaque) with the transparency
-  `1 - opacity * (1 - color * T)`, clamped to 0..1. T is the transmission color of the lobes (white when `fakecausticsbsdfenable` is 0) times their weight,
-  darkened at grazing angles by `fakecausticsfresneldarken` (`1 - darken * Fresnel(IOR)`). With
-  Caustics Enable on, Cycles' path-traced caustics are kept. Materials with no refractive lobe, and
-  world materials, do not change. The Material Builder setting Transparent Shadows off
-  (`config:cycles:use_transparent_shadow` 0) turns the effect off. Limits: only shadow rays see
-  through, so the caustics of area and dome lights through glass are still path traced and add to
-  the fake shadow (counted twice); turn Render Settings > Light Paths > Caustics > Refractive off
-  (`cycles:integrator:caustics_refractive`) for such scenes. Distant and point lights are not
-  affected. The tint per surface crossing, the Fresnel term and colors above 1 are not yet
-  calibrated against Karma; coat, sheen and specular tint are not part of T. Per-object and render setting fake
-  caustics (`karma:object:causticsenable`, ...) are not read yet.
+  `1 - opacity * (1 - color * T)` per surface crossing, clamped to 0..1. Rays after a diffuse
+  bounce see the same transparency, so no light path traces a caustic through the glass on top of
+  the fake shadow; camera rays and glossy reflections still see the real glass. T is fitted to
+  Karma (Karma CPU probes, within 0.002): the transmission color of the lobes times their weight
+  and a Fresnel loss `(1 - F)^1.5` per crossing (`(1 - F)^2` for a thin wall; a glass sphere at
+  IOR 1.5 lets through 0.884). With `fakecausticsbsdfenable` 0, T is white (no tint, weight or
+  loss). `fakecausticsfresneldarken` darkens towards grazing angles: 0 none, 0.5 by `cos(theta)`
+  per crossing, 1 a black shadow. With Caustics Enable on, Cycles' path-traced caustics are kept.
+  Materials with no refractive lobe, and world materials, do not change. The Material Builder
+  setting Transparent Shadows off (`config:cycles:use_transparent_shadow` 0) turns the effect off.
+  Colors above 1, coat, sheen and specular tint are not part of T. Per-object and render setting
+  fake caustics: see [Render settings](render-settings.md#light-paths--caustics).
 - Karma AOVs (untested): the Karma AOV node (an `aov:<name>` input of the surface shader) and the
   legacy Karma AOV 1.0 (a `dot` node with the note `aov:<name>`) write their input to the shader
   AOV `<name>`, so the render var Houdini creates for it (source type `raw`) gets it. Not with
