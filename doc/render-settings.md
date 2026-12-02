@@ -249,6 +249,22 @@ The **Sample Subset** toggle in the panel header turns the panel on; the other s
 | Filter Glossy | `cycles:integrator:filter_glossy` | 1 | Adaptively blur glossy shaders after blurry bounces, to reduce noise at the cost of accuracy. |
 | Reflective | `cycles:integrator:caustics_reflective` | On | Use reflective caustics, resulting in a brighter image (more noise but added realism). |
 | Refractive | `cycles:integrator:caustics_refractive` | On | Use refractive caustics, resulting in a brighter image (more noise but added realism). |
+| Fake Caustics | `cycles:fake_caustics` | `karma` | Karma's fake caustics: tinted see-through shadows of refractive surfaces (glass, water) instead of brute-force caustics. `karma` (Karma Properties Only) gives them to materials and objects with a Karma fake caustics property, so scenes without one keep their look; `on` gives them to every refractive material, as Karma does by default; `off` ignores the Karma properties. The index 0, 1, 2 is read too. *Untested* |
+
+Fake caustics (*untested*) take their values from Karma's properties: Enable Caustics
+(`causticsenable`, on = real caustics, no fake ones), Evaluate BSDF on Fake Caustics
+(`fakecausticsbsdfenable`), Color (`fakecausticscolor`), Opacity (`fakecausticsopacity`) and
+Fresnel Darken (`fakecausticsfresneldarken`). Each value comes from the object's primvar
+(`primvars:karma:object:<name>`, Render Geometry Settings), else the material's Karma Material
+Properties (`inputs:karma:<name>` on its surface shader), else the render settings
+(`karma:object:<name>`), else Karma's default. Karma's Render Settings LOP always writes Enable
+Caustics, so in the `karma` mode that one alone does not turn fake caustics on. Objects with Cast
+Shadow Caustics (MNEE) get no fake caustics unless their own Enable Caustics is authored: MNEE
+already casts their shadow caustics. Fake caustics need transparent shadows (a material with
+`use_transparent_shadow` off has none). Lights that rays can hit (area, dome) still add their
+path traced caustics through the glass: turn Refractive off to not count that light twice. The
+object values are read on meshes; curves and points are *untested*. Changing the mode or a Karma
+property rebuilds the materials in a running render.
 
 ### Light Paths > Fast GI Approximation
 
@@ -567,6 +583,7 @@ made plain lighting differ.
 | Enable Motion Blur | `karma:global:enablemblur` | `disableMotionBlur` (inverse). Karma's LOP already writes `disableMotionBlur`; this covers stages that author the Karma attribute. *Untested* |
 | Enable Depth of Field | `karma:global:enable_dof` | `disableDepthOfField` (inverse). *Untested* |
 | Override Lighting | `karma:global:override_lighting` | Override Lighting (0 Off, 1 Emissive Objects, 2 Headlight, 3 Dome Light; the menu labels are read too). *Untested* |
+| Enable Caustics, Fake Caustics BSDF, Color, Opacity, Fresnel Darken | `karma:object:causticsenable`, `fakecausticsbsdfenable`, `fakecausticscolor`, `fakecausticsopacity`, `fakecausticsfresneldarken` | Defaults of the fake caustics values (see [Light Paths > Caustics](#light-paths--caustics)); materials and objects win over them. *Untested* |
 
 Karma's object and light settings that are read the same way are listed in
 [objects.md](objects.md#karma-object-settings) and [lights.md](lights.md#karma-light-settings).
