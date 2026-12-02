@@ -22,6 +22,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import blender_layout  # noqa: E402
 
 MANUAL = "hdCycles manual"
+# Online manual the F1 pages link to (script_node.MANUAL_URL repeats it). Pin it to the release
+# tag at release time.
+MANUAL_URL = "https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/"
+
+
+def manual_link(title, page):
+    """Wiki link to a manual page; the file name stays readable for offline users."""
+    return "[%s|%s%s] (`doc/%s` in the %s)" % (title, MANUAL_URL, page, page.split("#")[0], MANUAL)
+
+
+def md_anchor(heading):
+    """GitHub's anchor of a Markdown heading: lowercase, punctuation dropped, spaces to dashes."""
+    return "".join(c for c in heading.lower() if c.isalnum() or c in " -_").replace(" ", "-")
 
 
 def number(value):
@@ -148,8 +161,9 @@ def shader_wiki(node_data, label, params):
     body = ["The Cycles %s shader node, laid out like Blender's %s node. Use it inside a USD Cycles "
             "Material Builder. Unconnected inputs use the values below; Blender's defaults where "
             "they differ from the Cycles socket defaults." % (label, label), "",
-            "See _Materials_ and _Shader node reference_ in the %s (`materials.md`, "
-            "`nodes.md`)." % MANUAL]
+            "See %s and %s." % (manual_link("Materials", "materials.md"),
+                                manual_link("Shader node reference", "nodes.md#" +
+                                            md_anchor("Cycles " + label)))]
     return wiki_page("Cycles " + label, "vop", "cycles_" + node_data["name"],
                      "Cycles %s shader node." % label, body, lines, output_names(node_data))
 

@@ -407,7 +407,7 @@ def main():
          "Color, Gradient, HDRI + Camera Background).", "",
          "The presets link the Background strength and the HDRI file to the Strength and HDRI File "
          "parameters, so these stay in sync until you rewire the nodes.", "",
-         "See _World and environment shaders_ in the %s (`world.md`)." % node_help.MANUAL]), log)
+         "See %s." % node_help.manual_link("World and environment shaders", "world.md")]), log)
     definition.save(hda_path)
 
     # Check the authored light and material, editing inside the locked node and Apply Preset.

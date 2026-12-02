@@ -423,7 +423,7 @@ def main():
          "box adds fog.", "",
          "Houdini is Y-up: the sky's zenith is the light's +Y, north is -Z and east is +X (North "
          "Offset rotates the compass around +Y).", "",
-         "See _World and environment shaders_ in the %s (`world.md`)." % node_help.MANUAL]), log)
+         "See %s." % node_help.manual_link("World and environment shaders", "world.md")]), log)
     definition.save(hda_path)
 
     # Check the authored light, material and sun angles.

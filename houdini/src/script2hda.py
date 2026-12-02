@@ -68,7 +68,7 @@ def main():
         ["Set Shader File to an OSL source (.osl) or bytecode (.oso) file and press Load Shader: "
          "the node becomes a node type with the inputs and outputs of that shader. OSL needs Open "
          "Shading Language on in the render settings, and renders on the CPU and with OptiX.", "",
-         "See _Open Shading Language (OSL)_ in the %s (`osl.md`)." % node_help.MANUAL]))
+         "See %s." % node_help.manual_link("Open Shading Language (OSL)", "osl.md")]))
     definition.save(hda_path)
     print("[script2hda] Wrote %s" % hda_path)
 

@@ -174,7 +174,10 @@ that differ from the default):
 5. `script2hda.py` builds the Cycles Script node.
 6. Every generator stores a help page in its HDAs' Help section with `node_help.py`: shader nodes
    from their laid out sockets, the LOPs and the Script node from their parameter templates. A
-   failure only logs `No help for ...` and keeps the HDA.
+   failure only logs `No help for ...` and keeps the HDA. Each page links to its manual chapter
+   online (`node_help.MANUAL_URL`, with GitHub anchors into `nodes.md`). Types made by the Script
+   node's Load Shader get their page from `script_node.help_page()`, which runs inside the HDA and
+   keeps its own copy of `MANUAL_URL`: change both together.
 
 ## Adding a render setting
 

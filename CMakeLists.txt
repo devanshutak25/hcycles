@@ -20,3 +20,6 @@ endif()
 # The delegate adds this folder (package, shader nodes, render settings) to its own build.
 set(CYCLES_HYDRA_HOUDINI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/houdini")
 add_subdirectory(cycles)
+
+# The manual, next to the plugin (also in the shareable zip).
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/doc/ DESTINATION doc)

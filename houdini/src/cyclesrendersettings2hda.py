@@ -742,8 +742,8 @@ def main():
          "resolution at the top, and the Cycles render settings below, laid out like Blender's "
          "Cycles render properties. Unlike the Cycles tab of the Render Settings LOP, every "
          "setting is authored, so the node fully defines the render.", "",
-         "See _Render settings_ and _AOVs and render passes_ in the %s (`render-settings.md`, "
-         "`aovs.md`)." % node_help.MANUAL]), log)
+         "See %s and %s." % (node_help.manual_link("Render settings", "render-settings.md"),
+                             node_help.manual_link("AOVs and render passes", "aovs.md"))]), log)
     definition.save(hda_path)
 
     # Check that the node creates the render prims with the expected settings.
