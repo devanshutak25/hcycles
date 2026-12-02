@@ -87,9 +87,11 @@ changes visible in renders are listed; the full changelog comes with the release
   roughness (on the refraction only, the reflection keeps `specular_roughness`), coat affect color and roughness
   and the scatter inputs now apply; `coat_anisotropy` and `coat_rotation` only print a warning; opacity is its
   luminance.
-- UsdUVTexture with no wrap authored (or `useMetadata`) is black outside 0..1, as the USD spec says (before:
-  repeated); `<UDIM>` and `<UVTILE>` images clamp at their tile edges (before: a seam blended from the opposite
-  edge or black); connected `scale` and `bias` apply (before: ignored) (untested).
+- UsdUVTexture with no wrap authored (or `useMetadata`) uses the wrap mode stored in the texture file, like Karma
+  (`.exr`, `.tif` and `.tx` wrap modes, the `swrap` option of `.rat` files), and is black outside 0..1 for files
+  without one, as the USD spec says (before: repeated); `<UDIM>` and `<UVTILE>` images clamp at their tile edges
+  (before: a seam blended from the opposite edge or black); connected `scale` and `bias` apply (before: ignored)
+  (untested).
 - Left-handed meshes that Cycles subdivides (the SOP Import default) are no longer inside out (untested): their
   normals face outward, so displacement goes outward and Backfacing, glass and refraction see the right side.
 - Face-varying normals that point against a triangle's winding are flipped towards it (untested): such faces
@@ -260,6 +262,7 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **Invalid mesh and curve data** (untested): topology with indices past the points, negative counts or a count mismatch, missing or short points, and out of range GeomSubset faces are checked; the prim renders empty with a warning. Face-varying normals against the winding are flipped (they rendered black). | `08d1d3e06` |
 | **Left-handed subdivision meshes were inside out** (untested): face corners and per-corner attributes (UVs, primvars, Karma `hituv`) are reversed. Port of blender/cycles PR 112 by Adrien Delmas. | `20f316dce` |
 | **UsdUVTexture wrap, UDIM tile edges and connected scale/bias** (untested): an unauthored or `useMetadata` wrap repeated the image instead of the spec's black outside 0..1 (and `useMetadata` hit an assert in debug builds); `<UDIM>` and `<UVTILE>` images (UsdUVTexture and MaterialX `image`/`tiledimage`) clamp at their tile edges, like Karma, instead of blending in the opposite edge or black; a connected `scale` or `bias` is linked through a Vector Math node instead of being ignored (the alpha keeps the authored value). | `3ddaffc5d` |
+| **UsdUVTexture `useMetadata` ignored the texture file's wrap mode** (untested): an unauthored or `useMetadata` wrap in both directions was always black outside 0..1. It now uses the wrap mode stored in the file, like Karma: OIIO's `wrapmodes` of `.exr`, `.tif` and `.tx` files, the `swrap` texture option of `.rat` files (s mode for both directions, as Cycles has one extension per image node). Only the header is read, cached by path and modification time; files without a mode stay black and UDIM images still clamp. | `c6779cd80` |
 
 ### Render delegate features
 
