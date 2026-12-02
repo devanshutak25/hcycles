@@ -79,11 +79,11 @@ with:
 |---|---|---|---|
 | Checkpoint File | `productName` | `$HIP/render/$HIPNAME.$OS.$F4.checkpoint` | File the render buffers are saved to, always an EXR whatever the extension. Keep the frame in the name, so that two processes never share a file |
 | Save Frequency | `saveFrequency` | 60 | Seconds between two saves. 0 or less saves nothing, but an existing file is still resumed |
-| Resume From Checkpoint | `resume` | On | When the file exists, was written with exactly the same render settings (the frame included), resolution and passes, and has no more samples than the render, continue from its samples; otherwise the log says "Checkpoint rejected" and the render starts from the first sample |
+| Resume From Checkpoint | `resume` | On | When the file exists, was written with exactly the same render settings (the frame included; not husk's command line, USD file name or file time stamp), resolution and passes, and has no more samples than the render, continue from its samples; otherwise the log says "Checkpoint rejected" and the render starts from the first sample |
 
 The file is written to a temporary file first and then renamed, so a job killed while saving keeps
 the last good checkpoint. It is deleted when the frame finishes; a cancelled render keeps it.
-Rerun the same husk command to resume. Only the render settings are compared, not the scene:
+Rerun husk to resume; a re-exported or moved USD file and other husk arguments resume too. Only the render settings are compared, not the scene:
 after editing geometry, materials or lights, delete the old checkpoint file. With a fixed number of samples the resumed image matches an uninterrupted render;
 with adaptive sampling it matches within noise. Path guiding training, the render time and the
 time limit start again. Only final renders save checkpoints, never the viewport, and renders
