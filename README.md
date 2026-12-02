@@ -344,6 +344,7 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **DLSS in the Denoiser menu**, Raycast in the object Ray Visibility panel, and Tab menu entries for the Integer Math, Boolean Math and Get Vector Component nodes. | `04b777417`, `ce53c975f`, `ab710a14c` |
 | **Cycles tab on the Render Geometry Settings LOP** (`HdCyclesPlugin_Geometry.ds`) for the per-object settings, laid out like Blender's object Visibility panel. | `30aa47d9d` |
 | **Cryptomatte and data passes were color converted when saved:** husk converts color-typed render vars from the OCIO `scene_linear` role to the file's output color space, which broke the Cryptomatte IDs (and positions, normals, UVs, vectors) with ACEScg configs. The LOP authors them as `float3`/`float4`. | `0760fa75c` |
+| **Cycles Light Material** Tab tool (LOP, Cycles > Lighting): shades the selected sphere, rect, disk or distant light with a node network, a Material Library LOP with a USD Cycles Material Builder (white Emission, strength 1) and an Assign Material LOP binding it to the light ([doc/lights.md](doc/lights.md#light-materials-node-networks)). | `ec07c7d` |
 | **Curves > Shape on the Cycles tab of the Render Geometry Settings LOP** (`primvars:cycles:object:curve_shape`: Ribbons / 3D Curves; unset uses the scene's shape), and a change of Karma's Render Curves As render setting restarts the viewport render (the scene curve shape is fixed when the scene is created). | `1e07e63` |
 
 ### Documentation
@@ -391,3 +392,7 @@ Cycles is licensed under the Apache License 2.0, see [cycles/LICENSE](cycles/LIC
 Foundation and contributors ([cycles/AUTHORS](cycles/AUTHORS)); the Houdini Hydra integration builds on the work of
 [cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles). Houdini is a product of SideFX; this project
 is not affiliated with SideFX or the Blender Foundation.
+
+The release packages use NVIDIA components (OptiX, the CUDA compiler, DLSS) under NVIDIA's terms, listed in the
+package's `THIRD_PARTY_NOTICES.txt` with the licence texts in its `licenses` folder; by using them you agree to those
+terms. NVIDIA, OptiX, CUDA and DLSS are trademarks of NVIDIA Corporation.
