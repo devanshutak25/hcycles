@@ -131,6 +131,13 @@ vector). The node type names tell them apart: `cycles_mix_color`, `cycles_mix_fl
 
 The **Background** shader is meant for world shaders, see [world.md](world.md).
 
+The **Principled BSDF** has one input Blender does not have (*untested*): **Transmission
+Roughness** (`transmission_roughness`, Transmission panel) is the roughness of the refraction,
+while Roughness stays the roughness of the reflection, for frosted glass with a sharp highlight.
+The default -1 (any value below 0) uses Roughness for both, as in Blender. With the OSL shading
+system the split is approximate: thin walls use the transmission roughness for both lobes, and
+rough split glass is slightly darker.
+
 ### Defaults
 
 Houdini only writes parameters that differ from the node's default value. The delegate applies the
@@ -245,9 +252,9 @@ node and UsdPrimvarReader to an Attribute node. The results match Karma within a
 
 | UsdUVTexture / UsdPrimvarReader | Cycles translation |
 |---|---|
-| `file`, `st`, `wrapS`/`wrapT` | Image file, texture coordinate, extension (`repeat` = periodic) |
+| `file`, `st`, `wrapS`/`wrapT` | Image file, texture coordinate, extension (`repeat` = periodic, `clamp`, `black`, `mirror`). Unauthored or `useMetadata` is black outside 0..1, as the UsdUVTexture spec's fallback (the file's own wrap metadata is not read). `<UDIM>` and `<UVTILE>` files always clamp to their tile edges, whatever the wrap, as in Karma (also for MaterialX `image` and `tiledimage`) (*untested*) |
 | `sourceColorSpace` | `raw` reads data, `sRGB`, `auto` and `unknown` use automatic detection. USD's standard names (`srgb_rec709_scene`, `lin_rec709_scene`, ...) use the OpenColorIO space of that name; without it `srgb_rec709_scene` is Cycles' sRGB and `lin_rec709_scene` is scene linear (warned when scene linear is not Rec.709), other names are read as scene linear |
-| `scale`, `bias` | Applied to the outputs (for example to unpack normal maps), only when authored as values; connected scale or bias inputs are ignored |
+| `scale`, `bias` | Applied to the outputs (for example to unpack normal maps), as values or connected, through a Vector Math node; a connection wins over a value authored next to it. A connected scale or bias applies to the color only: the alpha output uses the authored value (*untested*) |
 | `fallback` | Color for missing files and UDIM tiles (black by default, like Karma), and for geometry without the primvar of a primvar reader |
 | `rgb`, `a` | Color with associated alpha, and the file's alpha, as in Karma (see [Image alpha](#image-alpha)) |
 | `r`, `g`, `b` | The channels of the color (with associated alpha, after scale and bias), through a Separate Color node. A single channel texture repeats its value in all three, a two channel texture its first channel, like the UsdUVTexture spec |
@@ -427,9 +434,8 @@ it into a Cycles shader graph.
     compared with Karma.
 - `standard_surface` (*untested*): `transmission_dispersion` is the Abbe number (0 is off; thin walls
   have no dispersion). `transmission_extra_roughness` is added to `specular_roughness` for the
-  transmission: the material then renders as two Principled BSDFs mixed by the transmission
-  weight, and the reflection of the transmissive part also takes the extra roughness (the
-  refraction is right); such materials evaluate coat, sheen and emission twice, which is slower.
+  refraction only, through the Principled BSDF's Transmission Roughness (see
+  [The shader nodes](#the-shader-nodes)); the reflection keeps `specular_roughness`.
   `coat_affect_color` darkens and saturates the diffuse and subsurface colors under the coat
   (approximated for a metalness between 0 and 1), and `coat_affect_roughness` roughens the
   specular, metal and transmission under it. `coat_anisotropy` and `coat_rotation` are ignored

@@ -159,7 +159,8 @@ These are the open limits of the current version that affect users.
 **Materials and textures**
 
 - UsdPreviewSurface: `occlusion` is not translated; `opacityMode` is ignored; `ior` is ignored in the
-  specular workflow; UsdUVTexture scale and bias only apply when authored as values; UsdTransform2d uses only authored values (connected inputs are ignored).
+  specular workflow; a connected UsdUVTexture scale or bias does not change the alpha output (the
+  authored value does); UsdTransform2d uses only authored values (connected inputs are ignored).
 - MaterialX: layering from fitted albedos, unfiltered hex tiling; some compositing nodes and
   volume materials are not supported; MtlX Curve Adjust outputs 0, as in Karma. Editing a parameter
   rebuilds the whole shader.

@@ -84,8 +84,12 @@ changes visible in renders are listed; the full changelog comes with the release
   interior volume, OSL emission under the coat.
 - MaterialX `standard_surface` reads all 42 inputs (untested): a `transmission_depth` above 0 is an interior
   volume, so thick parts of such assets render darker (before: depth ignored); dispersion, extra transmission
-  roughness, coat affect color and roughness and the scatter inputs now apply; `coat_anisotropy` and
-  `coat_rotation` only print a warning; opacity is its luminance.
+  roughness (on the refraction only, the reflection keeps `specular_roughness`), coat affect color and roughness
+  and the scatter inputs now apply; `coat_anisotropy` and `coat_rotation` only print a warning; opacity is its
+  luminance.
+- UsdUVTexture with no wrap authored (or `useMetadata`) is black outside 0..1, as the USD spec says (before:
+  repeated); `<UDIM>` and `<UVTILE>` images clamp at their tile edges (before: a seam blended from the opposite
+  edge or black); connected `scale` and `bias` apply (before: ignored) (untested).
 - Left-handed meshes that Cycles subdivides (the SOP Import default) are no longer inside out (untested): their
   normals face outward, so displacement goes outward and Backfacing, glass and refraction see the right side.
 - Face-varying normals that point against a triangle's winding are flipped towards it (untested): such faces
@@ -255,6 +259,7 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **Only the dome showed in the viewport once a dome light was on:** Houdini's *Display Environment Maps* draws the dome's texture over AOVs given as OpenGL textures. With a dome light the color AOV goes through the CPU buffers like Karma's. | `7387e37d6` |
 | **Invalid mesh and curve data** (untested): topology with indices past the points, negative counts or a count mismatch, missing or short points, and out of range GeomSubset faces are checked; the prim renders empty with a warning. Face-varying normals against the winding are flipped (they rendered black). | `08d1d3e06` |
 | **Left-handed subdivision meshes were inside out** (untested): face corners and per-corner attributes (UVs, primvars, Karma `hituv`) are reversed. Port of blender/cycles PR 112 by Adrien Delmas. | `20f316dce` |
+| **UsdUVTexture wrap, UDIM tile edges and connected scale/bias** (untested): an unauthored or `useMetadata` wrap repeated the image instead of the spec's black outside 0..1 (and `useMetadata` hit an assert in debug builds); `<UDIM>` and `<UVTILE>` images (UsdUVTexture and MaterialX `image`/`tiledimage`) clamp at their tile edges, like Karma, instead of blending in the opposite edge or black; a connected `scale` or `bias` is linked through a Vector Math node instead of being ignored (the alpha keeps the authored value). | `3ddaffc5d` |
 
 ### Render delegate features
 
@@ -295,6 +300,8 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **Raycast object visibility** (`cycles:object:visible_raycast`). | `ce53c975f` |
 | **Per-object settings** from constant `cycles:object:<setting>` primvars: `visible_camera`/`_diffuse`/`_glossy`/`_transmission`/`_volume_scatter`/`_shadow`, `is_shadow_catcher`, `use_holdout`, shadow caustics, shadow terminator offsets, `ao_distance`. | `30aa47d9d` |
 | **Light materials** (untested): a Cycles material bound to a sphere, rect, disk or distant light shades it, like a Blender light's node tree; the color temperature multiplies its strength; the Light LOP's texture, IES, cone and light filters are then ignored with a warning ([doc/lights.md](doc/lights.md#light-materials-node-networks)). | `b5954c41f` |
+| **Deferred viewport syncs** (untested): viewport edits are deferred only when the resync scene index exists to sync them again, otherwise they wait for the scene lock; `HD_CYCLES_TIMING_LOCK=1` also prints the number of deferred prims and which prims and materials were synced again, to diagnose viewport edits that do not show. | `c271d4c2b` |
+| **Principled BSDF Transmission Roughness** (untested, core Cycles): a separate roughness for the refraction (default -1 uses Roughness, so existing scenes do not change), as two glass closures when it differs; on the Cycles Principled BSDF node's Transmission panel. MaterialX `standard_surface` `transmission_extra_roughness` uses it instead of mixing two Principled BSDFs, so the reflection keeps `specular_roughness`. | `c7d6981b8`, `8a74e0d2e` |
 
 ### Houdini user interface
 
