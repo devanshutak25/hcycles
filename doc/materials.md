@@ -241,7 +241,7 @@ on the near side of an edge only, and full strength where half the rays find the
 
 Radius, the thresholds and Depth Blend can be linked. Like Parallax Occlusion, the delegate
 expands the node into standard Raycast and math nodes (about 17 nodes per ray), so it works with
-SVM on every device and with OSL on the CPU, but not with OSL on OptiX (no Raycast there, see
+SVM on every device and with OSL on the CPU, but not with OSL on OptiX: there the outputs are 0 (no Raycast there, see
 [osl.md](osl.md#limits)). Rays for other ray types (diffuse bounces, shadows) are not traced, and
 the outputs are 0 there. More samples and stencils give wider, smoother lines and cost render
 time. The render settings and AOVs of Karma's outlines are not read yet. The Outline node is

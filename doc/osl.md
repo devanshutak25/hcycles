@@ -69,7 +69,8 @@ folder.
 - **OSL shaders cannot trace rays on the GPU:** the **Ambient Occlusion**, **Bevel** and **Raycast**
   nodes do not work with OSL on OptiX (Ambient Occlusion gives 1, Bevel the unchanged normal,
   Raycast no hit), and neither do the Karma AO, Curvature, Rounded Edge and Distance nodes of
-  Karma materials, which are translated to them. OSL is a render setting for the whole scene, so
+  Karma materials, which are translated to them. The **Outline** node and the Outlines render
+  settings draw no lines there (their outputs are 0). OSL is a render setting for the whole scene, so
   this affects every material, not only the ones with a Script node. Use SVM (OSL off) for these
   nodes on the GPU; on the CPU they work with OSL. Blender has the same limit.
 - **The first OptiX render compiles every OSL shader** of the scene and can take minutes for scenes

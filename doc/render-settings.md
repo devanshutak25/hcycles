@@ -397,8 +397,8 @@ Settings outline properties are read on meshes: `primvars:karma:object:outline_e
 `outline_radius`, `outline_depththreshold`, `outline_creasethreshold`, `outline_contour`,
 `outline_crease` and `outline_depth`. Not read: the object's `outline_idthreshold` and
 `outline_secondary`, Karma's Lines Debug AOVs and the shader exports `export_outline_*`. World,
-light and volume-only materials get no outline. OSL on OptiX draws no lines (Raycast is not
-supported there). Changing a setting rebuilds the materials of the running render.
+light and volume-only materials get no outline. OSL on OptiX draws no lines and the outline AOVs are 0
+(Raycast is not supported there); the render itself works. Changing a setting rebuilds the materials of the running render.
 
 ### Override
 
