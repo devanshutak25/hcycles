@@ -93,16 +93,22 @@ def bake_stage(stage, weights):
             skipped[group] = "a weight of 0 or less is no exposure; deactivate its lights instead"
         elif group not in lights:
             skipped[group] = "no light of the stage is in it"
+        # Instance proxies can't be edited: bake all of the group or none of it
+        proxies = [str(prim.GetPath()) for prim in lights.get(group, ()) if prim.IsInstanceProxy()]
+        if proxies:
+            skipped[group] = "%d of its lights are inside instanceable prims: %s" % (
+                len(proxies), " ".join(proxies))
         if group in skipped:
             continue
         stops = math.log2(weight)
         for prim in lights[group]:
-            if prim.IsInstanceProxy():
-                skipped[group] = "light %s is inside an instanceable prim" % prim.GetPath()
-                continue
-            exposure = UsdLux.LightAPI(prim).GetExposureAttr()
-            current = exposure.Get() if exposure else None
-            UsdLux.LightAPI(prim).CreateExposureAttr().Set(float(current or 0.0) + stops)
+            exposure = UsdLux.LightAPI(prim).CreateExposureAttr()
+            # Animated exposure: time samples override the default, shift each of them too.
+            # Read them all first, the first write can hide weaker layers' samples.
+            samples = [(time, exposure.Get(time)) for time in exposure.GetTimeSamples()]
+            for time, value in samples:
+                exposure.Set(float(value) + stops, time)
+            exposure.Set(float(exposure.Get() or 0.0) + stops)
             baked.setdefault(group, []).append(str(prim.GetPath()))
     return baked, skipped
 
