@@ -131,7 +131,7 @@ vector). The node type names tell them apart: `cycles_mix_color`, `cycles_mix_fl
 
 The **Background** shader is meant for world shaders, see [world.md](world.md).
 
-The **Principled BSDF** has one input Blender does not have (*untested*): **Transmission
+The **Principled BSDF** has one input Blender does not have: **Transmission
 Roughness** (`transmission_roughness`, Transmission panel) is the roughness of the refraction,
 while Roughness stays the roughness of the reflection, for frosted glass with a sharp highlight.
 The default -1 (any value below 0) uses Roughness for both, as in Blender. With the OSL shading
@@ -397,7 +397,7 @@ it into a Cycles shader graph.
   thin wall at refract limit, the caustics roughness clamp and internal reflection. The caustics
   and fake caustics properties are read, see below. The Dielectric Priority sets the Volume Stack
   Priority (see [Nested dielectrics](#nested-dielectrics)).
-- Karma fake caustics (untested): the Karma Material Properties caustics settings
+- Karma fake caustics: the Karma Material Properties caustics settings
   (`karma:causticsenable`, `karma:fakecausticsbsdfenable`, `karma:fakecausticscolor`,
   `karma:fakecausticsopacity`, `karma:fakecausticsfresneldarken` on the surface shader) make glass
   cast a light, tinted shadow, like Karma's fake caustics. They are used only when at least one of
@@ -440,9 +440,10 @@ it into a Cycles shader graph.
   and its mask is noisy at the edges; Distance traces one ray along the normal (samples, cone
   angle, mode and object space are ignored with a warning). The AO and Distance trace set and the
   Rounded Edge scope work with the objects' trace sets (see
-  [objects.md](objects.md#karma-object-settings)) on the CPU and on OptiX with SVM (*untested*):
+  [objects.md](objects.md#karma-object-settings)) on the CPU and on OptiX with SVM:
   only members of the set occlude or are hit, so add the shaded object to the set to let it
-  occlude or hit itself; Rounded Edge rounds the members and the shaded object itself. Other
+  occlude or hit itself; Rounded Edge rounds the members and the shaded object itself (its `scope`
+  syntax is not yet confirmed against Karma). Other
   devices (CUDA without OptiX, HIP, HIP-RT, Metal, oneAPI), OSL shading, CPU with the BVH2
   layout and CPU+CUDA/HIP multi-device renders ignore them without a warning: AO and Distance
   see every object and Rounded Edge rounds the object itself. Distance with a trace set still
@@ -476,7 +477,7 @@ it into a Cycles shader graph.
   `coat_roughness_anisotropy` and `geometry_coat_tangent` with a warning (isotropic coat); it
   scales the metal reflectance by `specular_weight` (exact at normal incidence only); and a partial
   `transmission_weight` lightens the base color.
-- Interior volume (OpenPBR and `standard_surface`; *untested* for `standard_surface`): a
+- Interior volume (OpenPBR and `standard_surface`): a
   `transmission_depth` above 0 (or connected) on a closed transmissive surface is an interior
   volume, as in the OpenPBR graph: homogeneous Volume Coefficients with extinction
   -ln(`transmission_color`) / depth (the color is transmitted after a path of `transmission_depth`,
@@ -500,7 +501,7 @@ it into a Cycles shader graph.
     Arnold) render darker in thick parts than with earlier versions, which ignored the depth.
     `transmission_scatter` is used, although Karma ignores it. The extinction is not yet
     compared with Karma.
-- `standard_surface` (*untested*): `transmission_dispersion` is the Abbe number (0 is off; thin walls
+- `standard_surface`: `transmission_dispersion` is the Abbe number (0 is off; thin walls
   have no dispersion). `transmission_extra_roughness` is added to `specular_roughness` for the
   refraction only, through the Principled BSDF's Transmission Roughness (see
   [The shader nodes](#the-shader-nodes)); the reflection keeps `specular_roughness`.
@@ -560,7 +561,7 @@ it into a Cycles shader graph.
 - `retroreflective` on `dielectric_bsdf`, `conductor_bsdf` and `generalized_schlick_bsdf` drives
   the Retroreflectivity input of the Cycles BSDF it maps to (the port of Blender PR 163031): the
   reflection bounces back toward the incoming direction, the refraction is unchanged. The input is
-  a uniform bool in MaterialX 1.39, so it is a constant per material (untested against Karma).
+  a uniform bool in MaterialX 1.39, so it is a constant per material.
 - `chiang_hair_bsdf`: the TT and TRT roughness follow the R roughness with the default scales (0.5
   and 2), and the average of the three lobe tints weights the whole BSDF. Karma XPU does not render
   this BSDF; Karma CPU does.

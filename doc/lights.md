@@ -5,7 +5,7 @@ LOP create. Their brightness matches Karma within 1%, so a scene lit for Karma l
 Cycles. Emissive geometry (any material with an Emission shader or Principled BSDF emission) is a
 light source too.
 
-For lookdev, the **Override Lighting** render setting (*untested*), like Karma's, turns every light
+For lookdev, the **Override Lighting** render setting, like Karma's, turns every light
 off and keeps only emissive objects, or replaces the lights with a headlight along the camera or a
 white dome, without changing the stage. See
 [render-settings.md](render-settings.md#override).
@@ -313,7 +313,7 @@ See [world.md](world.md).
 
 ## Light materials (node networks)
 
-*Untested.* Like a Blender light's node tree, a Cycles material can shade a sphere, rect, disk or distant light.
+Like a Blender light's node tree, a Cycles material can shade a sphere, rect, disk or distant light.
 Build it in a USD Cycles Material Builder and bind it to the light with an Assign Material LOP. Only a Cycles
 material counts: MaterialX, Karma and USD Preview Surface materials (for example from an Assign Material on the
 whole stage) are ignored, and the light keeps its own shading.

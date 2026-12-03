@@ -69,7 +69,7 @@ matte collections, see [aovs.md](aovs.md#render-passes).
 - Scenes set up for Karma keep its samples, bounce limits, denoiser and aborts, see
   [render-settings.md](render-settings.md#karma-render-settings).
 
-**Checkpoints** (*untested*): like Karma, a long husk render can save its progress and continue
+**Checkpoints**: like Karma, a long husk render can save its progress and continue
 after the job is stopped. Checkpoints are written only when the stage has a checkpoint render
 product. Turn on **Output Checkpoint Files** in the Checkpointing folder of the Cycles Render
 Settings LOP (off by default, unlike Karma). It adds a render product of type `cycles:checkpoint`

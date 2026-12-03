@@ -49,7 +49,7 @@ leaving Transparent unset gives the automatic behavior described in the
 Settings inside a panel whose header toggle is off (for example the Denoise options when Denoise is
 off, or Motion Steps when Motion Blur is off) are disabled in the UI and are not authored.
 
-The **Checkpointing** folder (*untested*) saves the progress of a husk render, so a stopped job
+The **Checkpointing** folder saves the progress of a husk render, so a stopped job
 can continue, like Karma's. It has Karma's parameters, but checkpoints are off by default (on in
 Karma):
 
@@ -251,7 +251,7 @@ The **Sample Subset** toggle in the panel header turns the panel on; the other s
 | Refractive | `cycles:integrator:caustics_refractive` | On | Use refractive caustics, resulting in a brighter image (more noise but added realism). |
 | Fake Caustics | `cycles:fake_caustics` | `karma` | Karma's fake caustics: tinted see-through shadows of refractive surfaces (glass, water) instead of brute-force caustics. `karma` (Karma Properties Only) gives them to materials and objects with a Karma fake caustics property, so scenes without one keep their look; `on` gives them to every refractive material, as Karma does by default; `off` ignores the Karma properties. The index 0, 1, 2 is read too. *Untested* |
 
-Fake caustics (*untested*) take their values from Karma's properties: Enable Caustics
+Fake caustics take their values from Karma's properties: Enable Caustics
 (`causticsenable`, on = real caustics, no fake ones), Evaluate BSDF on Fake Caustics
 (`fakecausticsbsdfenable`), Color (`fakecausticscolor`), Opacity (`fakecausticsopacity`) and
 Fresnel Darken (`fakecausticsfresneldarken`). Each value comes from the object's primvar
@@ -371,7 +371,7 @@ The **Transparent** toggle in the panel header turns the panel on; the other set
 
 ### Outlines
 
-All *untested*. Outlines draw contour, crease and depth lines on every surface, like Karma's
+Outlines draw contour, crease and depth lines on every surface, like Karma's
 Outlines: the delegate adds the [Outline node](nodes.md) to every material, so lines also show in
 reflections and refractions. The Karma Render Settings LOP's Outlines settings
 (`karma:global:outline_*`) set these when they are not authored.
@@ -415,7 +415,7 @@ a restart. `clay` was checked in renders (CPU and OptiX); a material path is *un
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Override Lighting | `cycles:override_lighting` | `off` | Karma's Override Lighting, for lookdev: `off` uses the stage's lights; `emissive` turns every light off (dome lights too: a black world), so only emissive objects and mesh lights light the scene; `headlight` also adds a distant light (angle 0.53 degrees, intensity 1.95 to match Karma's headlight) shining along the render camera; `dome` instead makes the world white (strength 1), with a transparent background (alpha 0) like Karma's when Film > Transparent is not authored. *Untested* |
+| Override Lighting | `cycles:override_lighting` | `off` | Karma's Override Lighting, for lookdev: `off` uses the stage's lights; `emissive` turns every light off (dome lights too: a black world), so only emissive objects and mesh lights light the scene; `headlight` also adds a distant light (angle 0.53 degrees, intensity 1.95 to match Karma's headlight) shining along the render camera; `dome` instead makes the world white (strength 1), with a transparent background (alpha 0) like Karma's when Film > Transparent is not authored. |
 
 Override Lighting changes the running render without a restart: the lights sync again with zero
 strength, and switching back to `off` syncs them again with their own. The headlight follows the
@@ -613,9 +613,9 @@ made plain lighting differ.
 | Abort on Missing Texture, Abort if No GPU Device | `karma:global:abortmissingtexture`, `abortnogpudevice` | Abort on Missing Textures, Abort Without GPU |
 | Enable Motion Blur | `karma:global:enablemblur` | `disableMotionBlur` (inverse). Karma's LOP already writes `disableMotionBlur`; this covers stages that author the Karma attribute. *Untested* |
 | Enable Depth of Field | `karma:global:enable_dof` | `disableDepthOfField` (inverse). *Untested* |
-| Override Lighting | `karma:global:override_lighting` | Override Lighting (0 Off, 1 Emissive Objects, 2 Headlight, 3 Dome Light; the menu labels are read too). *Untested* |
-| Outlines (all of its settings but Secondary Stencils and Lines Debug) | `karma:global:outline_enable`, `outline_apply`, `outline_linesaovs`, `outline_radius`, `outline_primary`, `outline_primary_samples`, `outline_primary_stencils`, `outline_secondary`, `outline_secondary_samples`, `outline_mode`, `outline_intensity`, `outline_fitmin`, `outline_fitmax`, `outline_depthblend`, `outline_depththreshold`, `outline_color` | The Outlines settings of the same names. *Untested* |
-| Enable Caustics, Fake Caustics BSDF, Color, Opacity, Fresnel Darken | `karma:object:causticsenable`, `fakecausticsbsdfenable`, `fakecausticscolor`, `fakecausticsopacity`, `fakecausticsfresneldarken` | Defaults of the fake caustics values (see [Light Paths > Caustics](#light-paths--caustics)); materials and objects win over them. *Untested* |
+| Override Lighting | `karma:global:override_lighting` | Override Lighting (0 Off, 1 Emissive Objects, 2 Headlight, 3 Dome Light; the menu labels are read too). |
+| Outlines (all of its settings but Secondary Stencils and Lines Debug) | `karma:global:outline_enable`, `outline_apply`, `outline_linesaovs`, `outline_radius`, `outline_primary`, `outline_primary_samples`, `outline_primary_stencils`, `outline_secondary`, `outline_secondary_samples`, `outline_mode`, `outline_intensity`, `outline_fitmin`, `outline_fitmax`, `outline_depthblend`, `outline_depththreshold`, `outline_color` | The Outlines settings of the same names. |
+| Enable Caustics, Fake Caustics BSDF, Color, Opacity, Fresnel Darken | `karma:object:causticsenable`, `fakecausticsbsdfenable`, `fakecausticscolor`, `fakecausticsopacity`, `fakecausticsfresneldarken` | Defaults of the fake caustics values (see [Light Paths > Caustics](#light-paths--caustics)); materials and objects win over them. |
 
 Karma's object and light settings that are read the same way are listed in
 [objects.md](objects.md#karma-object-settings) and [lights.md](lights.md#karma-light-settings).
