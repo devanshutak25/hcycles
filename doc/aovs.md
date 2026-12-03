@@ -264,6 +264,44 @@ In the viewport the depth AOV is the camera distance in Houdini's linear depth s
 also with a dome light. Files rendered with `husk` keep the camera distance in stage units, with
 1e10 for the background.
 
+## Viewport light mix
+
+Balance the light groups while the viewport renders, without restarting it, like V-Ray's or
+Corona's LightMix. In the viewer's **Display Options > Cycles > Passes > Viewport Light Mix** (also
+the **Light Mix** button of the viewport toolbar):
+
+- **Light Mix** turns it on. The viewport then also renders every light group of the scene (one
+  noisy pass per group, at most 16) and shows the beauty plus *(weight - 1)* times each group, so
+  all weights 1 is the beauty. Turning it on or off restarts the render once.
+- **Weights** scales the groups, as `<group>=<weight>` separated by spaces, for example
+  `key=1.5 fill=0.4 Environment=0.8`. Groups not listed keep weight 1. Changing the weights does
+  not restart the render, also once it has finished. Names the scene has no group of, and entries
+  that are not `<group>=<number>`, are warned about in the console.
+
+Notes:
+
+- Only light in a group is scaled: lights and objects without a Light Group (or Karma LPE tag)
+  stay as they are. The mix does not make groups by itself: turn on **Light Group per Light** on
+  the Cycles Render Settings LOP (see [Light Groups](#light-groups)) to give every light a group.
+- With **Denoise** on, the beauty is denoised but the light groups are not, so a weight other than
+  1 adds that group's noise back into the image (a weight of 2 adds the group's noise once more).
+  Turn denoising off while mixing, or bake the mix and render it denoised.
+- The groups are read back from the render on every viewport update (twice a second with more
+  than 4 groups), which costs CPU time and about 4 floats per pixel per group of memory (about
+  140 MB for 4 groups at 2048 x 1080).
+- Viewport only. The settings are also on the Render Settings LOP's Cycles tab and the Cycles
+  Render Settings LOP, where they only affect the viewport; `husk` ignores them.
+- *Untested in the Houdini viewer.*
+
+**Bake Light Mix** (Cycles > Lighting, in the Tab menu of LOPs and the viewer) writes the weights
+onto the lights: it asks for the weights (paste them from the display options; they are prefilled
+when a render settings prim authors them) and adds a Python LOP below the selected LOP that adds
+*log2(weight)* to the **Exposure** of every light of each weighted group, dome lights included.
+Exposure scales the light exactly for every light type and keeps the authored intensity. The
+weights stay on the LOP (**Light Mix Weights**) for later edits. Groups that also hold objects
+(emissive objects, `Rest`) and weights of 0 or less cannot be baked and are named in a warning.
+Then set the viewport weights back to 1 (clear **Weights**): the lights carry them now.
+
 ## Slap comps
 
 - **husk:** put image filter list prims (made with the **Image Filter LOP**) into the **Image

@@ -166,6 +166,12 @@ the Houdini viewer: the region assumes Houdini sends it as the `dataWindowNDC` r
 click as the `viewerMouseClick` setting in pixels of the render (y up). Set the environment
 variable `HD_CYCLES_DEBUG_SETTINGS=1` to log every render setting Houdini sends.
 
+## Viewport light mix
+
+The viewport can scale light groups without restarting the render (**Display Options > Cycles >
+Passes > Viewport Light Mix**, or the **Light Mix** toolbar button), and **Bake Light Mix** writes
+the weights onto the lights. See [aovs.md](aovs.md#viewport-light-mix).
+
 ## Denoising
 
 Turn on **Denoise** in Sampling > Render > Denoise, or with the denoise button on the viewport
