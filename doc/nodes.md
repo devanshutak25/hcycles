@@ -290,6 +290,23 @@ Node type `cycles_light_path`. Outputs: Is Camera Ray, Is Shadow Ray, Is Diffuse
 Node type `cycles_object_info`. Outputs: Location, Color, Alpha, Object Index, Material Index, Random.
 
 
+### Cycles Outline
+
+Node type `cycles_outline`. Outputs: Line, Contour, Crease, Depth.
+
+| Input | Parameter | Default | Range or choices | Description |
+|---|---|---|---|---|
+| Radius | `radius` | 0.002 | slider 0 to 0.01, minimum 0 | Float |
+| Depth Threshold | `depth_threshold` | 0.5 | slider 0 to 1, minimum 0 | Float |
+| Crease Threshold | `crease_threshold` | 0.1 | 0 to 2 | Float |
+| Depth Blend | `depth_blend` | 0 | 0 to 1 | Float |
+| Samples | `samples` | 4 | 1 to 64 | Int |
+| Stencils | `stencils` | 1 | 1 to 4 | Int |
+| Secondary Samples | `secondary_samples` | 4 | 1 to 64 | Int |
+| Primary | `primary` | On |  | Boolean |
+| Secondary | `secondary` | On |  | Boolean |
+| Random | `random` | Off |  | Boolean |
+
 ### Cycles Particle Info
 
 Node type `cycles_particle_info`. Outputs: Index, Random, Age, Lifetime, Location, Size, Velocity, Angular Velocity.
