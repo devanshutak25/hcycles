@@ -438,17 +438,20 @@ it into a Cycles shader graph.
   Ambient Occlusion sample the whole hemisphere (a cone angle other than 90 is ignored with a
   warning); Rounded Edge rounds concave and convex edges (mode warns, the cusp angle is ignored),
   and its mask is noisy at the edges; Distance traces one ray along the normal (samples, cone
-  angle, mode and object space are ignored with a warning). The AO and Distance trace set and the
-  Rounded Edge scope work with the objects' trace sets (see
-  [objects.md](objects.md#karma-object-settings)) on the CPU and on OptiX with SVM:
-  only members of the set occlude or are hit, so add the shaded object to the set to let it
-  occlude or hit itself; Rounded Edge rounds the members and the shaded object itself (its `scope`
-  syntax is not yet confirmed against Karma). Other
+  angle, mode and object space are ignored with a warning). The AO and Distance Trace Set and the
+  Rounded Edge Trace Set (`scope`) work with the objects' trace sets (see
+  [objects.md](objects.md#karma-object-settings)) on the CPU and on OptiX with SVM. As in Karma,
+  the value is one bare set name, such as `s1` (no `scope:` prefix): only members of the set
+  occlude, are hit or are rounded together, so add the shaded object to the set to let it
+  occlude, hit or round itself (an object outside the set is not rounded at all). `scope:self`
+  (the Rounded Edge default) is the shaded object; `*` (the AO and Distance default), an empty
+  value and `scope:default` are all objects. Rounded Edge with all objects rounds the object
+  itself, and AO and Distance with `scope:self` see every object, both with a warning. Lists,
+  patterns and other `scope:` values match no set, as in Karma, with a warning. Other
   devices (CUDA without OptiX, HIP, HIP-RT, Metal, oneAPI), OSL shading, CPU with the BVH2
   layout and CPU+CUDA/HIP multi-device renders ignore them without a warning: AO and Distance
   see every object and Rounded Edge rounds the object itself. Distance with a trace set still
-  hits objects hidden from raycast visibility and never hits curves or points. The Rounded Edge scope is
-  read as `scope:<set>` (or a set name), a format not yet checked against a Karma scene; the Melanin color, the Tangent Rotate direction and the Voronoi frequency and offset
+  hits objects hidden from raycast visibility and never hits curves or points. The Melanin color, the Tangent Rotate direction and the Voronoi frequency and offset
   order are not verified against Karma; Ray Switch sees subsurface exit rays as diffuse
   reflection; Curvature only finds edges and creases closer than Max Distance (convexity needs a
   closed surface behind the edge), and its scale, bias and occlusion weighting are not verified

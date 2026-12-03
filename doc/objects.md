@@ -173,7 +173,7 @@ setting of the same object is not authored:
 | Instance Time Samples | `primvars:karma:object:instance_samples` (on a point instancer) | Motion samples of the instances. *Untested* |
 | Render Curves As | `primvars:karma:object:curve_style` | Shape of the object's curves, see [Curves](#curves). |
 | Width Scale | `primvars:karma:object:width_scale` | Multiplies the radii of curves and points (not Gaussian splats). |
-| Trace sets | `primvars:karma:object:custom_tracesets`, `primvars:karma:object:tracesets` | The trace sets the object belongs to (names separated by spaces, tabs or commas), for the trace set of Karma AO, Distance and Rounded Edge nodes (see [materials.md](materials.md#materialx-and-karma-materials)). Used on the CPU and on OptiX with SVM shading; other devices and OSL ignore them (see below). Instances take the prototype's sets. The Rounded Edge scope syntax is not yet confirmed against Karma. |
+| Trace sets | `primvars:karma:object:custom_tracesets`, `primvars:karma:object:tracesets` | The trace sets the object belongs to (names separated by spaces, tabs or commas), for the trace set of Karma AO, Distance and Rounded Edge nodes (see [materials.md](materials.md#materialx-and-karma-materials)). Used on the CPU and on OptiX with SVM shading; other devices and OSL ignore them (see below). Instances take the prototype's sets. Karma's other form, a USD collection named `karma:traceset:<name>`, is not supported yet: use the primvar. |
 | SSS Trace Set | `primvars:karma:object:sss_traceset` | The trace set that subsurface scattering of the object traces against; the object itself is always included (self hits kept). CPU and OptiX only; elsewhere subsurface scattering traces the object itself. |
 | Fix Shadow Terminator | `primvars:karma:object:smoothp` | Off sets the Geometry Offset of Shading > Shadow Terminator to 0. On keeps Cycles' default offset (0.1); Karma's own fix works differently, so lit low poly shapes do not match exactly. |
 
@@ -194,8 +194,10 @@ subsurface scattering only the object itself. The first object in a trace set th
 warning per Houdini session or husk process: "Karma trace sets are ignored on <device>: only the
 CPU and OptiX support them". With OSL shading the warning says AO and Rounded Edge trace sets are
 ignored; SSS trace sets still work. CPU with the BVH2 layout also ignores them, without a warning.
-Rounded Edge scope and the SSS trace set always include the shaded object; AO and Distance
-trace sets do not, unless it is a member (this controls self-occlusion). Distance with a trace
+The SSS trace set always includes the shaded object; AO, Distance and Rounded Edge trace sets
+do not, unless it is a member (this controls self-occlusion, and whether Rounded Edge rounds the
+object's own edges). Nodes take one bare set name, such as `s1`, see
+[materials.md](materials.md#materialx-and-karma-materials). Distance with a trace
 set still hits objects hidden from raycast visibility and never hits curves or points.
 
 ## Primvars in shaders
