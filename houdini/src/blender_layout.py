@@ -79,7 +79,8 @@ LEADING_SOCKETS = {
 
 # Cycles sockets that Blender sets internally and that are not useful to edit.
 INTERNAL_SOCKETS = {
-    "*": {"tiles", "animated"},
+    # trace_set_mask: set by the delegate from Karma's trace set names, a session-dependent bitmask.
+    "*": {"tiles", "animated", "trace_set_mask"},
     "bump": {"use_object_space", "sample_center", "sample_x", "sample_y"},
     "texture_coordinate": {"use_transform", "ob_tfm"},
     "ies_light": {"ies"},
