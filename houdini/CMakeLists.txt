@@ -26,6 +26,9 @@ install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/python3.13libs/ DESTINATION houdin
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/OPmenu.xml DESTINATION houdini)
 # Shader translator for the Cycles shader nodes, found through the package's HOUDINI_PATH.
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/husdplugins/ DESTINATION houdini/husdplugins)
+# Blender's studio HDRIs (CC0, see their license.txt) for the viewport's Dome Light Only. The
+# delegate finds them next to shader_defaults.json, in its resource root.
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/studiolights/ DESTINATION studiolights)
 
 # The Cycles Script node compiles OSL shaders with oslc to read their parameters.
 if(WITH_CYCLES_OSL AND OSL_COMPILER)
