@@ -399,3 +399,6 @@ Cycles is licensed under the Apache License 2.0, see [cycles/LICENSE](cycles/LIC
 Foundation and contributors ([cycles/AUTHORS](cycles/AUTHORS)); the Houdini Hydra integration builds on the work of
 [cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles). Houdini is a product of SideFX; this project
 is not affiliated with SideFX or the Blender Foundation.
+
+The viewport studio light HDRIs in `houdini/studiolights/world` are Blender's studio lights, CC0 by
+Greg Zaal for [Poly Haven](https://polyhaven.com) (see their `license.txt`).

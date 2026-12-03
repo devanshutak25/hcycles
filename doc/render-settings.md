@@ -423,6 +423,20 @@ strength, and switching back to `off` syncs them again with their own. The headl
 camera at every restart (each camera move). Emissive materials are never overridden. The Karma
 attribute `karma:global:override_lighting` sets it too (see below).
 
+Houdini's viewport Lighting buttons select these modes in the viewport while Override Lighting is
+Off; Dome Light Only uses the **Viewport Studio Light** (a studio HDRI) instead of the
+white world:
+
+| Setting | USD attribute | Default | Description |
+|---|---|---|---|
+| Studio Light | `cycles:viewport_studio_light` | `forest` | World of the viewport's Dome Light Only: one of Blender's studio HDRIs (`city`, `courtyard`, `forest`, `interior`, `night`, `studio`, `sunrise`, `sunset`), `file`, or `white`. *Untested* |
+| File | `cycles:viewport_studio_file` | (empty) | Latitude-longitude image of the `file` studio light (`.rat` too). |
+| Strength | `cycles:viewport_studio_strength` | 1 | Strength of the studio light. |
+| Rotation | `cycles:viewport_studio_rotation` | 0 | Rotation around the up axis, in degrees. |
+| World Opacity | `cycles:viewport_studio_opacity` | 0 | How much the camera sees of the studio light; 0 leaves the background transparent. |
+
+See [world.md](world.md#viewport-lighting-buttons-and-studio-lights).
+
 ### Performance > Threads
 
 | Setting | USD attribute | Default | Description |

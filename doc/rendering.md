@@ -147,6 +147,25 @@ Pixel Aspect Ratio on the Cycles Render Settings LOP).
 - **Depth of field** comes from the camera's F-Stop and Focus Distance (F-Stop 0 turns it off).
   Perspective and orthographic cameras are supported; panoramic cameras are not.
 
+## Viewport Render Region and click-to-focus
+
+Houdini's **Render Region** tool of the Solaris viewer (the render region button of the viewer's
+toolbar) works with Cycles. Drag a rectangle to render only that part of the image: the render is
+faster in proportion to its area and framed exactly as the full image. Pan and resize it as with
+Karma; **R** clears it. Each new region restarts the render. Pixels outside the region keep what
+was rendered there before (turn on the tool's *Show GL Outside Region* to see the scene there).
+
+A **click** inside the image focuses the render on the clicked area: Cycles first renders a box of
+half the region's width and height around the click, until it has 16 samples (or the viewport's
+Max Samples, if lower), then the whole region again. Cycles renders all pixels at once, so unlike
+Karma's buckets the clicked area cannot come first within one render; the box's samples are not
+kept. **F** clears the focus.
+
+Both are viewport only (husk renders the crop window of its render settings) and *untested* in
+the Houdini viewer: the region assumes Houdini sends it as the `dataWindowNDC` render setting, the
+click as the `viewerMouseClick` setting in pixels of the render (y up). Set the environment
+variable `HD_CYCLES_DEBUG_SETTINGS=1` to log every render setting Houdini sends.
+
 ## Denoising
 
 Turn on **Denoise** in Sampling > Render > Denoise, or with the denoise button on the viewport

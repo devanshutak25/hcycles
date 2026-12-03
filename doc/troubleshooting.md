@@ -130,6 +130,14 @@ restart then writes a `HD_CYCLES_DEBUG_RESTART: reset by ...` line to the Cycles
 it): the trigger, and the scene parts that changed, with the changed camera, film, integrator and
 background settings and the first changed object, geometry and shader. Include it in a bug report.
 
+### A viewer tool does nothing with Cycles
+
+Set the environment variable `HD_CYCLES_DEBUG_SETTINGS=1` before starting Houdini. Every render
+setting Houdini sends then writes a `HD_CYCLES_DEBUG_SETTINGS: <name> (<type>) = <value>` line to
+the Cycles log: for example `dataWindowNDC` for the Render Region tool, `viewerMouseClick` for
+its click-to-focus and `lighting_mode` for the viewport Lighting buttons. Include them in a bug
+report.
+
 ### A scene set up for Karma renders differently
 
 Cycles reads Karma's common render, object and light settings when the Cycles ones are not

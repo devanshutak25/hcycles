@@ -207,6 +207,35 @@ Light from the sky and the sun then enters the fog through the sides of the box.
 LOP's Fog option creates one (see [Cycles Sun & Sky LOP](#cycles-sun--sky-lop)); keep the camera
 and the scene inside the box.
 
+## Viewport lighting buttons and studio lights
+
+Houdini's viewport **Lighting** buttons (Disable Lighting, Headlight Only, Dome Light Only,
+Normal Lighting, High Quality Lighting) work with Cycles in the viewport. They map onto
+[Override Lighting](render-settings.md#override):
+
+| Viewport lighting | Cycles |
+|---|---|
+| Disable Lighting | Emissive Objects: all lights off, black world |
+| Headlight Only, Three Point Only | Headlight: a distant light along the camera |
+| Dome Light Only, Physical Sky Only | The **studio light**: a studio HDRI as the world, lights off |
+| Normal, High Quality (with shadows) | The stage's lights |
+
+The studio light is Blender's viewport studio light with Scene World off. Set it in the Cycles
+section of the viewport's display options (Override > Viewport Studio Light):
+
+- **Studio Light**: one of Blender's 8 studio HDRIs (City, Courtyard, Forest, Interior, Night,
+  Studio, Sunrise, Sunset; shipped with hdCycles, CC0 by Greg Zaal for Poly Haven), **File** for
+  any latitude-longitude image (Houdini's `$HFS/houdini/pic/hdri/*.rat` work too), or **White** for
+  the white world of Override Lighting Dome Light.
+- **Strength** and **Rotation** (degrees around the up axis; the image is oriented like a dome
+  light with the same texture).
+- **World Opacity**: how much the camera sees of the HDRI. 0 (the default, like Blender) leaves the
+  background transparent; lighting always uses the whole image.
+
+An Override Lighting set to a mode other than Off on the render settings prim wins over the
+viewport buttons (Off, also Karma's, leaves them working). husk ignores the buttons. Changing a button or a studio light setting restarts the viewport render
+once. *Untested* in the Houdini viewer: the buttons arrive as the `lighting_mode` render setting.
+
 ## Limits
 
 - Only Cycles shader networks work as world materials (USD Cycles Material Builder, or
