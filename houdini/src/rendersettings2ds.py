@@ -176,6 +176,19 @@ SESSION_SETTINGS = {
     "cycles:override_lighting": {"type": "menu", "default": "off",
                                  "enum_values": {"off": "Off", "emissive": "Emissive Objects",
                                                  "headlight": "Headlight", "dome": "Dome Light"}},
+    # Studio HDRI of the viewport's Dome Light Only (rm76): Blender's studio lights
+    "cycles:viewport_studio_light": {
+        "type": "menu",
+        "default": "forest",
+        "enum_values": {"city": "City", "courtyard": "Courtyard", "forest": "Forest",
+                        "interior": "Interior", "night": "Night", "studio": "Studio",
+                        "sunrise": "Sunrise", "sunset": "Sunset", "file": "File",
+                        "white": "White"},
+    },
+    "cycles:viewport_studio_file": {"type": "file", "default": ""},
+    "cycles:viewport_studio_strength": {"type": "float", "default": 1.0},
+    "cycles:viewport_studio_rotation": {"type": "float", "default": 0.0},
+    "cycles:viewport_studio_opacity": {"type": "float", "default": 0.0},
     "cycles:bake_margin": {"type": "int", "default": 16},
     "cycles:bake_normal_space": {"type": "menu", "default": "tangent",
                                  "enum_values": {"tangent": "Tangent", "object": "Object",
@@ -844,6 +857,33 @@ LAYOUT = [
           "Emissive Objects turns every light off (dome lights too), so only emissive objects "
           "light the scene. Headlight turns the lights off and adds a distant light shining "
           "along the camera. Dome Light turns the lights off and makes the world white."),
+        P("Viewport Studio Light", [
+            S("cycles:viewport_studio_light", "Studio Light",
+              "World of the viewport's Dome Light Only and Physical Sky Only lighting (Houdini's "
+              "viewport Lighting buttons), like Blender's viewport studio light with Scene World "
+              "off: one of Blender's studio HDRIs, an image file, or a white world. The lights "
+              "of the stage are off meanwhile. Viewport only; Override Lighting other than Off "
+              "wins.",
+              viewport=True),
+            S("cycles:viewport_studio_file", "File",
+              "Environment image (latitude-longitude) of the File studio light. Houdini's .rat "
+              "images work too, such as $HFS/houdini/pic/hdri/HDRIHaven_skylit_garage_2k.rat.",
+              viewport=True, hidewhen="{ cycles:viewport_studio_light != file }"),
+            S("cycles:viewport_studio_strength", "Strength",
+              "Strength of the studio light.",
+              range=(0, 10, True, False), viewport=True,
+              disablewhen="{ cycles:viewport_studio_light == white }"),
+            S("cycles:viewport_studio_rotation", "Rotation",
+              "Rotation of the studio light around the up axis, in degrees.",
+              range=(-180, 180, False, False), viewport=True,
+              disablewhen="{ cycles:viewport_studio_light == white }"),
+            S("cycles:viewport_studio_opacity", "World Opacity",
+              "How much of the studio light the camera sees (Blender's World Opacity): 0 "
+              "leaves the background transparent, 1 shows the image. Lighting always uses the "
+              "whole image.",
+              range=(0, 1, True, True), viewport=True,
+              disablewhen="{ cycles:viewport_studio_light == white }"),
+        ]),
     ]),
     P("Performance", [
         P("Threads", [
