@@ -351,7 +351,7 @@ The **Transparent** toggle in the panel header turns the panel on; the other set
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Transparent | `cycles:background:transparent` | Off | World background is transparent, for compositing the render over another background. When not set, the background is transparent unless the scene has a dome light. |
+| Transparent | `cycles:background:transparent` | Off | World background is transparent, for compositing the render over another background. When not set, the background is transparent unless the scene has a dome light (the Override Lighting `dome` keeps it transparent). |
 | Transparent Glass | `cycles:background:transparent_glass` | Off | Render transmissive surfaces as transparent, for compositing glass over another background. |
 | Roughness Threshold | `cycles:background:transparent_roughness_threshold` | 0 | For transparent transmission, keep surfaces with roughness above the threshold opaque. |
 
@@ -415,7 +415,7 @@ a restart. `clay` was checked in renders (CPU and OptiX); a material path is *un
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Override Lighting | `cycles:override_lighting` | `off` | Karma's Override Lighting, for lookdev: `off` uses the stage's lights; `emissive` turns every light off (dome lights too: a black world), so only emissive objects and mesh lights light the scene; `headlight` also adds a distant light (angle 0.53 degrees, intensity 1.95 to match Karma's headlight) shining along the render camera; `dome` instead makes the world white (strength 1, opaque, like a dome light). *Untested* |
+| Override Lighting | `cycles:override_lighting` | `off` | Karma's Override Lighting, for lookdev: `off` uses the stage's lights; `emissive` turns every light off (dome lights too: a black world), so only emissive objects and mesh lights light the scene; `headlight` also adds a distant light (angle 0.53 degrees, intensity 1.95 to match Karma's headlight) shining along the render camera; `dome` instead makes the world white (strength 1), with a transparent background (alpha 0) like Karma's when Film > Transparent is not authored. *Untested* |
 
 Override Lighting changes the running render without a restart: the lights sync again with zero
 strength, and switching back to `off` syncs them again with their own. The headlight follows the
