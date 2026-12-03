@@ -182,7 +182,9 @@ rotation. Render Points As other than Spheres (`karma:object:point_style`) and C
 (`karma:object:cull_backface`) have no Cycles equivalent either: points stay spheres and both
 sides of surfaces render, with a warning. Set on an object, the warning names the prim and is
 given once per object and setting (re-syncs do not repeat it); husk prints it too. Set as a
-render setting (there is no prim), it is given once per session.
+render setting (there is no prim), it is given once per session. Thinwall at Refract Limit
+(`karma:object:thinwallatrefractlimit`) set on an object warns the same way: Cycles has it only
+as a render setting (Max Bounces > Thin Wall at Transmission Limit), which applies to all objects.
 
 Cycles has 31 trace sets: a Houdini session (or husk process) takes the first 31 trace set names
 it meets, from objects and nodes; more names are ignored, with one warning.
