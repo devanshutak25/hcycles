@@ -544,6 +544,12 @@ LAYOUT = [
             S("cycles:integrator:max_transmission_bounce", "Transmission",
               "Maximum number of transmission bounces, bounded by total maximum.",
               range=(0, 32, True, False), viewport=True),
+            S("cycles:integrator:thin_wall_at_transmission_limit",
+              "Thin Wall at Transmission Limit",
+              "Past the transmission limit (or the glossy or total limit reached in glass), let "
+              "paths pass straight through refractive surfaces, tinted by their color, instead of "
+              "stopping them, so thick glass does not go dark with low limits. Like Karma's "
+              "Thinwall at Refract Limit, which is on by default in Karma."),
             S("cycles:integrator:max_volume_bounce", "Volume",
               "Maximum number of volumetric scattering events. Not set: 0, like Karma's Volume "
               "Limit and Blender.",
