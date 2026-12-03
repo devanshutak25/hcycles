@@ -1,0 +1,163 @@
+"""Bake Light Mix: write the weights of the viewport light mix onto the lights.
+
+The Cycles viewport light mix (display options > Cycles > Passes > Viewport Light Mix) shows the
+beauty plus (weight - 1) times each light group, without restarting the render. Baking adds
+log2(weight) to the exposure of every light of a weighted group, which scales its light by the
+weight for any light type and keeps the authored intensity. A Python LOP does it, so the bake is
+part of the network and its weights stay editable (its Light Mix Weights parameter).
+
+Groups that also hold objects (emissive objects, the "Rest" group of Light Group per Light) cannot
+be baked onto lights, nor weights of 0 or less (no exposure gives 0): they are skipped with a
+warning. Used by the Bake Light Mix shelf tool (toolbar/cycles.shelf).
+"""
+
+import math
+
+import hou
+from pxr import Usd, UsdLux
+
+# Where a light's group comes from, in the order the delegate reads them (hydra/light.cpp)
+LIGHT_GROUP_ATTRS = ("inputs:cycles:light:lightgroup", "inputs:karma:light:lpetag")
+# The light group of objects (inherited, so authored on a parent such as the root prims)
+OBJECT_GROUP_ATTR = "primvars:cycles:object:lightgroup"
+WEIGHTS_SETTING = "cycles:viewport_light_mix_weights"
+WEIGHTS_PARM = "lightmix_weights"
+
+# The Python LOP's code: bake the weights of its parameter into its input's lights.
+LOP_CODE = """import cycles_lightmix
+node = hou.pwd()
+skipped = cycles_lightmix.bake_stage(node.editableStage(),
+                                     cycles_lightmix.parse_weights(node.evalParm('%s'))[0])[1]
+if skipped:
+    raise hou.NodeWarning(cycles_lightmix.skipped_message(skipped))
+""" % WEIGHTS_PARM
+
+
+def parse_weights(text):
+    """Weights from "<group>=<weight>" entries separated by spaces or commas, like the delegate
+    (render_delegate.cpp ParseLightMixWeights). Returns ({group: weight}, [malformed entries])."""
+    weights, bad = {}, []
+    for entry in text.replace(",", " ").split():
+        name, equals, value = entry.rpartition("=")
+        try:
+            weight = float(value)
+        except ValueError:
+            weight = None
+        if not equals or not name or weight is None or not math.isfinite(weight):
+            bad.append(entry)
+            continue
+        weights[name] = weight
+    return weights, bad
+
+
+def is_light(prim):
+    return prim.HasAPI(UsdLux.LightAPI)
+
+
+def light_group(prim):
+    """The light group of a light prim, "" for none."""
+    for name in LIGHT_GROUP_ATTRS:
+        attr = prim.GetAttribute(name)
+        value = attr.Get() if attr else None
+        if value:
+            return str(value)
+    return ""
+
+
+def stage_groups(stage):
+    """({group: [light prims]}, {groups also set on objects})."""
+    lights, objects = {}, set()
+    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+        if is_light(prim):
+            group = light_group(prim)
+            if group:
+                lights.setdefault(group, []).append(prim)
+            continue
+        attr = prim.GetAttribute(OBJECT_GROUP_ATTR)
+        if attr and attr.HasAuthoredValue() and attr.Get():
+            objects.add(str(attr.Get()))
+    return lights, objects
+
+
+def bake_stage(stage, weights):
+    """Add log2(weight) to the exposure of the lights of each weighted group.
+    Returns ({group: [baked light paths]}, {group: why it was skipped})."""
+    lights, objects = stage_groups(stage)
+    baked, skipped = {}, {}
+    for group, weight in sorted(weights.items()):
+        if weight == 1.0:
+            continue
+        if group in objects:
+            skipped[group] = "it also holds objects, which have no exposure"
+        elif weight <= 0.0:
+            skipped[group] = "a weight of 0 or less is no exposure; deactivate its lights instead"
+        elif group not in lights:
+            skipped[group] = "no light of the stage is in it"
+        if group in skipped:
+            continue
+        stops = math.log2(weight)
+        for prim in lights[group]:
+            if prim.IsInstanceProxy():
+                skipped[group] = "light %s is inside an instanceable prim" % prim.GetPath()
+                continue
+            exposure = UsdLux.LightAPI(prim).GetExposureAttr()
+            current = exposure.Get() if exposure else None
+            UsdLux.LightAPI(prim).CreateExposureAttr().Set(float(current or 0.0) + stops)
+            baked.setdefault(group, []).append(str(prim.GetPath()))
+    return baked, skipped
+
+
+def skipped_message(skipped):
+    return "Light mix weights not baked (they still apply in the viewport mix):\n" + "\n".join(
+        "  %s: %s" % (group, why) for group, why in sorted(skipped.items()))
+
+
+def weights_from_stage(stage):
+    """The weights authored on a render settings prim (Render Settings LOP tab), "" for none."""
+    if stage is None:
+        return ""
+    for prim in stage.Traverse():
+        attr = prim.GetAttribute(WEIGHTS_SETTING)
+        if prim.GetTypeName() == "RenderSettings" and attr and attr.Get():
+            return str(attr.Get())
+    return ""
+
+
+def create_bake_lop(kwargs):
+    """Shelf tool: a Python LOP below the selected LOP that bakes the weights asked for."""
+    import loptoolutils
+    node = loptoolutils.genericTool(kwargs, "pythonscript", nodename="cycles_bake_lightmix")
+    if node is None:
+        return None
+    source = node.inputs()[0] if node.inputs() and node.inputs()[0] else None
+    # Houdini has no Python access to the viewport display options: the weights are pasted, or
+    # come from a render settings prim that authors them.
+    default = weights_from_stage(source.stage()) if source else ""
+    button, text = hou.ui.readInput(
+        "Light mix weights to bake into the lights' exposure, as in Display Options > Cycles > "
+        "Passes > Viewport Light Mix > Weights (for example key=1.5 fill=0.4):",
+        buttons=("Bake", "Cancel"), default_choice=0, close_choice=1,
+        title="Bake Light Mix", initial_contents=default)
+    if button != 0:
+        node.destroy()
+        return None
+    weights, bad = parse_weights(text)
+    node.addSpareParmTuple(hou.StringParmTemplate(
+        WEIGHTS_PARM, "Light Mix Weights", 1, default_value=(text,),
+        help="<group>=<weight> entries: each light of a group gets log2(weight) more exposure."))
+    node.parm(WEIGHTS_PARM).set(text)
+    node.parm("python").set(LOP_CODE)
+    node.cook(force=True)
+    lines = ["Baked into %s." % node.path()]
+    if bad:
+        lines.append("Not <group>=<number>, ignored: " + " ".join(bad))
+    if node.warnings():
+        lines.extend(node.warnings())
+    lines.append("Set the viewport Light Mix weights back to 1 (clear Weights): the lights now "
+                 "carry them.")
+    hou.ui.displayMessage("\n".join(lines), title="Bake Light Mix",
+                          severity=hou.severityType.Warning if (bad or node.warnings()) else
+                          hou.severityType.Message)
+    node.setCurrent(True)
+    node.setSelected(True)
+    return node

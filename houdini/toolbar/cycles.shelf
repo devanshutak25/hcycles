@@ -151,4 +151,21 @@ node.setCurrent(True)
 node.setSelected(True)
 ]]></script>
     </tool>
+    <tool name="lop_cycles_bake_lightmix" label="Bake Light Mix" icon="$CYCLES_ICON">
+        <helpURL>https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/aovs.md#viewport-light-mix</helpURL>
+        <toolMenuContext name="viewer">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolMenuContext name="network">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles</toolSubmenu>
+        <toolSubmenu>Lighting</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+# The viewport light mix weights into the lights: a Python LOP below the selected LOP adds
+# log2(weight) to the exposure of each light of a weighted group (cycles_lightmix.py).
+import cycles_lightmix
+cycles_lightmix.create_bake_lop(kwargs)
+]]></script>
+    </tool>
 </shelfDocument>
