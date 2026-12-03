@@ -465,7 +465,9 @@ it into a Cycles shader graph.
   value; a missing or unreadable IES file emits uniformly, with a warning. The direction is evaluated per shading point: the light tree does not know it, so these
   emitters are noisier than lights.
 - OpenPBR renders with the Cycles OpenPBR BSDF. Where it differs from the OpenPBR graph that Karma
-  renders: a `specular_weight` above 1 on a metal is clamped to 1, and a thin-walled
+  renders: a `specular_weight` above 1 on a metal is clamped to 1; a metal's edge tint
+  (`specular_color`, F82) follows the OpenPBR spec, so the rim near grazing angles is less tinted
+  than in Karma, which seems to use `specular_color` as the F82 color itself; and a thin-walled
   `subsurface_color` is not squared, as OpenPBR 1.1.2 specifies (Houdini 22.0's OpenPBR 1.1.1 graph
   squares it, so Karma may render it darker; not verified). The environment variable
   `HD_CYCLES_MTLX_OPENPBR_PRINCIPLED=1` maps OpenPBR to the Principled BSDF instead, for
