@@ -189,6 +189,9 @@ SESSION_SETTINGS = {
     "cycles:viewport_studio_strength": {"type": "float", "default": 1.0},
     "cycles:viewport_studio_rotation": {"type": "float", "default": 0.0},
     "cycles:viewport_studio_opacity": {"type": "float", "default": 0.0},
+    # Interactive light mix of the viewport (rm78): light group weights without a restart
+    "cycles:viewport_light_mix": {"type": "boolean", "default": False},
+    "cycles:viewport_light_mix_weights": {"type": "string", "default": ""},
     "cycles:bake_margin": {"type": "int", "default": 16},
     "cycles:bake_normal_space": {"type": "menu", "default": "tangent",
                                  "enum_values": {"tangent": "Tangent", "object": "Object",
@@ -792,6 +795,22 @@ LAYOUT = [
               "quadratic).",
               range=(0, 4, True, False)),
         ], open=True),
+        P("Viewport Light Mix", [
+            S("cycles:viewport_light_mix", "Light Mix",
+              "Scale the light groups of the viewport render without restarting it, like V-Ray "
+              "or Corona LightMix: the viewport shows the beauty plus (weight - 1) times each "
+              "light group. Turning it on restarts the render once and adds a pass per light "
+              "group. Lights and objects in no group stay as they are: turn on Light Group per "
+              "Light on the Cycles Render Settings LOP to give every light a group. Viewport "
+              "only; Bake Light Mix (Cycles shelf) writes the weights onto the lights.",
+              viewport=True, toolbar_icon="LOP_lightmixer"),
+            S("cycles:viewport_light_mix_weights", "Weights",
+              "Light group weights, as <group>=<weight> separated by spaces, such as "
+              "key=1.5 fill=0.4 Environment=0.8. Groups not listed keep weight 1. With Denoise "
+              "on, the light groups stay noisy, so a weight other than 1 adds their noise to "
+              "the denoised image.",
+              viewport=True),
+        ], toggle="cycles:viewport_light_mix"),
     ]),
     P("Outlines", [
         S("cycles:outline:enable", "Outlines",
