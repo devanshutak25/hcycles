@@ -576,7 +576,8 @@ it into a Cycles shader graph.
   mix(1, `transmission` · `transmission_color`, `opacity`), as MaterialX's GLSL and Karma
   (MaterialX's OSL also dims the emission by the transmission).
 - `sheen_bsdf`: `conty_kulla` (the default, LamaSheen) renders as Karma does it, a Diffuse BSDF of
-  twice the color weighted by MaterialX's Imageworks sheen albedo (not MaterialX's sheen lobe);
+  the color weighted by MaterialX's Imageworks sheen albedo (not MaterialX's sheen lobe; at
+  Karma's brightness, measured on the MaterialX TestSuite's sheen tiles);
   `zeltner` (OpenPBR's fuzz) is Cycles' microfiber sheen.
 - `generalized_schlick_bsdf` reflects with Cycles' F82 Fresnel of `color0` and `color82`:
   `color90` and `exponent` (the Schlick curve) have no equivalent and only enter the layering
@@ -585,13 +586,31 @@ it into a Cycles shader graph.
   scale with different x and y, builds normalize(T x sx + B y sy + N z) as MaterialX's GLSL (the
   defaults are the UV map's tangent and bitangent); otherwise it is Cycles' Normal Map node, whose
   Strength is the scale. `heighttonormal` is Cycles' Bump node: it takes the height's slope from
-  ray differentials, so `texcoord` is ignored with a warning.
+  ray differentials, so `texcoord` is ignored with a warning. Its output is, as MaterialX's, the
+  bumped normal in tangent space encoded to 0..1 (flat 0.5, 0.5, 1) for a `normalmap` node, so
+  the `bump` node (heighttonormal into normalmap) gives the Bump node's normal; the strength of
+  the slope for a given `scale` is not matched to Karma's.
 - Geometry nodes: `texcoord`, `geomcolor`, `tangent` and `bitangent` read the first UV set and
-  `displayColor` only; an `index` above 0 is ignored with a warning. `viewdirection` follows its
-  `space` (world, or object/model). `geompropvalue` and `geompropvalueuniform` read 0 for a
+  `displayColor` only; an `index` above 0 is ignored with a warning. `tangent` and `bitangent` are
+  the UV map's tangent frame, as in Karma. `viewdirection` (also the default of `facingratio`)
+  follows its `space` (world, or object/model). `geompropvalue` and `geompropvalueuniform` read 0 for a
   missing primvar, not their `default` (a set `default` warns). `time` is the scene time in seconds
   at the scene's frame rate; `fps` is ignored with a warning. A `dot` node of a closure type passes
   its input through.
+- Value nodes measured against Karma CPU (ROADMAP 74 value sweep: every value node definition
+  Houdini ships, each input at non-default values, and the MaterialX TestSuite's node graphs): they
+  match except where Karma 22.0.429 differs from MaterialX's own GLSL/OSL code, where Cycles follows
+  MaterialX: `ramptb` and `splittb` (Karma puts the top value at the bottom), `blackbody`
+  (luminance 1 as MaterialX; Karma about 11x brighter at 5000 K), vector `atan2` (Karma uses the
+  x component for all), `reflect` with an authored normal (Karma ignores it), the alpha of
+  `luminance`, `hsvadjust`, `rgbtohsv` and `hsvtorgb` on `color4` (passed through), compositing
+  nodes (not supported by Karma), constant values on inputs that default to a geometry property
+  (`position`, `texcoord`: Karma reads the geometry), and node definitions local to a document
+  (custom nodes). Other differences: a split edge is hard (Karma antialiases it); the `flake` id
+  numbering differs (the flakes match); `chiang_hair_roughness` outputs the raw roughness, which
+  Cycles' hair BSDF maps itself; Cycles' safe math returns 0 where Karma gives NaN or inf (for
+  example a degenerate `hinvlinear`, octaves or diminish below range); without a frame range,
+  `frame` and `time` are one frame apart (Cycles frame 1, Karma frame 0).
 - Disney shaders (untested): the sheen is Cycles' microfiber sheen, the clearcoat a coat of IOR 1.5
   with roughness 1 - gloss (as MaterialX's `disney_principled` graph), and `disney_brdf_2012`'s subsurface
   is subsurface scattering with Cycles' default radius. `disney_bsdf_2015`: a scatter distance above 0
