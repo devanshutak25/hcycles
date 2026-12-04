@@ -396,7 +396,7 @@ it into a Cycles shader graph.
   rounded normal differs; Karma Voronoi Noise 2D/3D (`kma_voronoinoise2d/3d`) as the Voronoi
   Texture (F1 and F2, position * frequency - offset, all four metrics); Karma Ray Switch
   (`kma_rayswitch`) from the Light Path node; Karma Distance (`kma_distance`) as one Raycast along
-  the normal; Karma Melanin (`kma_melanin`) with Cycles' melanin model; Karma Tangent Rotate
+  the normal; Karma Melanin (`kma_melanin`) with Karma's formula (both outputs match Karma); Karma Tangent Rotate
   (`kma_tangentrotate`) as Vector Rotate; Karma Camera Falloff (its ray direction and normal);
   Karma Ray Import 1.0 (`ray:level` as the Light Path's Ray Depth, `ray:isshadowray` as Is Shadow
   Ray) and 2.0 (`kma_rayimport`, not the 2x2 matrix type): `level`, `isshadowray`, `hitdist`
@@ -648,19 +648,29 @@ it into a Cycles shader graph.
   other Karma Hair inputs (for example an image into Base Color) are translated like in a MaterialX
   material. Roughness Advanced is not supported (a warning says so): Cycles' TT and TRT roughness
   scales are fixed at Karma's defaults. A Karma Material Builder's MaterialX displacement next to a
-  Karma Hair surface is translated on its own, so the hair keeps its surface.
-- **Karma Fur** (`kma_fur` 1.0 and 2.0, untested): Karma Hair plus an approximation of the medulla.
-  A part min(Medulla Radius x IOR, 1) x Medulla Opacity of each fiber keeps only the cuticle
-  reflection and scatters in a medulla lobe instead of Chiang's transmission lobes: a Diffuse BSDF
-  (back) and a Translucent BSDF (forward), split by Medulla Phase as (1 - phase) / 2 back, with
-  Medulla Diffuse moving it to the back. The lobe's color is Karma Melanin's color of the melanin
-  (after Thickness Scale) times the dye, darker with Medulla Pigment. Fur 2.0's Wetness is a GGX
-  layer of Wetness Color and Roughness over everything, weighted by its Fresnel (Wetness IOR).
-  Medulla Radius 0 is Karma Hair. The medulla and wetness inputs apply when they are values (linked:
-  their authored value), per-strand randomness does not reach the medulla lobe, and the medulla is
-  not verified against Karma (Karma's is an analytic double cylinder). Cuticle Reflectance, Fur
-  1.0's extra R lobe (Extra R Color) and the cortex and medulla normals are ignored with a warning.
-- **Karma Volume** (`kma_volume`, untested): Cycles' Volume Coefficients of its Absorption,
+  Karma Hair surface is translated on its own, so the hair keeps its surface. Against Karma CPU
+  (round curves, equal bounce limits, separated strands) Karma Hair is within 5 % at melanin 0 to
+  0.4 and 9 % at 0.8 when lit from the front; lit from behind (transmission) it is about 25 %
+  darker, at every melanin. In dense hair Karma shadows strand on strand much less than Cycles, so
+  dense grooms differ more.
+- **Karma Fur** (`kma_fur` 1.0 and 2.0): Karma Hair plus a medulla fitted to Karma CPU renders
+  (Karma's is an analytic double cylinder). A part min(Medulla Radius x IOR, 1)^(1/4) x Medulla
+  Opacity of each fiber keeps only the cuticle reflection and scatters in a medulla lobe instead of
+  Chiang's transmission lobes: a Diffuse BSDF (back) and a Translucent BSDF (forward), the forward
+  part ((1 + phase) / 2)^2 of Medulla Phase, Medulla Diffuse moving it to the back and darkening it.
+  The lobe's color is the cortex transmittance of the melanin (after Thickness Scale) along the
+  rays through the medulla, plus a pigmented medulla path with Medulla Pigment, times the dye. The
+  defaults are within 5 % of Karma lit from the front and within 8 % lit from behind (direct and
+  deep bounce limits); melanin, radius, pigment and diffuse within 15 % lit from the front, Medulla
+  Phase about 35 % off at +-0.8. Fur 2.0's Wetness is a GGX layer of Wetness Color and Roughness
+  over everything, weighted by its Fresnel (Wetness IOR). Medulla Radius 0 is Karma Hair. The
+  medulla and wetness inputs apply when they are values (linked: their authored value), and
+  per-strand randomness does not reach the medulla lobe. Cuticle Reflectance, Fur 1.0's extra R
+  lobe (Extra R Color) and the cortex and medulla normals are ignored with a warning.
+- **Karma Volume** (`kma_volume`): Emission matches Karma CPU exactly; with equal bounce limits the
+  scattered light is about 11 % darker than Karma's (8 bounces; 18 % with none), the same as a
+  MaterialX `anisotropic_vdf` with these coefficients in Cycles. With no limits authored both use a
+  volume limit of 0. Cycles' Volume Coefficients of its Absorption,
   Scattering and Emission (per unit length, as `anisotropic_vdf`) and Anisotropy. Secondary Mix
   blends a second Henyey-Greenstein phase of Secondary Anisotropy linearly (two closures, mixed).
   Fields are read by MaterialX nodes linked into these inputs (MtlX Geometry Property Value with
