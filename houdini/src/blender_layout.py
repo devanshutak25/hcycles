@@ -93,6 +93,10 @@ INTERNAL_SOCKETS = {
     "rgb_ramp": {"interpolate"},
     # Unlinked, Cycles uses the shading position and normal (Blender hides the values).
     "raycast": {"position", "direction"},
+    # OpenPBR 1.2 (unreleased): hidden until Houdini ships the 1.2 nodedef (ROADMAP 70). MaterialX
+    # maps them with HD_CYCLES_MTLX_OPENPBR_12=1.
+    "open_pbr_bsdf": {"specular_haze", "specular_haze_spread", "specular_retroreflectivity",
+                      "emission_weight"},
 }
 
 # Lookup table sockets that Blender edits with a color ramp or curve widget, as Houdini ramp
