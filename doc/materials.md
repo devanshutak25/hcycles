@@ -185,6 +185,36 @@ other file. Delete that folder to free the space.
   edited. To reload without editing anything, use **Reload Textures** in the viewport's renderer
   menu.
 
+### Ptex textures
+
+The **Image Texture** node reads Ptex files (`.ptx`, for example painted in Mari) like Karma: no UV
+map is needed, every face of the mesh has its own texture in the file, found by the face's index.
+Ptex is part of the Houdini builds (`WITH_CYCLES_PTEX`, using Houdini's Ptex library) (*untested*).
+
+- **Quad-type files only.** Triangle-type Ptex files render the missing color, with a warning.
+- **Same faces as painted:** the mesh needs the face order and corner order the file was painted
+  on (hole faces count too). Left-handed meshes (`orientation = leftHanded`) read the file like
+  right-handed ones.
+- **Meshes without subdivision:** quads work. Triangles and n-gons render the missing color, with
+  one warning per mesh ("non-quad faces ... need subdivision"): their Ptex sub-faces come from the
+  subdivision. Turn on render-time subdivision (bilinear or Catmull-Clark) for such meshes. On
+  quads, the texture is interpolated over the two triangles of each quad: exact on parallelogram
+  quads, slightly off on other quads.
+- **Filtering:** bilinear (**Closest** stays closest; **Cubic** and **Smart** use linear). Face
+  edges blend with the neighboring faces, so seams do not show. Where the faces have different
+  resolutions the edge is resampled linearly, which can differ slightly from Karma's Ptex filter.
+  There are no mip levels: dense textures far from the camera alias like images without the
+  texture cache (anti-aliasing averages it out).
+- The **Vector** input and the projection are not used. Color space, alpha and the missing color
+  work as with other images.
+- **Memory:** the file is unpacked into one texture, about 2 to 6 times the file size, up to
+  16384 x 65000 texels per file (bigger files render the missing color, with a warning). The
+  texture size limit scales it like other images, and then face edges blur into each other.
+- **OSL:** with **Open Shading Language** on (`cycles:shading_system`), Ptex files render the
+  missing color.
+- Switching a material to a Ptex file in the viewport also updates subdivided meshes (they are
+  diced again).
+
 ### Raycast node
 
 The **Raycast** node casts a ray and reads the hit point. Its **Attributes** panel has four slots:
