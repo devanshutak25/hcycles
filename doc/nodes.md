@@ -11,6 +11,10 @@ list in Houdini's help browser.
 
 See [materials.md](materials.md) for how to use the nodes.
 
+Distribution values in USD keep their meaning across Cycles versions: `ggx` = GGX
+(single scattering), `multi_ggx` = Multiscatter GGX, `single_ggx` is accepted too. In
+hand-written OSL, `"ggx"` is multiscatter GGX (the OSL/MaterialX convention).
+
 ## Cycles > Color
 
 ### Cycles Blackbody

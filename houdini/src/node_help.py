@@ -257,7 +257,10 @@ def markdown(nodes, layouts):
         "Angles are shown in degrees and written to USD in radians. Inputs without a default are",
         "shader inputs (connect another shader node). Pressing F1 on a node shows the same",
         "list in Houdini's help browser.", "",
-        "See [materials.md](materials.md) for how to use the nodes.", ""]
+        "See [materials.md](materials.md) for how to use the nodes.", "",
+        "Distribution values in USD keep their meaning across Cycles versions: `ggx` = GGX",
+        "(single scattering), `multi_ggx` = Multiscatter GGX, `single_ggx` is accepted too. In",
+        "hand-written OSL, `\"ggx\"` is multiscatter GGX (the OSL/MaterialX convention).", ""]
     for menu in sorted(by_menu):
         lines += ["## %s" % menu.replace("/", " > "), ""]
         for node_data in sorted(by_menu[menu], key=lambda n: n["label"]):
