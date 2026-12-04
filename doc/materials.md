@@ -550,7 +550,48 @@ it into a Cycles shader graph.
   -ln(`attenuation_color`) / `attenuation_distance` per scene unit, with the same volume limits as
   OpenPBR. A white `attenuation_color` (the default) builds no volume, and a connected `thickness`
   gives the whole object the volume, also where it is 0. Houdini's `gltf_pbr` graph builds this
-  volume but leaves it unconnected, so Karma renders the glass without it.
+  volume but leaves it unconnected, so Karma renders the glass without it. `alpha_mode` MASK (1)
+  cuts out where `alpha` is below `alpha_cutoff`, BLEND (2) uses `alpha`, OPAQUE (0) ignores it.
+  Iridescence is the Principled BSDF's thin film (`iridescence_thickness` in nanometers,
+  `iridescence_ior`) on the dielectric and metal reflections; a fractional or textured
+  `iridescence` mixes two Principled BSDFs, with and without the film. Anisotropy follows the
+  graph: alpha (mix(r², 1, `anisotropy_strength`²), r²) along the tangent turned counterclockwise
+  by `anisotropy_rotation` (radians); the rotation direction is not verified against Karma.
+- Anisotropic roughness (`roughness_anisotropy`, `roughness_dual`, or any `vector2` roughness of
+  `dielectric_bsdf`, `conductor_bsdf` and `generalized_schlick_bsdf`): the Cycles roughness of the
+  same area, (alpha x · alpha y)^¼, stretched by the anisotropy of the Principled, Metallic or Glass
+  BSDF along the tangent (turned 90 degrees when y is the larger). The Principled and Metallic BSDFs
+  stretch at most 10:1 (MaterialX `roughness_anisotropy` 50:1), so an `anisotropy` of 0.9 and
+  above renders as 0.9. The refraction of `dielectric_bsdf` T stays isotropic (the Refraction BSDF
+  has no anisotropy).
+- Images: Cycles' Image Texture has one extension for both axes. With different `uaddressmode`
+  and `vaddressmode` (also `latlongimage`, whose graph mirrors v), each coordinate is wrapped
+  before the lookup (periodic, mirror, or clamped by the image) and `constant` blacks out only its
+  own axis; the periodic and mirror axes then do not filter across the image edge (half a texel).
+  A missing image file (also an empty file name) gives the image's `default` value, as Karma,
+  instead of Cycles' magenta, with a warning for a file name that does not exist; `<UDIM>`
+  patterns and `op:` paths are not checked. `layer` (EXR layers) and the frame inputs
+  (`framerange`, `frameoffset`, `frameendaction`) are ignored with a warning.
+- `surface_unlit`: the emission is weighted by `opacity` and seen through
+  mix(1, `transmission` · `transmission_color`, `opacity`), as MaterialX's GLSL and Karma
+  (MaterialX's OSL also dims the emission by the transmission).
+- `sheen_bsdf`: `conty_kulla` (the default, LamaSheen) renders as Karma does it, a Diffuse BSDF of
+  twice the color weighted by MaterialX's Imageworks sheen albedo (not MaterialX's sheen lobe);
+  `zeltner` (OpenPBR's fuzz) is Cycles' microfiber sheen.
+- `generalized_schlick_bsdf` reflects with Cycles' F82 Fresnel of `color0` and `color82`:
+  `color90` and `exponent` (the Schlick curve) have no equivalent and only enter the layering
+  albedo; an `exponent` other than 5 is ignored with a warning.
+- Normal maps: `normalmap` with a connected `normal`, `tangent` or `bitangent`, or a `vector2`
+  scale with different x and y, builds normalize(T x sx + B y sy + N z) as MaterialX's GLSL (the
+  defaults are the UV map's tangent and bitangent); otherwise it is Cycles' Normal Map node, whose
+  Strength is the scale. `heighttonormal` is Cycles' Bump node: it takes the height's slope from
+  ray differentials, so `texcoord` is ignored with a warning.
+- Geometry nodes: `texcoord`, `geomcolor`, `tangent` and `bitangent` read the first UV set and
+  `displayColor` only; an `index` above 0 is ignored with a warning. `viewdirection` follows its
+  `space` (world, or object/model). `geompropvalue` and `geompropvalueuniform` read 0 for a
+  missing primvar, not their `default` (a set `default` warns). `time` is the scene time in seconds
+  at the scene's frame rate; `fps` is ignored with a warning. A `dot` node of a closure type passes
+  its input through.
 - Disney shaders (untested): the sheen is Cycles' microfiber sheen, the clearcoat a coat of IOR 1.5
   with roughness 1 - gloss (as MaterialX's `disney_principled` graph), and `disney_brdf_2012`'s subsurface
   is subsurface scattering with Cycles' default radius. `disney_bsdf_2015`: a scatter distance above 0
@@ -596,8 +637,10 @@ it into a Cycles shader graph.
   reflection bounces back toward the incoming direction, the refraction is unchanged. The input is
   a uniform bool in MaterialX 1.39, so it is a constant per material.
 - `chiang_hair_bsdf`: the TT and TRT roughness follow the R roughness with the default scales (0.5
-  and 2), and the average of the three lobe tints weights the whole BSDF. Karma XPU does not render
-  this BSDF; Karma CPU does.
+  and 2), and the average of the three lobe tints weights the whole BSDF. `roughness_TT`,
+  `roughness_TRT`, `normal` and `curve_direction` of `chiang_hair_bsdf` and `scale_TT`, `scale_TRT`
+  of `chiang_hair_roughness` are ignored with a warning (Cycles' hair BSDF follows the curve).
+  Karma XPU does not render this BSDF; Karma CPU does.
 - **Karma Hair** (`kma_hair`): Base darkens the dye, Thickness Scale scales the absorption,
   Diffuse mixes in a Diffuse BSDF of Diffuse Color, and Tint weights the whole hair by its average
   (Cycles closures have one scalar weight, so a strongly colored Tint only darkens). These four
