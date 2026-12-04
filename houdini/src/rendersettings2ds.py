@@ -135,6 +135,9 @@ SESSION_SETTINGS = {
     "cycles:distance_cull_margin": {"type": "float", "default": 50.0},
     "cycles:bvh_time_steps": {"type": "int", "default": 0},
     "cycles:use_curves_bvh": {"type": "boolean", "default": True},
+    # Point instancer prototypes as one instance array object (ROADMAP 64)
+    "cycles:instance_arrays": {"type": "boolean", "default": True},
+    "cycles:instance_array_min": {"type": "int", "default": 1024},
     # Blender's Subdivision panel, for objects with Adaptive Subdivision
     "cycles:dicing_rate": {"type": "float", "default": 1.0},
     "cycles:preview_dicing_rate": {"type": "float", "default": 8.0},
@@ -944,6 +947,17 @@ LAYOUT = [
               "Use special type BVH optimized for curves (uses more memory but renders faster). "
               "Only for BVH2 devices (CUDA, HIP and Metal without hardware ray tracing): no "
               "effect with OptiX or Embree (CPU). Changing it restarts the render."),
+            S("cycles:instance_arrays", "Instance Arrays",
+              "Render each prototype of a point instancer with at least Minimum Instances "
+              "instances as one instance array object, for less memory and a faster scene build. "
+              "CPU and OptiX only. Prototypes with instance motion blur, per-instance object "
+              "settings, different light link categories per instance, volumes or geometry "
+              "lights, and all of them while baking textures, keep one object per instance. "
+              "Instance arrays are never culled by Camera or Distance Culling."),
+            S("cycles:instance_array_min", "Minimum Instances",
+              "Smallest number of instances of a prototype that uses an instance array.",
+              range=(1, 100000, True, False),
+              disablewhen="{ cycles:instance_arrays == 0 }"),
         ], open=True),
         P("Texture Cache", [
             S("cycles:use_texture_cache", "Texture Cache",
