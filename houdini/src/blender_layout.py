@@ -77,6 +77,11 @@ LEADING_SOCKETS = {
     "color": [("value", "Color")],
 }
 
+# Cycles nodes without a Houdini node (and help page) yet. layered_bsdf: ROADMAP 36 L2, hidden
+# until its validation renders (V4 ground truth, V5 MIS) pass; MaterialX layer reaches it through
+# HD_CYCLES_MTLX_LAYER_EXACT=1.
+HIDDEN_NODES = {"layered_bsdf"}
+
 # Cycles sockets that Blender sets internally and that are not useful to edit.
 INTERNAL_SOCKETS = {
     # trace_set_mask: set by the delegate from Karma's trace set names, a session-dependent bitmask.

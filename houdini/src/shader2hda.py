@@ -440,8 +440,9 @@ def create_hda(node_data, install_dir, layouts, problems):
 
 def is_internal_node(name):
     """Nodes that Cycles creates itself and that are not useful to create by hand: type
-    conversions inserted between sockets of different types, and the graph output."""
-    return name.startswith("convert_") or name == "output"
+    conversions inserted between sockets of different types, and the graph output. Also the
+    nodes kept hidden for now (blender_layout.HIDDEN_NODES)."""
+    return name.startswith("convert_") or name == "output" or name in blender_layout.HIDDEN_NODES
 
 
 def process_all(json_path, install_dir, layouts_path, defaults_path):
