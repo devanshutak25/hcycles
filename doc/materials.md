@@ -638,6 +638,7 @@ it into a Cycles shader graph.
 - Arrays (`arrayappend`) are not supported.
   Unsupported nodes output zero (an unsupported matrix node outputs the identity) and print a warning. A
   matrix value that does not parse is also read as the identity, with a warning.
+- An input that is connected or set to a non-default value but that the translation of its node does not use prints "input `<name>` of `<node>` ... is not supported: ignored" (husk log and the `cyclesWarnings` render stat).
 - Editing any parameter of a MaterialX material rebuilds the whole Cycles shader.
 
 To see what the delegate receives, set the environment variable `HD_CYCLES_MTLX_DEBUG=1`; each
