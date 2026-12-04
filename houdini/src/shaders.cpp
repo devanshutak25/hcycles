@@ -21,6 +21,7 @@
 
 #include "graph/node_type.h"
 #include "hydra/dome_texture.h"
+#include "hydra/enum_tokens.h"
 #include "hydra/outline.h"
 #include "hydra/parallax_occlusion.h"
 #include "scene/background.h"
@@ -285,7 +286,7 @@ static std::string enum_default_token(const NodeEnum *enum_values, int int_defau
   if (!enum_values)
     return std::to_string(int_default);
 
-  ustring token = (*enum_values)[int_default];
+  ustring token = enum_token_to_wire(*enum_values, (*enum_values)[int_default]);
   if (token.empty())
     return std::to_string(int_default);
 
@@ -355,7 +356,7 @@ static void write_node(std::ostream &out, const NodeType *nt)
         if (!first_ev)
           out << ", ";
         first_ev = false;
-        std::string token = it->first.c_str();
+        std::string token = enum_token_to_wire(*socket.enum_values, it->first).c_str();
         std::string display = title_case(token);
         out << "\"" << json_escape(token) << "\": \"" << json_escape(display) << "\"";
       }
