@@ -277,7 +277,7 @@ Karma's Render Curves As maps to the Cycles shapes like this:
 
 | Render Curves As (`karma:object:curve_style`) | Cycles shape |
 |---|---|
-| Flat Ribbons (0) | Rounded Ribbons |
+| Flat Ribbons (0) | Ribbons facing the ray with flat normals (the normal of the ribbon), like Karma; Cycles' own Ribbons shape keeps rounded normals |
 | Rounded Curves (1, Karma's default) | 3D Curves |
 | Oriented Ribbons (2) | Oriented ribbons: flat ribbons facing the curve `normals`. Without normals they face the object's +Z axis, like Karma |
 | USD Default Behaviour (3) | Oriented ribbons for curves with `normals` (USD's rule), else 3D Curves |
