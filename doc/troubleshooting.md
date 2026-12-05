@@ -212,8 +212,8 @@ These are the open limits of the current version that affect users.
 
 **AOVs**
 
-- Light path expressions: no BSDF labels (Karma's coat and subsurface AOVs), `holdout;` or `!`;
-  `unoccluded;` is a little dark in the shadows of large lights. Velocity AOVs render black (see
+- Light path expressions: no BSDF labels (Karma's coat and subsurface AOVs), `holdout;` or `!`.
+  Velocity AOVs render black (see
   [aovs.md](aovs.md#karmas-aovs) for the ones that work).
 
 **Viewport**

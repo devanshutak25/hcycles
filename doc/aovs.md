@@ -97,9 +97,9 @@ Limits of the expressions:
 - BSDF labels (`'coat'`, `'sss'`), `A` events other than the albedo expressions above, `B`,
   `holdout;` and `!` (alpha) are not supported: those render black, with a warning. So do
   expressions that do not parse.
-- `unoccluded;X` misses the light that bounce rays would bring past a blocker, so it is a little
-  dark in the shadows of large lights (the dome). `shadow;X` is Karma's
-  `1 - X / unoccluded;X` per color channel: 0 where lit, 1 in full shadow, 0 where nothing is lit.
+- `unoccluded;X` is the light as if nothing cast shadows; in shadows it is noisier than X (only
+  light samples see a light behind a blocker). `shadow;X` is Karma's `1 - X / unoccluded;X` per
+  color channel: 0 where lit, 1 in full shadow, 0 where nothing is lit.
 - Each distinct expression is one more 3-channel image in memory (12 bytes per pixel) and a little
   render time; render vars with the same expression share it.
 
