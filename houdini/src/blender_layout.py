@@ -77,10 +77,8 @@ LEADING_SOCKETS = {
     "color": [("value", "Color")],
 }
 
-# Cycles nodes without a Houdini node (and help page) yet. layered_bsdf: ROADMAP 36 L2, hidden
-# until its validation renders (V4 ground truth, V5 MIS) pass; MaterialX layer reaches it through
-# HD_CYCLES_MTLX_LAYER_EXACT=1.
-HIDDEN_NODES = {"layered_bsdf"}
+# Cycles nodes without a Houdini node (and help page) yet.
+HIDDEN_NODES = set()
 
 # Cycles sockets that Blender sets internally and that are not useful to edit.
 INTERNAL_SOCKETS = {
@@ -195,6 +193,8 @@ VARIANT_MENUS = {
     "parallax_occlusion": "Vector",
     "dome_texture": "Input",
     "outline": "Input",
+    # Cycles node, not in Blender.
+    "layered_bsdf": "Shader",
 }
 
 
@@ -305,6 +305,11 @@ RANGE_OVERRIDES = {
                       "transmission_dispersion_abbe_number": (9.0, 91.0, False, False),
                       "thin_film_thickness": (0.0, 1.0, True, False),
                       "geometry_thin_walled": (0, 1, True, True)},
+    # Not in Blender: the closure clamps the IOR to 1.05..4 and the scattering depth to 0..4.
+    "layered_bsdf": {"base_roughness": (0.0, 1.0, True, True),
+                     "coat_roughness": (0.0, 1.0, True, True),
+                     "coat_ior": (1.0, 3.0, True, False),
+                     "coat_scatter": (0.0, 4.0, True, True)},
     # Delegate node: the expansion caps the layers at 64.
     "parallax_occlusion": {"steps": (1, 64, True, True)},
     # Delegate node: the expansion caps the rays per ring and the rings.
