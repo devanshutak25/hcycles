@@ -367,10 +367,11 @@ come out lighter and greyer. Peeling applies to camera, glossy and transmission 
 with OptiX; diffuse and shadow rays, and other GPU backends, hit the splats stochastically. Peeled
 splats are composited over what is behind them, but they are not in the depth, normal, position,
 Cryptomatte, object ID and motion vector AOVs, deep output or denoising albedo/normal (as with
-Karma's peeling), and a volume in front of them does not dim them. Splats with a bound material,
+Karma's peeling). Splats with a bound material,
 relit splats, holdouts and shadow catchers stay stochastic. Checked against Karma XPU on synthetic
-scenes and a 624k splat scan (darks within 1.2x of Karma, less grain at 4 samples than stochastic at 64
-samples); the scan's colors stay about 20 % less saturated than Karma's in both modes.
+scenes and a 624k splat scan: tone, saturation and coverage within 3 % of Karma's depth peeling,
+with less grain at 4 samples than stochastic at 64. Splats inside a volume are hit stochastically, so
+that the volume dims them.
 
 **Relighting:** splats normally show their captured radiance and ignore the scene's lights.
 Turn on **Relight** in the Gaussian Splats folder on the Cycles tab of a Render Geometry Settings
