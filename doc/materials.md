@@ -113,7 +113,7 @@ The Tab menu groups the nodes like Blender's Add menu:
 | Cycles > Input | Ambient Occlusion, Attribute, Bevel, Camera Data, Color Attribute, Curves Info, Dome Texture (world materials, see [world.md](world.md)), Fresnel, Geometry, Layer Weight, Light Path, Object Info, Outline (not in Blender, see [below](#outline-node)), Particle Info, Point Info, Raycast, Scene Time, Tangent, Texture Coordinate, UV Map, Volume Info, Wireframe |
 | Cycles > Input > Constant | Color, Value |
 | Cycles > Output | AOV Output |
-| Cycles > Shader | Add Shader, Background, Diffuse BSDF, Emission, Glass BSDF, Glossy BSDF, Hair BSDF, Holdout, Metallic BSDF, Mix Closure Weight, Mix Shader, Principled BSDF, Principled Hair BSDF, Principled Volume, Ray Portal BSDF, Refraction BSDF, Sheen BSDF, Subsurface Scattering, Toon BSDF, Translucent BSDF, Transparent BSDF, Volume Absorption, Volume Coefficients, Volume Scatter |
+| Cycles > Shader | Add Shader, Background, Diffuse BSDF, Emission, Glass BSDF, Glossy BSDF, Hair BSDF, Holdout, Layered BSDF (not in Blender, see [below](#layered-bsdf-node)), Metallic BSDF, Mix Closure Weight, Mix Shader, Principled BSDF, Principled Hair BSDF, Principled Volume, Ray Portal BSDF, Refraction BSDF, Sheen BSDF, Subsurface Scattering, Toon BSDF, Translucent BSDF, Transparent BSDF, Volume Absorption, Volume Coefficients, Volume Scatter |
 | Cycles > Displacement | Bump, Displacement, Normal Map, Vector Displacement |
 | Cycles > Color | Blackbody, Brightness/Contrast, Color Ramp, Combine Color, Gamma, Hue/Saturation/Value, Invert Color, Light Falloff, Mix (color), Mix (Legacy), RGB Curves, RGB to BW, Separate Color, Wavelength |
 | Cycles > Texture | Brick, Checker, Environment, Gabor, Gradient, IES, Image, Magic, Noise, Sky, Voronoi, Wave and White Noise Texture |
@@ -215,6 +215,25 @@ the Ptex sample files of ptex.us (teapot, pentagon, mixed quad/triangle mesh, ho
   as without it, on CPU and OptiX.
 - Switching a material to a Ptex file in the viewport also updates subdivided meshes (they are
   diced again).
+
+### Layered BSDF node
+
+The **Layered BSDF** node (`cycles_layered_bsdf`, Cycles > Shader, not in Blender) is a rough
+dielectric coat over a diffuse (Lambert) or metal base, with an absorbing and scattering layer in
+between. The Principled BSDF weights the base by the light its coat lets through; this node follows
+the light bouncing between coat and base (a short random walk per evaluation), so a rough or
+tinted coat darkens and saturates the base like a real varnish. **Base Type** is Diffuse or Metal,
+**Base Color** the diffuse albedo or the metal's reflectance at normal incidence (Schlick),
+**Base Roughness** the metal's roughness, **Coat Tint** the transmittance of the layer at normal
+incidence and **Coat Scatter** its scattering depth (0 to 4). **Coat IOR** is clamped to 1.05 to 4,
+and a Coat Roughness below about 0.03 renders as 0.03. **Coat Energy Compensation** (on by
+default) adds the light a rough coat surface scatters more than once, so a white base under any
+coat stays white in a white furnace; off, rough coats render darker (a white base under a coat
+of roughness 0.7 reflects about 56 %). The stack is opaque. It renders with SVM and OSL, on the
+CPU and the GPU, and costs more than the Principled BSDF's coat.
+
+MaterialX `layer` nodes reach it with `HD_CYCLES_MTLX_LAYER_EXACT=1` (see
+[MaterialX](#materialx-and-karma-materials), BSDF layering).
 
 ### Raycast node
 
@@ -630,6 +649,12 @@ it into a Cycles shader graph.
   the throughputs as MaterialX; `multiply` (LamaLayer's `topMix`) scales the albedo of the top as
   MaterialX's OSL, with each channel of the weight clamped to 0..1 (then averaged), so `topMix` 0 is the base alone (Karma 22.0.429 renders black there). Cycles'
   multiscatter GGX can differ from the fit by a few % at high roughness (untested).
+  With `HD_CYCLES_MTLX_LAYER_EXACT=1`, a `layer` of `dielectric_bsdf` R (white tint, no thin film,
+  no retroreflection, no normal of its own) over `oren_nayar_diffuse_bsdf`, `burley_diffuse_bsdf`
+  (as Lambert) or `conductor_bsdf` (Schlick from the complex IOR) becomes one
+  [Layered BSDF node](#layered-bsdf-node) with Coat Energy Compensation, as MaterialX's
+  `dielectric_bsdf` is energy compensated; a coat `weight` below 1 mixes in the base alone. Other
+  stacks keep the weighting above.
 - `scatter_mode`: `dielectric_bsdf` T is a Refraction BSDF weighted by 1 - Fresnel and RT a Glass
   BSDF. `generalized_schlick_bsdf` T is that refraction with the IOR of the average `color0`, RT
   the Metallic BSDF (F82) plus that refraction (untested).

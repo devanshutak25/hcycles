@@ -519,6 +519,23 @@ Node type `cycles_hair_bsdf`. Outputs: BSDF.
 Node type `cycles_holdout`. Outputs: Holdout.
 
 
+### Cycles Layered BSDF
+
+Node type `cycles_layered_bsdf`. Outputs: BSDF.
+
+| Input | Parameter | Default | Range or choices | Description |
+|---|---|---|---|---|
+| Color | `color` | 1, 1, 1 |  | Color |
+| Normal | `normal` | 0, 0, 0 |  | Normal |
+| Base Type | `base_type` | Diffuse | Diffuse, Metal | Menu |
+| Base Color | `base_color` | 0.8, 0.8, 0.8 |  | Color |
+| Base Roughness | `base_roughness` | 0.5 | 0 to 1 | Float |
+| Coat Roughness | `coat_roughness` | 0.1 | 0 to 1 | Float |
+| Coat IOR | `coat_ior` | 1.5 | slider 1 to 3, minimum 1 | Float |
+| Coat Tint | `coat_tint` | 1, 1, 1 |  | Color |
+| Coat Scatter | `coat_scatter` | 0 | 0 to 4 | Float |
+| Coat Energy Compensation | `coat_energy_compensation` | On |  | Boolean |
+
 ### Cycles Metallic BSDF
 
 Node type `cycles_metallic_bsdf`. Outputs: BSDF.
