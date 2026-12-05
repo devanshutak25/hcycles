@@ -258,8 +258,7 @@ parameter, `light:filters`) are supported on all lights except geometry lights
   Unauthored Intensity and Falloff are 0 and 0.1, as the LOP authors them, and a capsule's Height
   is between the centers of its caps. *Not yet matched against Karma*: the rounded corner (here a
   radius). Moving a Space prim other than the filter does not update the light in the viewport.
-  Blockers work on every light, dome and distant lights included, as in Karma (not on dome and
-  distant lights with OSL shading).
+  Blockers work on every light, dome and distant lights included, as in Karma.
 - **Attenuation**: changes how the light falls off with the distance from the light, with
   Houdini's formulas (`kma_lfilter_attenuation` in `usd_light.h`): Half Distance multiplies the
   light by D^2 x H / (H + D) (half the light at the Distance H), Quadratic Polynomial by D^2 / (a +
@@ -277,12 +276,14 @@ parameter, `light:filters`) are supported on all lights except geometry lights
   node gives `uv`, `z` (the distance from the light) and `valid`; Orthographic is not supported.
 
 Limits: RenderMan's filters are ignored with a warning, and so are attenuations of dome,
-distant and cylinder lights (Karma ignores them too) and the connected inputs of blockers. Gobos
-and barndoors of dome and distant lights only apply their tint, intensity and exposure (Karma
-projects a dome's gobo and a barndoor cuts a distant light's disc), and a Light Projection of a
-dome or distant light gives uv 0.5, z 1 and valid 1. Cylinder lights cut barndoors as a light
-without a cone, along their -Z, and project gobos from their center (*not matched against Karma*,
-which softens a cylinder's gobo over its length). A gobo
+distant and cylinder lights (Karma ignores them too) and the connected inputs of blockers. A
+dome light's gobo projects the direction toward the light along its +Z (a half angle of 26.6
+degrees, as in Karma); its barndoors and a distant light's gobo only apply their tint, intensity
+and exposure. A distant light's barndoor cuts the part of the sun's disc beyond each door, as in
+Karma. A Light Projection VOP of a dome or distant light gives uv 0.5, z 1 and valid 1. Cylinder
+lights cut barndoors as a light without a cone, along their -Z, and project gobos along their -Z
+from the sampled point of the tube (a half angle of 26.6 degrees), so a long tube softens its gobo
+along its length, as in Karma. A gobo
 map that is not found (or a UDIM map) gives no gobo. Diffuse and Specular other than 0 or 1 (other
 than 1 on cylinder lights) count as 1, and connected inputs of cylinder light filters use their
 defaults. A gel can make the light negative (contrast on a dim light): it then subtracts light, as in Karma. Light filter linking is not supported: the filters of a
