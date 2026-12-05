@@ -245,6 +245,12 @@ warnings are replaced when they are synced again (edited) and removed when they 
 most 64 messages are kept, the others are only counted. Conversion warnings of render settings
 are only printed to the console.
 
+husk also writes the image metadata Karma writes (`husk.metadata` in the plugin's
+`UsdRenderers.json`): `worldToCamera` and `worldToNDC` (float and `_d` double matrices of the render
+camera, for camera projections and cards in Nuke), `clipNear` and `clipFar`, `frame`,
+`FramesPerSecond`, `husk:command`, `husk:usd_file`, `Software` (`Cycles 5.4.0 (husk 22.0.429)`),
+`renderMemory` and `renderTime`. Karma's `HostComputer` and `Artist` are not written.
+
 ## Performance and responsiveness
 
 **Viewport:**

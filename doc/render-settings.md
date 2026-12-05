@@ -416,7 +416,7 @@ a restart. `clay` was checked in renders (CPU and OptiX); a material path is *un
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Override Lighting | `cycles:override_lighting` | `off` | Karma's Override Lighting, for lookdev: `off` uses the stage's lights; `emissive` turns every light off (dome lights too: a black world), so only emissive objects and mesh lights light the scene; `headlight` also adds a distant light (angle 0.53 degrees, intensity 1.95 to match Karma's headlight) shining along the render camera; `dome` instead makes the world white (strength 1), with a transparent background (alpha 0) like Karma's when Film > Transparent is not authored. |
+| Override Lighting | `cycles:override_lighting` | `off` | Karma's Override Lighting, for lookdev: `off` uses the stage's lights; `emissive` turns every light off (dome lights too: a black world), so only emissive objects and mesh lights light the scene; `headlight` also adds a distant light (angle 0.53 degrees, intensity 1.95 to match Karma's headlight) shining along the render camera; `dome` instead makes the world white (strength 1), with a transparent background (alpha 0) like Karma's when Film > Transparent is not authored. An int is read as the mode's index (0 `off`, 1 `emissive`, 2 `headlight`, 3 `dome`). |
 
 Override Lighting changes the running render without a restart: the lights sync again with zero
 strength, and switching back to `off` syncs them again with their own. The headlight follows the
