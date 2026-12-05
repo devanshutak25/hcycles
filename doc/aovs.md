@@ -91,16 +91,17 @@ light passes, these include the surface color (albedo), like Karma's. `C.*[LO]` 
 The names and expressions are the Karma Render Settings LOP's (`husd/karmautils.py`), and for
 Holdout, Alpha and the albedos, Karma's Additional Render Vars presets and its LPE documentation.
 
-**Split per LPE Tag** adds, like Karma's per-AOV toggle of that name, a render var per light tag
-to every enabled expression that Karma splits (all above except the albedos, emission, Alpha and
-Holdout): `<AOV>_<tag>`, with the light event `L` (or `[LO]`) replaced by `<L.'tag'>`, and for
-all but the Diffuse Shadow row and Visible Lights also `<AOV>_emission`, with `O` for the light
-(the emissive objects). **Split Beauty per LPE Tag** does the same for the beauty: Karma's
-`C_<tag>` (`C.*<L.'tag'>`) and `C_emission` (`C.*O`). The tags are the Karma LPE Tags
-(`inputs:karma:light:lpetag`) of the visible lights above the node, sorted by name; **LPE Tag AOV
-Limit** (default 100, as Karma's; 0 = all) keeps the first ones and warns on the node about the
-rest. Unlike Karma's LOP, the split is one toggle for all expressions; omitting tags by pattern
-is not supported.
+**Split per LPE Tag** (a collapsible folder in this section) works like Karma's: each AOV Karma
+splits has its own toggle with Karma's parameter name (`<aov>perlpe`, for example
+`combineddiffuseperlpe`; all above except the albedos, emission, Alpha and Holdout), and **Split
+All per LPE Tag** splits every enabled one. A split AOV gets a render var per light tag,
+`<AOV>_<tag>`, with the light event `L` (or `[LO]`) replaced by `<L.'tag'>`, and for all but the
+Diffuse Shadow row and Visible Lights also `<AOV>_emission`, with `O` for the light (the emissive
+objects). The beauty toggle (`beautyperlpe`) gives Karma's `C_<tag>` (`C.*<L.'tag'>`) and
+`C_emission` (`C.*O`). The tags are the Karma LPE Tags (`inputs:karma:light:lpetag`) of the
+visible lights above the node, sorted by name, without the ones matching **Omit LPE Tags** when it
+is on; **LPE Tag AOV Limit** (default 100, as Karma's; 0 = all) keeps the first ones and warns on
+the node about the rest (Karma drops them silently).
 
 `CO` is Karma's: the emission of objects seen directly, without the lights. Lights the camera sees
 (Render Light Geometry on), geometry lights (Geometry Light LOP) and a dome the camera sees are

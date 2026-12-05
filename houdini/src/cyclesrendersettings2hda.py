@@ -333,10 +333,16 @@ def add_var(name, source, source_type, data_type, prim_name=None):
 
 warnings = []
 # Split per LPE Tag, like Karma's LOP (husd/karmautils.py _create_aov): a render var per light
-# tag (karma:light:lpetag of the visible lights), the first LPE Tag AOV Limit of them by name,
-# and one for the emissive objects
+# tag (karma:light:lpetag of the visible lights) but the omitted ones, the first LPE Tag AOV Limit
+# of them by name, and one for the emissive objects. Per AOV (<aov>perlpe, Karma's names) or all.
+
+
+def split_on(name):
+    return (name != "beauty" and top.evalParm("lpe_split")) or top.evalParm(name + "perlpe")
+
+
 tags = []
-if top.evalParm("lpe_split") or top.evalParm("lpe_split_beauty"):
+if any(split_on(name) for name in LPE_SPLIT):
     found = set()
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
         if not (prim.IsA(UsdLux.BoundableLightBase) or prim.IsA(UsdLux.NonboundableLightBase)):
@@ -346,6 +352,8 @@ if top.evalParm("lpe_split") or top.evalParm("lpe_split_beauty"):
         for prop in prim.GetProperties():
             if prop.GetName().endswith("karma:light:lpetag") and prop.Get():
                 found.add(prop.Get())
+    if top.evalParm("doomitlpes"):
+        found = [tag for tag in found if not hou.text.patternMatch(top.evalParm("omitlpes"), tag)]
     tags = sorted(found)
     limit = top.evalParm("lpeaovlimit")
     if limit > 0 and len(tags) > limit:
@@ -358,7 +366,7 @@ def split_var(name, source, data_type):
     # Karma names the beauty's AOVs C_<tag>, its prims beauty_<tag>
     aov = "C" if name == "beauty" else name
     mode = LPE_SPLIT.get(name, 0)
-    if mode and tags:
+    if mode and tags and split_on(name):
         if mode > 1:
             add_var(aov + "_emission", source.replace("[LO]", "O").replace("L", "O"), "lpe",
                     data_type, name + "_emission")
@@ -368,13 +376,12 @@ def split_var(name, source, data_type):
                     source.replace("L", light), "lpe", data_type, name + "_" + tag)
 
 
-if top.evalParm("lpe_split_beauty"):
-    split_var("beauty", "C.*[LO]", "color3f")
+split_var("beauty", "C.*[LO]", "color3f")
 for parm, render_vars in PASSES:
     if top.evalParm(parm):
         for render_var in render_vars:
             add_var(*render_var)
-            if render_var[2] == "lpe" and top.evalParm("lpe_split"):
+            if render_var[2] == "lpe":
                 split_var(render_var[0], render_var[1], render_var[3])
 
 levels = top.evalParm("aov_cryptomatte_levels")
@@ -561,6 +568,45 @@ def cryptomatte_folder():
     return folder
 
 
+def lpe_split_folder():
+    """Split per LPE Tag, like Karma's LOP: a toggle per AOV Karma splits (<aov>perlpe), one for all
+    of them, the omitted tags and the tag limit."""
+    folder = hou.FolderParmTemplate("folder_aov_lpe_split", "Split per LPE Tag",
+                                    folder_type=hou.folderType.Collapsible)
+    folder.addParmTemplate(hou.ToggleParmTemplate(
+        "lpe_split", "Split All per LPE Tag", default_value=False,
+        help="Split every enabled light path expression AOV below that Karma splits, as if its own "
+             "Split per LPE Tag toggle were on (not the beauty)."))
+    names = [name for name in LPE_SPLIT]
+    for i, name in enumerate(names):
+        toggle = hou.ToggleParmTemplate(
+            name + "perlpe", name, default_value=False,
+            help="Karma's Split per LPE Tag of the %s AOV: one more render var per light tag (the "
+                 "Karma LPE Tag of the visible lights above this node), <AOV>_<tag> with "
+                 "<L.'tag'> for the light%s. Needs the AOV's toggle on%s." % (
+                     name, ", and <AOV>_emission for the emissive objects"
+                     if LPE_SPLIT[name] > 1 else "",
+                     " (the beauty: always; Karma's C_<tag> and C_emission)"
+                     if name == "beauty" else ""))
+        toggle.setJoinWithNext(i % 3 != 2 and i < len(names) - 1)
+        folder.addParmTemplate(toggle)
+    folder.addParmTemplate(hou.IntParmTemplate(
+        "lpeaovlimit", "LPE Tag AOV Limit", 1, default_value=(100,), min=0, max=256,
+        min_is_strict=True,
+        help="Split per LPE Tag uses the first this many light tags, by name, with a warning when "
+             "there are more (0: all). Like Karma's LPE Tag AOV Limit."))
+    omit = hou.ToggleParmTemplate("doomitlpes", "Omit LPE Tags", default_value=False,
+                                  help="Leave out the light tags matching the pattern.")
+    omit.setJoinWithNext(True)
+    folder.addParmTemplate(omit)
+    pattern = hou.StringParmTemplate(
+        "omitlpes", "Omit LPE Tags", 1, default_value=("Untagged_Lights",),
+        help="Light tags (patterns, as Karma's Omit LPE Tags) Split per LPE Tag leaves out.")
+    pattern.setConditional(hou.parmCondType.DisableWhen, "{ doomitlpes == 0 }")
+    folder.addParmTemplate(pattern)
+    return folder
+
+
 def aov_passes():
     """(parm, render vars) of every pass toggle."""
     return [(parm, render_vars) for _, rows in AOV_FOLDERS for _, toggles in rows
@@ -584,23 +630,7 @@ def aov_parameters(passes_folder):
                 "aov_lpe_note", "", column_labels=(
                     "Karma's AOVs, with the albedo, rendered by the light path expression "
                     "engine.",)))
-            split = hou.ToggleParmTemplate(
-                "lpe_split", "Split per LPE Tag", default_value=False,
-                help="Like Karma's Split per LPE Tag, for every light path expression AOV "
-                     "that has it in Karma: one more render var per light tag (Karma LPE Tag "
-                     "of the visible lights above this node), <AOV>_<tag> with <L.'tag'> for "
-                     "the light, and <AOV>_emission for the emissive objects.")
-            split.setJoinWithNext(True)
-            folder.addParmTemplate(split)
-            folder.addParmTemplate(hou.ToggleParmTemplate(
-                "lpe_split_beauty", "Split Beauty per LPE Tag", default_value=False,
-                help="Also for the beauty: Karma's C_<tag> (C.*<L.'tag'>) and C_emission "
-                     "(C.*O) render vars."))
-            folder.addParmTemplate(hou.IntParmTemplate(
-                "lpeaovlimit", "LPE Tag AOV Limit", 1, default_value=(100,), min=0, max=256,
-                min_is_strict=True,
-                help="Split per LPE Tag uses the first this many light tags, by name, with a "
-                     "warning when there are more (0: all). Like Karma's LPE Tag AOV Limit."))
+            folder.addParmTemplate(lpe_split_folder())
         for row_label, toggles in rows:
             label = hou.LabelParmTemplate("aov_label_" + toggles[0][0], row_label,
                                           column_labels=("",))
@@ -980,8 +1010,8 @@ def main():
         raise RuntimeError("Unexpected automatic light groups %r, %r" % (targets, dome))
     # Split per LPE Tag: Karma's render vars per light tag and for the emissive objects
     test.parm("lightgroups_auto").set(False)
-    test.parm("lpe_split").set(True)
-    test.parm("lpe_split_beauty").set(True)
+    test.parm("combineddiffuseperlpe").set(True)
+    test.parm("beautyperlpe").set(True)
     stage_prims = test.stage()
     product = stage_prims.GetPrimAtPath("/Render/%s/Products/renderproduct" % test.name())
     split = [(str(t).rsplit("/", 1)[1], stage_prims.GetPrimAtPath(t).GetAttribute(
@@ -991,8 +1021,8 @@ def main():
             ("combineddiffuse", "C<RD>.*L"), ("combineddiffuse_emission", "C<RD>.*O"),
             ("combineddiffuse_key", "C<RD>.*<L.'key'>")]:
         raise RuntimeError("Unexpected Split per LPE Tag render vars %r" % split)
-    test.parm("lpe_split").set(False)
-    test.parm("lpe_split_beauty").set(False)
+    test.parm("combineddiffuseperlpe").set(False)
+    test.parm("beautyperlpe").set(False)
     # Bake Type: Glossy without Color is the raw pass
     bake_object = test.parm(hou.text.encodeParm("cycles:bake_object"))
     bake_object.set("/geo")
