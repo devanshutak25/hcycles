@@ -98,12 +98,11 @@ license error, run the Python Shell version inside Houdini instead.
 
 ### An AOV is black
 
-- Light path expressions that do not match one of Karma's common expressions render black, as do
-  Karma AOVs without a Cycles pass (see [aovs.md](aovs.md#karmas-aovs)).
+- Light path expressions with parts Cycles does not support (BSDF labels, `holdout;`, `!`, see
+  [aovs.md](aovs.md#light-path-expressions)) render black with a warning, as do Karma AOVs
+  without a Cycles pass (see [aovs.md](aovs.md#karmas-aovs)).
 - A shader AOV is black on materials without an AOV Output node of that name.
 - The Vector pass is empty with motion blur on.
-- A Blender light pass and the light path expression that uses the same Cycles pass cannot be
-  rendered together.
 
 ### Nothing is motion blurred
 
@@ -213,9 +212,9 @@ These are the open limits of the current version that affect users.
 
 **AOVs**
 
-- Cycles has no light path expression engine; only Karma's common expressions are mapped.
-- Karma's shadow and unshadowed expressions, velocity, coat and subsurface tag AOVs render black
-  (see [aovs.md](aovs.md#karmas-aovs) for the ones that work).
+- Light path expressions: no BSDF labels (Karma's coat and subsurface AOVs), `holdout;` or `!`;
+  `unoccluded;` is a little dark in the shadows of large lights. Velocity AOVs render black (see
+  [aovs.md](aovs.md#karmas-aovs) for the ones that work).
 
 **Viewport**
 

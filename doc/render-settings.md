@@ -544,8 +544,8 @@ it adds one `Bake<Type>` render var to the baked render vars, Blender's Combined
 Ambient Occlusion (`ao`), Position, Normal, UV, Roughness, Emit (`emission`) and Environment
 (`background`) are their Cycles passes. Diffuse, Glossy and Transmission follow the Direct,
 Indirect and Color toggles like Blender's bake: Direct and Indirect give the light pass of either
-or both, with Color multiplied in (the Karma LPE of the same light paths, which includes the
-albedo), and Color alone the color pass. Shadow (`shadow_catcher`) is Blender's: the Shadow
+or both, with Color multiplied in (the light path expression of the same light paths, which
+includes the albedo: `C<.D>.*[LO]`, `C<RG>[LO]`, ...), and Color alone the color pass. Shadow (`shadow_catcher`) is Blender's: the Shadow
 Catcher pass: like Blender, while a Shadow Catcher render var is baked the delegate makes the baked
 instance of the Bake Object a shadow catcher (with or without this LOP; other passes baked with it
 see a catcher too).

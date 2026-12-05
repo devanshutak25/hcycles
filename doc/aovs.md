@@ -61,9 +61,13 @@ of null scattering), one float each.
 ### Light Path Expressions
 
 These toggles create render vars with the names and light path expressions of Karma's AOVs, so
-comps built for Karma find the images they expect. Cycles has no light path expression engine:
-each expression is mapped to the Cycles pass that holds the same light paths. Unlike Blender's
-light passes, these include the surface color (albedo), like Karma's.
+comps built for Karma find the images they expect. Cycles renders any light path expression
+(source type `lpe`, or an `lpe:` render var name) in Karma's syntax: the events `C`, `R`/`T` with
+`D`/`G`, `V`, `L` (lights, geometry lights, the dome) and `O` (other emissive objects), tags
+(`<L.'key'>`, `C<RD>'wall'.*L`: the Karma LPE tag or Cycles Light Group of lights and objects),
+`.`, `*`, `+`, `[...]`, `<...>`, and the `unoccluded;` and `shadow;` prefixes. Unlike Blender's
+light passes, these include the surface color (albedo), like Karma's. `C.*[LO]` is the beauty;
+`CL`, `CO` and the albedo expressions are Cycles passes, see below.
 
 | Row | Toggle | Render var | Expression |
 |---|---|---|---|
@@ -84,14 +88,20 @@ still holds the lights the camera sees unless `CO` or `CL` is rendered. A `CO` r
 `CL` adds an unwritten-to-disk visible lights pass so that `CO` leaves the lights out: one more
 3-channel buffer and a write per sample where the camera sees a light.
 
-Cycles writes one buffer per pass type, so a Blender light pass and the expression that uses the
-same Cycles pass cannot be rendered together, with and without the albedo. The LOP disables
-**Direct** and **Indirect** under Diffuse and Glossy Reflection when the matching Blender pass
-(DiffDir, DiffInd, GlossDir, GlossInd) is on. The albedo expressions (`CDA`, `C<RG>A`, `C<TG>A`)
-are the Color passes (DiffCol, GlossCol, TransCol) and render together with them.
+The albedo expressions (`CDA`, `C[DV]A`, `C<RG>A`, `C<TG>A`) are the Color passes (DiffCol,
+GlossCol, TransCol).
 
-Expressions other than the ones above (including Karma's shadow and unshadowed expressions) render
-black, and a warning is printed.
+Limits of the expressions:
+- No `S` (specular) event: sharp mirrors and glass are `G`, as in Karma. Subsurface scattering is
+  one `TD` event, entry and exit together.
+- BSDF labels (`'coat'`, `'sss'`), `A` events other than the albedo expressions above, `B`,
+  `holdout;` and `!` (alpha) are not supported: those render black, with a warning. So do
+  expressions that do not parse.
+- `unoccluded;X` misses the light that bounce rays would bring past a blocker, so it is a little
+  dark in the shadows of large lights (the dome). `shadow;X` is Karma's
+  `1 - X / unoccluded;X` per color channel: 0 where lit, 1 in full shadow, 0 where nothing is lit.
+- Each distinct expression is one more 3-channel image in memory (12 bytes per pixel) and a little
+  render time; render vars with the same expression share it.
 
 ### Cryptomatte
 
@@ -201,7 +211,7 @@ source is one Cycles knows:
 |---|---|---|
 | `color`, `depth`, `normal`, `primId`, `instanceId` | `raw` | Hydra's standard AOVs: beauty, depth, normal, and the Hydra prim and instance IDs (Houdini's viewport picks with them). The IDs are written by every shader, so they are not exact on anti-aliased object edges |
 | A Cycles pass name, for example `diffuse_direct`, `mist`, `ao`, `shadow_catcher`, `emission`, `background`, `denoising_albedo` | `raw` | That Cycles pass, with a format that fits the pass |
-| One of the light path expressions listed above | `lpe` | The Cycles pass with the same light paths, with albedo |
+| A light path expression | `lpe` | Its light paths, with albedo (see [Light Path Expressions](#light-path-expressions)) |
 | `CryptoObject00`, `CryptoMaterial01`, ... | `raw` | Cryptomatte ranks (two per render var) |
 | `lightgroup:<name>` | `raw` | The light group `<name>` |
 | A primvar name, or `primvars:<name>` | `primvar` | Primvar AOV |
@@ -233,8 +243,7 @@ of its render vars as it can:
 | `st` | UV |
 | `AO` | Ambient occlusion |
 | `ray:pixelsamples` (Primary Samples) | Sample count, as Karma's number of samples per pixel |
-| The light path expressions listed above, and the beauty `C.*[LO]` | The matching Cycles light pass |
-| Per-light beauty `C.*<L.'tag'>` (Beauty > Per LPE Tag) | The light group `tag` (spaces in the tag are kept). Lights and objects without a Cycles Light Group use their Karma LPE tag (`inputs:karma:light:lpetag`, `primvars:karma:object:lpetag`) as their light group; it matters for the ones that emit. A geometry light uses its Karma tag only when the object has no Cycles light group. Render vars of the same group share one image |
+| Light path expressions: the component AOVs, Per LPE Tag splits (`C.*<L.'tag'>`, `C<RD>.*<L.'tag'>`, `_emission`), unshadowed and shadow | Rendered as Karma's, see [Light Path Expressions](#light-path-expressions). Lights and objects without a Cycles Light Group use their Karma LPE tag (`inputs:karma:light:lpetag`, `primvars:karma:object:lpetag`) as their tag (spaces in the tag are kept); a geometry light uses its Karma tag only when the object has no Cycles light group |
 | `ray:hitNg`, `ray:hitN_facing`, `ray:hitNg_facing` | Geometric normal; shading or geometric normal flipped toward the camera |
 | `ray:hitN_facingratio`, `ray:hitNg_facingratio` | Facing ratio: `abs(dot(N, I))` of the shading or geometric normal |
 | `ray:hitP_camera`, `ray:hitN_camera`, `ray:hitNg_camera` | Position (stage units) and normals in camera space, -Z forward like USD cameras. Perspective and orthographic cameras only: with a panoramic camera (Cycles tab of the Camera LOP) the values are rotated |
@@ -315,13 +324,12 @@ Then set the viewport weights back to 1 (clear **Weights**): the lights carry th
 With Denoise on, the beauty is denoised. The other passes are written as rendered; use the
 Denoising Data passes to denoise them in compositing if needed.
 
-Light group render vars (`lightgroup:<name>` and Karma's per LPE tag beauty `C.*<L.'tag'>`) and
-light pass render vars are denoised too when they ask for it, with the same denoiser
+Light group render vars (`lightgroup:<name>`), light path expression render vars and light pass
+render vars are denoised too when they ask for it, with the same denoiser
 (OpenImageDenoise or OptiX) and the beauty's albedo and normal guides. The light passes are the
 diffuse, glossy, transmission and volume passes (direct, indirect and both: `diffuse_direct`,
 `glossy_indirect`, `volume`, ...), `emission`, `background` (the environment) and
-`visible_lights`, and the Karma LPEs that map to them (`C<RD>L`, `C<RG>.+L`, `C<RD>.*L`, `CVL`,
-`CO`, `CL`, ...). They ask for it this way:
+`visible_lights`. They ask for it this way:
 
 - **Cycles:** the **Denoise Light Groups** toggle of the Cycles Render Settings LOP, or a render
   var setting `bool driver:parameters:aov:cycles:denoise = 1` on render vars you author. The
