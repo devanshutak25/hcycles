@@ -126,12 +126,17 @@ Limits of the expressions:
   color channel: 0 where lit, 1 in full shadow, 0 where nothing is lit.
 - Each distinct expression is one more 3-channel image in memory (12 bytes per pixel) and a little
   render time; render vars with the same expression share it (a `shadow;` render var takes two).
+  The first one also takes about 120 MB of GPU memory for the path state. On a simple OptiX scene
+  25 expressions cost about 13 % path tracing time and 100 about 25 %; on the CPU about 5 %.
+- `C.*[LO]` reads the beauty's pass: with denoising on it is denoised like the beauty, also
+  without a denoise request of its own (Karma writes it noisy unless it is denoised).
 - Spaces in an expression are ignored outside quoted tags (Karma rejects them), so `C <RD> L` is
   `C<RD>L`.
 - At most 256 distinct expressions per render (by expression, sorted): the ones above render black.
 - A render var whose expression does not parse, uses an unsupported part, can never match a light
   path, or is above the limit renders black, with one warning naming the render var and the
-  reason (in the render stats and the Houdini console; `husk` prints it in its log).
+  reason (in the render stats and the Houdini console; `husk` prints it in its log). It takes no
+  memory or render time.
 - In the viewport, any expression can be shown from the Render Outputs menu, and switching between
   expressions and the beauty while rendering restarts the render with the new one. On the GPU, the
   first expression shown can reload the render kernels once.
