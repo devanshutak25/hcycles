@@ -87,9 +87,12 @@ too. Of Karma's settings, DCM Z-Bias (`karma:product:dcmzbias`, an absolute dept
 relative Z Tolerance when no tolerance is authored, DCM Of Size 3 (`dcmofsize`) adds the colour
 opacity channels `RA GA BA` (equal to `A`), and the render setting Exclude Holdouts
 (`karma:global:dcm_excludeholdouts`) works as above; DCM Compression and DCM Render Vars are not
-used. Each volume stretch between two surfaces is one deep sample (not split in depth). Not in the
-deep file: lights and the background seen directly by the camera, shadow catcher objects (their
-shadows are in the beauty's alpha only), world volumes, and other render vars than the beauty.
+used. Each volume stretch between two surfaces is cut into depth slices (one per 10 % of depth, at
+most half the Deep Slots), like Karma's. Lights the camera sees are samples at their depth with
+their light and no opacity; the background and distant lights are a sample at infinite depth
+(opaque with an opaque background, none with a transparent one). Not in the deep file: shadow
+catcher objects (their shadows are in the beauty's alpha only), world volumes, and other render
+vars than the beauty.
 Deep colour is not denoised. The viewport writes no deep file.
 
 ### Cycles tab on the Render Settings LOP
