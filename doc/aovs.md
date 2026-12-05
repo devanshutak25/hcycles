@@ -71,14 +71,36 @@ light passes, these include the surface color (albedo), like Karma's. `C.*[LO]` 
 
 | Row | Toggle | Render var | Expression |
 |---|---|---|---|
+| Beauty | Unshadowed / Shadow | `beautyunshadowed`, `shadow` | `unoccluded;C.*[LO]`, `shadow;C.*[LO]` |
 | Diffuse | Combined / Direct / Indirect | `combineddiffuse`, `directdiffuse`, `indirectdiffuse` | `C<RD>.*L`, `C<RD>L`, `C<RD>.+L` |
+| Diffuse Unshadowed | Combined / Direct / Indirect | `combineddiffuseunshadowed`, `directdiffuseunshadowed`, `indirectdiffuseunshadowed` | `unoccluded;C<RD>.*L`, `unoccluded;C<RD>L`, `unoccluded;C<RD>.+L` |
+| Diffuse Shadow | Combined / Direct / Indirect | `combineddiffuseshadow`, `directdiffuseshadow`, `indirectdiffuseshadow` | `shadow;C<RD>.*L`, `shadow;C<RD>L`, `shadow;C<RD>.+L` |
 | Glossy Reflection | Combined / Direct / Indirect | `combinedglossyreflection`, `directglossyreflection`, `indirectglossyreflection` | `C<RG>.*L`, `C<RG>L`, `C<RG>.+L` |
 | Glossy Reflection | Albedo | `albedoglossyreflection` | `C<RG>A` |
 | Glossy Transmission | Combined | `glossytransmission` | `C<TG>.*L` |
 | Glossy Transmission | Albedo | `albedoglossytransmission` | `C<TG>A` |
+| Glossy Transmission | Alpha | `alphatransmission` | `!C<TG>*B` |
 | Volume | Combined / Direct / Indirect | `combinedvolume`, `directvolume`, `indirectvolume` | `CV.*L`, `CVL`, `CV.+L` |
-| Other | Direct Emission | `directemission` | `CO` |
-| Other | Albedo | `albedo` | `CDA` |
+| Emission | Combined / Direct / Indirect | `combinedemission`, `directemission`, `indirectemission` | `C.*O`, `CO`, `C.+O` |
+| Albedo | Diffuse / Transmitted Diffuse | `albedo`, `albedotransmitteddiffuse` | `CDA`, `C<TG>*DA` |
+| Other | Visible Lights | `visiblelights` | `CL` |
+| Other | SSS | `sss` | `C<TD>.*L` |
+| Other | Coat | `coat` | `C<...'coat'>.*L` |
+| Other | Holdout | `holdout` | `holdout;C.*[LO]` |
+
+The names and expressions are the Karma Render Settings LOP's (`husd/karmautils.py`), and for
+Holdout, Alpha and the albedos, Karma's Additional Render Vars presets and its LPE documentation.
+
+**Split per LPE Tag** adds, like Karma's per-AOV toggle of that name, a render var per light tag
+to every enabled expression that Karma splits (all above except the albedos, emission, Alpha and
+Holdout): `<AOV>_<tag>`, with the light event `L` (or `[LO]`) replaced by `<L.'tag'>`, and for
+all but the Diffuse Shadow row and Visible Lights also `<AOV>_emission`, with `O` for the light
+(the emissive objects). **Split Beauty per LPE Tag** does the same for the beauty: Karma's
+`C_<tag>` (`C.*<L.'tag'>`) and `C_emission` (`C.*O`). The tags are the Karma LPE Tags
+(`inputs:karma:light:lpetag`) of the visible lights above the node, sorted by name; **LPE Tag AOV
+Limit** (default 100, as Karma's; 0 = all) keeps the first ones and warns on the node about the
+rest. Unlike Karma's LOP, the split is one toggle for all expressions; omitting tags by pattern
+is not supported.
 
 `CO` is Karma's: the emission of objects seen directly, without the lights. Lights the camera sees
 (Render Light Geometry on), geometry lights (Geometry Light LOP) and a dome the camera sees are
@@ -92,8 +114,9 @@ The albedo expressions (`CDA`, `C[DV]A`, `C<RG>A`, `C<TG>A`) are the Color passe
 GlossCol, TransCol).
 
 Limits of the expressions:
-- No `S` (specular) event: sharp mirrors and glass are `G`, as in Karma. Subsurface scattering is
-  one `TD` event, entry and exit together.
+- No `S` (specular) event: sharp mirrors and glass are `G`, as in Karma, so `<TS>`, `<RS>` and
+  `CSL` never match and render black, as in Karma (Cycles also warns). Subsurface scattering is
+  one `TD` event, entry and exit together, as in Karma.
 - BSDF labels (`'coat'`, `'sss'`), `A` events other than the albedo expressions above, `B`,
   `holdout;` and `!` (alpha) are not supported: those render black, with a warning. So do
   expressions that do not parse.
@@ -101,7 +124,16 @@ Limits of the expressions:
   light samples see a light behind a blocker). `shadow;X` is Karma's `1 - X / unoccluded;X` per
   color channel: 0 where lit, 1 in full shadow, 0 where nothing is lit.
 - Each distinct expression is one more 3-channel image in memory (12 bytes per pixel) and a little
-  render time; render vars with the same expression share it.
+  render time; render vars with the same expression share it (a `shadow;` render var takes two).
+- Spaces in an expression are ignored outside quoted tags (Karma rejects them), so `C <RD> L` is
+  `C<RD>L`.
+- At most 256 distinct expressions per render (by expression, sorted): the ones above render black.
+- A render var whose expression does not parse, uses an unsupported part, can never match a light
+  path, or is above the limit renders black, with one warning naming the render var and the
+  reason (in the render stats and the Houdini console; `husk` prints it in its log).
+- In the viewport, any expression can be shown from the Render Outputs menu, and switching between
+  expressions and the beauty while rendering restarts the render with the new one. On the GPU, the
+  first expression shown can reload the render kernels once.
 
 ### Cryptomatte
 

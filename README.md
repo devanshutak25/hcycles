@@ -54,7 +54,7 @@ Linux and macOS builds have not been tested on Houdini 22.
 | Baking | Texture baking like Blender's: **Bake Object** (Bake panel) renders a mesh's UV space; every render var bakes (combined, albedo, normals in tangent/object/world space, AO, emission, AOVs), with a margin. **Cycles Bake (Setup)** Tab tool. UV map, instance and **Selected to Active** settings (untested). See [doc/render-settings.md](doc/render-settings.md) |
 | Geometry | Meshes, curves (linear, Bezier, B-spline, Catmull-Rom; periodic and pinned), points, Gaussian splats (`ParticleField3DGaussianSplat`), and implicit USD shapes (Sphere, Cube, Cone, Cylinder, Capsule, Plane) as smooth meshes with texture coordinates laid out like Blender's primitives (UV sphere, cube cross layout); the cube is flat shaded. TetMesh, NurbsCurves and NurbsPatch through Hydra's conversions (untested) |
 | Motion blur | Object transforms, deformation of meshes, curves and points (time samples, velocities, accelerations), point instancers (also nested; velocities and angular velocities), volumes with velocity fields (Houdini `vel` or `vel.x/y/z`) and the camera, over the camera shutter (Motion Blur in the render settings, with Motion Steps like Blender's). A **Vector** (motion vector) pass like Blender's when motion blur is off. Animated curve widths blur. Untested: Karma-style Transform / Deformation Samples and velocity blur modes, the camera Shutter Curve, zoom blur from an animated focal length, Gaussian splat scale / orientation / opacity blur |
-| AOVs | Pass toggles on the Cycles Render Settings LOP like Blender's View Layer Passes (Data, Light, Cryptomatte, Shader AOV, Light Groups) plus primvar AOVs, any Cycles pass as a render var, shader AOVs from the AOV Output node, Karma's common light path expressions and the Karma Render Settings LOP's AOVs mapped to Cycles passes, Cryptomatte with manifests, one image per pass (Split Render Product by Render Var), husk image filters, **Light Group per Light** (one light group pass per light in one click), USD render passes (`husk --pass`: prune, visibility, camera visibility and matte collections). Every render var shows in the viewport's Render Outputs menu and in slap comps (live, and the Slap Comp Import COP) |
+| AOVs | Pass toggles on the Cycles Render Settings LOP like Blender's View Layer Passes (Data, Light, Cryptomatte, Shader AOV, Light Groups) plus primvar AOVs, any Cycles pass as a render var, shader AOVs from the AOV Output node, light path expressions in Karma's syntax (Karma's AOV presets, Split per LPE Tag, unshadowed and shadow) and the Karma Render Settings LOP's AOVs, Cryptomatte with manifests, one image per pass (Split Render Product by Render Var), husk image filters, **Light Group per Light** (one light group pass per light in one click), USD render passes (`husk --pass`: prune, visibility, camera visibility and matte collections). Every render var shows in the viewport's Render Outputs menu and in slap comps (live, and the Slap Comp Import COP) |
 | Batch rendering | husk, the USD Render ROP and TOPs (USD Render Scene, USD Render Files, ROP Fetch). The Cycles Render Settings LOP is the stage's default render settings, like Karma's. Crop windows (`dataWindowNDC`) and non-square pixels match Karma. Checkpoints to resume a stopped husk render (untested) |
 | Textures | Texture cache: tiled, mipmapped `.tx` files are used, and can be generated automatically into a cache directory (Performance > Texture Cache); Texture Size Limit (Simplify) |
 | Per-light settings | Max Bounces, Multiple Importance, Shadow Caustics, ray visibility and Light Group: Cycles tab of the Light LOP. USD/Karma Diffuse and Specular multipliers at any value, shadow enable and color, Karma light filters (gobo, gel, barndoor, blocker, attenuation) |
@@ -118,8 +118,9 @@ likely to matter:
 - **OSL:** on the GPU only OptiX runs OSL, and OSL shaders cannot trace rays there: the Ambient Occlusion, Bevel and
   Raycast nodes, and the Karma AO, Curvature, Rounded Edge and Distance nodes of Karma materials, do not work with
   OSL on OptiX. Use SVM (OSL off) for these nodes on the GPU. The first OptiX render compiles every OSL shader.
-- **AOVs:** Cycles has no light path expression engine: only Karma's common expressions map to Cycles passes, other
-  expressions render black.
+- **AOVs:** light path expressions use Karma's syntax and events, without BSDF labels, `B`, `A` (other than the
+  albedo expressions), `holdout;` and `!`; those, and expressions above the limit of 256 per render, render black
+  with a warning naming the render var (see [doc/aovs.md](doc/aovs.md#light-path-expressions)).
 - **World volumes** absorb the sky and distant lights completely, as in Blender: for fog lit by a sky or sun, use a
   fog box (the Fog option of the Cycles Sun & Sky LOP), see [doc/world.md](doc/world.md#world-volumes).
 - **Viewport:** Houdini 22 draws no viewport overlays (light guides, selection wireframes) over the Cycles image.
@@ -127,7 +128,7 @@ likely to matter:
 
 ## Roadmap
 
-Planned before version 1.0: a light path expression engine, deep EXR output, Karma parity work (per-object fake
+Planned before version 1.0: the rest of the light path expression events (labels, `B`, `A`, `holdout;`, `!`), deep EXR output, Karma parity work (per-object fake
 caustics, outline render settings and AOVs), a full MaterialX check against Karma, Ptex, instancing of
 very large point sets, and AMD (HIP) and Intel (oneAPI) GPUs. After 1.0: Linux and
 macOS builds, OSL ray tracing on OptiX, and a caustics solver.
@@ -277,7 +278,7 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **OSL script nodes:** `cycles_script` shaders with the shader file in `filepath`, and shaders implemented by an OSL source asset or source code (`info:OSL:sourceAsset`, read through the asset resolver when it is not a file, as Houdini provides its OSL shader nodes). | `4a9ce323c`, `298aa4da1` |
 | `shader_defaults.json` in the resource directory overrides Cycles socket defaults per node type. Houdini only writes parameters that differ from the UI default, so the delegate must use the same defaults as the UI. | `2595a4dd6` |
 | **AOVs:** render vars can name any Cycles pass, with a default format from the pass; other names are shader AOVs written by AOV Output nodes. Extra material terminals (e.g. `outputs:cycles:aov`) pull AOV Output nodes into the network. | `49debc368` |
-| **Light path expression render vars:** Karma's common LPEs map to the Cycles light passes holding the same light paths, with the albedo like an LPE. AOVs of the same Cycles pass type share one pass (the kernel writes one buffer per type). | `87d538e45` |
+| **Light path expression render vars:** Karma's common LPEs map to the Cycles light passes holding the same light paths, with the albedo like an LPE. AOVs of the same Cycles pass type share one pass (the kernel writes one buffer per type). Since replaced by the light path expression engine (any expression in Karma's syntax, see [doc/aovs.md](doc/aovs.md#light-path-expressions)); only the beauty, `CL`, `CO`, the albedo expressions and Karma's holdout shadow still read Cycles passes. | `87d538e45` |
 | **Render vars named differently from their source** (husk names AOVs after the render var prim) found no pass and were black. | `b8d649ce2` |
 | **Viewport color AOV readable:** with the OpenGL display driver the color buffer had no data, so Houdini's Slap Comp Import found no color. | `ca84bfc1c` |
 | **Cryptomatte:** `CryptoObject00`, `CryptoMaterial00`, `CryptoAsset00`, ... render vars; objects, assets and materials named after their prims; the Cryptomatte metadata and manifests go into the image through the render stats. | `5515a46ac` |
