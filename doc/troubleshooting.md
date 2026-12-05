@@ -98,9 +98,8 @@ license error, run the Python Shell version inside Houdini instead.
 
 ### An AOV is black
 
-- Light path expressions with parts Cycles does not support (BSDF labels, `holdout;`, `!`, see
-  [aovs.md](aovs.md#light-path-expressions)), that do not parse, that can never match (`S`
-  events: specular is `G`, as in Karma) or above the 256 expression limit render black with a
+- Light path expressions that do not parse (see [aovs.md](aovs.md#light-path-expressions)), that
+  can never match (`S` events: specular is `G`, as in Karma) or above the 256 expression limit render black with a
   warning naming the render var and the reason (render stats, Houdini console, `husk` log), as
   do Karma AOVs without a Cycles pass (see [aovs.md](aovs.md#karmas-aovs)).
 - A shader AOV is black on materials without an AOV Output node of that name.
@@ -214,8 +213,7 @@ These are the open limits of the current version that affect users.
 
 **AOVs**
 
-- Light path expressions: no BSDF labels (Karma's coat and subsurface AOVs), `holdout;` or `!`.
-  Velocity AOVs render black (see
+- Velocity AOVs render black (see
   [aovs.md](aovs.md#karmas-aovs) for the ones that work).
 
 **Viewport**

@@ -118,9 +118,9 @@ likely to matter:
 - **OSL:** on the GPU only OptiX runs OSL, and OSL shaders cannot trace rays there: the Ambient Occlusion, Bevel and
   Raycast nodes, and the Karma AO, Curvature, Rounded Edge and Distance nodes of Karma materials, do not work with
   OSL on OptiX. Use SVM (OSL off) for these nodes on the GPU. The first OptiX render compiles every OSL shader.
-- **AOVs:** light path expressions use Karma's syntax and events, without BSDF labels, `B`, `A` (other than the
-  albedo expressions), `holdout;` and `!`; those, and expressions above the limit of 256 per render, render black
-  with a warning naming the render var (see [doc/aovs.md](doc/aovs.md#light-path-expressions)).
+- **AOVs:** light path expressions use Karma's syntax, events, labels and prefixes; expressions that do not parse
+  or can never match, and those above the limit of 256 per render, render black with a warning naming the render
+  var (see [doc/aovs.md](doc/aovs.md#light-path-expressions)).
 - **World volumes** absorb the sky and distant lights completely, as in Blender: for fog lit by a sky or sun, use a
   fog box (the Fog option of the Cycles Sun & Sky LOP), see [doc/world.md](doc/world.md#world-volumes).
 - **Viewport:** Houdini 22 draws no viewport overlays (light guides, selection wireframes) over the Cycles image.
@@ -128,7 +128,7 @@ likely to matter:
 
 ## Roadmap
 
-Planned before version 1.0: the rest of the light path expression events (labels, `B`, `A`, `holdout;`, `!`), deep EXR output, Karma parity work (per-object fake
+Planned before version 1.0: deep EXR output, Karma parity work (per-object fake
 caustics, outline render settings and AOVs), a full MaterialX check against Karma, Ptex, instancing of
 very large point sets, and AMD (HIP) and Intel (oneAPI) GPUs. After 1.0: Linux and
 macOS builds, OSL ray tracing on OptiX, and a caustics solver.
@@ -278,7 +278,7 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **OSL script nodes:** `cycles_script` shaders with the shader file in `filepath`, and shaders implemented by an OSL source asset or source code (`info:OSL:sourceAsset`, read through the asset resolver when it is not a file, as Houdini provides its OSL shader nodes). | `4a9ce323c`, `298aa4da1` |
 | `shader_defaults.json` in the resource directory overrides Cycles socket defaults per node type. Houdini only writes parameters that differ from the UI default, so the delegate must use the same defaults as the UI. | `2595a4dd6` |
 | **AOVs:** render vars can name any Cycles pass, with a default format from the pass; other names are shader AOVs written by AOV Output nodes. Extra material terminals (e.g. `outputs:cycles:aov`) pull AOV Output nodes into the network. | `49debc368` |
-| **Light path expression render vars:** Karma's common LPEs map to the Cycles light passes holding the same light paths, with the albedo like an LPE. AOVs of the same Cycles pass type share one pass (the kernel writes one buffer per type). Since replaced by the light path expression engine (any expression in Karma's syntax, see [doc/aovs.md](doc/aovs.md#light-path-expressions)); only the beauty, `CL`, `CO`, the albedo expressions and Karma's holdout shadow still read Cycles passes. | `87d538e45` |
+| **Light path expression render vars:** Karma's common LPEs map to the Cycles light passes holding the same light paths, with the albedo like an LPE. AOVs of the same Cycles pass type share one pass (the kernel writes one buffer per type). Since replaced by the light path expression engine (any expression in Karma's syntax, see [doc/aovs.md](doc/aovs.md#light-path-expressions)); only the beauty, `CL` and `CO` still read Cycles passes. | `87d538e45` |
 | **Render vars named differently from their source** (husk names AOVs after the render var prim) found no pass and were black. | `b8d649ce2` |
 | **Viewport color AOV readable:** with the OpenGL display driver the color buffer had no data, so Houdini's Slap Comp Import found no color. | `ca84bfc1c` |
 | **Cryptomatte:** `CryptoObject00`, `CryptoMaterial00`, `CryptoAsset00`, ... render vars; objects, assets and materials named after their prims; the Cryptomatte metadata and manifests go into the image through the render stats. | `5515a46ac` |

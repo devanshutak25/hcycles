@@ -73,11 +73,12 @@ of null scattering), one float each.
 These toggles create render vars with the names and light path expressions of Karma's AOVs, so
 comps built for Karma find the images they expect. Cycles renders any light path expression
 (source type `lpe`, or an `lpe:` render var name) in Karma's syntax: the events `C`, `R`/`T` with
-`D`/`G`, `V`, `L` (lights, geometry lights, the dome) and `O` (other emissive objects), tags
-(`<L.'key'>`, `C<RD>'wall'.*L`: the Karma LPE tag or Cycles Light Group of lights and objects),
-`.`, `*`, `+`, `[...]`, `<...>`, and the `unoccluded;` and `shadow;` prefixes. Unlike Blender's
-light passes, these include the surface color (albedo), like Karma's. `C.*[LO]` is the beauty;
-`CL`, `CO` and the albedo expressions are Cycles passes, see below.
+`D`/`G`, `V`, `L` (lights, geometry lights, the dome), `O` (other emissive objects), `B` and `A`
+(see below), tags (`<L.'key'>`, `C<RD>'wall'.*L`: the Karma LPE tag or Cycles Light Group of
+lights and objects), the BSDF labels `coat` and `sss`, `.`, `*`, `+`, `[...]`, `<...>`, `!`, and
+the `unoccluded;`, `shadow;` and `holdout;` prefixes. Unlike Blender's light passes, these include
+the surface color (albedo), like Karma's. `C.*[LO]` is the beauty; `CL` and `CO` are Cycles
+passes, see below.
 
 | Row | Toggle | Render var | Expression |
 |---|---|---|---|
@@ -121,16 +122,35 @@ still holds the lights the camera sees unless `CO` or `CL` is rendered. A `CO` r
 `CL` adds an unwritten-to-disk visible lights pass so that `CO` leaves the lights out: one more
 3-channel buffer and a write per sample where the camera sees a light.
 
-The albedo expressions (`CDA`, `C[DV]A`, `C<RG>A`, `C<TG>A`) are the Color passes (DiffCol,
-GlossCol, TransCol).
+Events and prefixes beyond the light events:
+- `B` is a ray that leaves the scene, after any number of events. Its value is the path's
+  throughput (the coverage), not the background color; the dome itself stays `L`. Karma's
+  alpha planes use it, for example `!C<TG>*B` (Alpha, `alphatransmission`).
+- `!X` is `1 - X` per color channel, not clamped (an emissive object gives negative values). The
+  alpha of a color4 render var is the beauty's coverage, inverted for `!` expressions.
+- `A` (albedo) is written at every scatter event: the albedo of the lobe class (as Cycles'
+  diffuse, glossy and transmission Color passes) times the path's throughput so far. `CDA`,
+  `C[DV]A`, `C<RD>A`, `C<RG>A`, `C<TG>A` and `C<TG>*DA` are light path expressions like any other
+  (no longer the Color passes). Volume `VA` is the scattering albedo times the volume's coverage.
+  Subsurface scattering is one `TD` event; its albedo is Cycles' subsurface color, which differs
+  from Karma's MaterialX subsurface albedo. Unlike Karma, the specular lobe of a UsdPreviewSurface
+  does not also appear in `C<TG>A`.
+- `holdout;X` is the lighting of holdout objects as if they were normal objects: Holdout Mode
+  Background (Cycles shadow catcher) and Matte (Cycles holdout), camera hits only. Prefixes
+  combine (`holdout;unoccluded;`, `holdout;shadow;`); `holdouts;` is the same as `holdout;`. The
+  alpha of a color4 `holdout;` render var is the holdout coverage, as in Karma. Karma's holdout
+  shadow (`holdouts;shadow;CDL`) is rendered by the expression engine too (no longer the Shadow
+  Catcher pass); Add Holdout Shadows To Beauty is unchanged.
+- BSDF labels, as in Karma 22 (also for MaterialX): `coat` (the coat of Principled, OpenPBR and
+  standard_surface) and `sss` (subsurface scattering, one `TD` event). The label goes in the 4th
+  slot of an event: `C<...'coat'>.*[LO]` or `C<RG.'coat'>.*[LO]`; the 3rd slot is the object or
+  light tag (`<RG'key''coat'>`). Albedo works with labels too (`C<RG.'coat'>A`, `C<TD.'sss'>A`).
 
 Limits of the expressions:
 - No `S` (specular) event: sharp mirrors and glass are `G`, as in Karma, so `<TS>`, `<RS>` and
   `CSL` never match and render black, as in Karma (Cycles also warns). Subsurface scattering is
   one `TD` event, entry and exit together, as in Karma.
-- BSDF labels (`'coat'`, `'sss'`), `A` events other than the albedo expressions above, `B`,
-  `holdout;` and `!` (alpha) are not supported: those render black, with a warning. So do
-  expressions that do not parse.
+- Expressions that do not parse render black, with a warning.
 - `unoccluded;X` is the light as if nothing cast shadows; in shadows it is noisier than X (only
   light samples see a light behind a blocker). `shadow;X` is Karma's `1 - X / unoccluded;X` per
   color channel: 0 where lit, 1 in full shadow, 0 where nothing is lit.
@@ -285,7 +305,7 @@ of its render vars as it can:
 | `ray:hituv` | Face parameters, like Karma: (s, t) over quads from corner 0 (0, 0) to corner 2 (1, 1), the weights of vertex 1 and 2 on triangles, (0, position along the whole curve) on curves, 0 on points and the background. Exact on parallelogram quads, close on other quads; polygons with more than 4 sides get their own approximate parameters |
 | `ray:objectid` | Object index (Hydra's per-gprim `primId`), -1 for the background. Karma's values are its own IDs, so they differ |
 | `ray:motionvector` | Motion vectors from the Cycles Vector pass: the screen displacement in pixels (y up, z 0) from shutter open to close of the camera, like Karma. Needs Cycles Motion Blur off (when not set, it is on while the shutter is open: turn off Karma's Enable Motion Blur, `disableMotionBlur`), which renders the image sharp like Karma's Image Blur off; Cycles takes the motion from the previous and next frame, so motion that changes speed within a frame differs from Karma's. Pixels on an edge hold the whole vector of the surface (Karma's hold it times the coverage) |
-| `holdouts;shadow;CDL` (Add Holdout Shadows To Beauty) | 1 - Shadow Catcher, clamped at 0: how much of the light the shadow takes from holdout (Background) objects, for each color channel. With the Karma LOP's toggle the beauty alpha keeps the shadows too (Cycles' approximate shadow catcher, at Holdout Shadow Alpha 1). Karma's full shadow is 0.993, not 1. The per-tag form and the other holdout expressions render black |
+| `holdouts;shadow;CDL` (Add Holdout Shadows To Beauty) | Rendered by the light path expression engine, like `shadow;` expressions: how much of the light the shadow takes from holdout (Background and Matte) objects, for each color channel. With the Karma LOP's toggle the beauty alpha keeps the shadows too (Cycles' approximate shadow catcher, at Holdout Shadow Alpha 1). Karma's full shadow is 0.993, not 1. The per-tag form and the other `holdout;` expressions work too, see [Light Path Expressions](#light-path-expressions) |
 | `ray:hitdist` | Distance (stage units) from the camera to the hit, also in front of the near clip plane where Cycles starts camera rays. Depth of field (the lens offset) is ignored |
 | `ray:direction` | Camera ray direction (world space). Like the other geometry values below, it sums the transparent surfaces the ray passes (length 2 behind one): normalize it if needed |
 | `st` | UV |
@@ -305,7 +325,7 @@ AOVs. Like other shader AOVs they hold the sum of the surfaces the camera ray pa
 first one whose alpha is at or above the Alpha Threshold: a transparent surface in front adds its
 values to the opaque one behind it. The background (world) writes 0, like Karma.
 
-Other Karma AOVs (the shadow and unshadowed expressions, velocity, coat and subsurface tags) have no Cycles pass and render black. Karma's Cryptomatte render vars do not work with Cycles.
+Other Karma AOVs (velocity) have no Cycles pass and render black. Karma's Cryptomatte render vars do not work with Cycles.
 
 When both a Karma and a Cycles Render Settings LOP are in the chain, the Cycles LOP's
 **Set as Default Render Settings Prim** makes sure `husk`, ROPs and TOPs use the Cycles settings.
