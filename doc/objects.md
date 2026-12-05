@@ -156,6 +156,13 @@ prototype's value wins, like for shader primvars). This was checked for native i
 per-point `primvars:cycles:object:*` primvars of point instancers take the same path but are
 *untested*, as are nested instancers.
 
+### Gaussian Splats
+
+| Setting | USD attribute | Default | Description |
+|---|---|---|---|
+| Relight | `primvars:cycles:gsplat:relight` | Off | Light the splats with the scene's lights, their color as a diffuse albedo. See [Gaussian splats](#gaussian-splats) |
+| Captured Light | `primvars:cycles:gsplat:emission` | 0 | Share of the captured radiance kept as emission on relit splats |
+
 ### Karma object settings
 
 Karma's settings on the Render Geometry Settings LOP (its Karma tab) are read while the Cycles
@@ -350,8 +357,35 @@ signal of 0.5). Cycles stores the degree 1 to 3
 coefficients in 8 bits, clamped to [-1, 1]. Splats without a material use Cycles' default splat
 shader (the splat's view-dependent radiance as emission); a bound material replaces it.
 
-**Relighting:** splats normally show their captured radiance and ignore the scene's lights. To
-light them with the scene's lights, bind a material to the splat prim: a Cycles **Attribute** node
+**Depth peeling:** with **Depth Peel Gaussian Splats** on (`cycles:integrator:use_gsplat_peeling`,
+Sampling > Advanced in the render settings; off by default) splats are composited in depth order,
+front to back, in the sRGB encoded space their colors were captured in, like Karma XPU's default
+Depth Peeling and 3DGS itself: noise free at a few samples, with the darks and saturation of the
+capture. Off, each sample hits one splat at random and the splats blend in linear light (Karma's
+Stochastic mode, `KARMA_XPU_GSPLATS_RENDER_MODE=0`): grainier, and darker splats over brighter ones
+come out lighter and greyer. Peeling applies to camera, glossy and transmission rays on the CPU and
+with OptiX; diffuse and shadow rays, and other GPU backends, hit the splats stochastically. Peeled
+splats are composited over what is behind them, but they are not in the depth, normal, position,
+Cryptomatte, object ID and motion vector AOVs, deep output or denoising albedo/normal (as with
+Karma's peeling), and a volume in front of them does not dim them. Splats with a bound material,
+relit splats, holdouts and shadow catchers stay stochastic. *Tested against Karma XPU on synthetic
+scenes only.*
+
+**Relighting:** splats normally show their captured radiance and ignore the scene's lights.
+Turn on **Relight** in the Gaussian Splats folder on the Cycles tab of a Render Geometry Settings
+LOP (`primvars:cycles:gsplat:relight`) to light them with the scene's lights: the splat's color,
+the spherical harmonics DC term only (so it does not change with the view direction) or its display
+color, at most 1, becomes the albedo of a diffuse surface. **Captured Light**
+(`primvars:cycles:gsplat:emission`, 0 to 1, default 0) adds that share of the captured, view
+dependent radiance as emission. Scanned splats keep the shading of the capture, so relit scans show
+its shadows on top of the new light. A splat is lit from the side that faces the camera, with the
+normal along its shortest axis, which suits flat splats better than round ones. Relit splats are
+hit at random per sample (grainier), not depth peeled. For shadows from the splats turn on
+**Shadow** in Ray Visibility (SOP Import turns splat shadows off). A bound material wins over
+Relight. Materials can read the same albedo with an Attribute node named `gsplat_albedo` (a
+primvar of that name authored on the prim wins).
+
+To build the look by hand instead, bind a material to the splat prim: a Cycles **Attribute** node
 with Name `radiance`, its Color into the Color of a **Diffuse BSDF** (or the Base Color of a
 Principled BSDF), and that into the surface output. To keep the captured look and add the lights
 on top, add an **Emission** shader with the same Color through an **Add Shader**. For relit splats
@@ -359,9 +393,9 @@ to cast shadows, turn on **Shadow** in Ray Visibility on the Cycles tab of a Ren
 Settings LOP (SOP Import turns splat shadows off; an authored Cycles setting wins over Karma's
 Render Visibility). For splats without spherical harmonics, an Attribute node reading
 `displayColor` also works as the color. Limits of this recipe: `radiance` includes the view
-dependent spherical harmonics, so the color changes with the view direction; bright splats can
-exceed 1, which adds energy to indirect light; a splat is only lit from the side that faces the
-camera. *Untested.*
+dependent spherical harmonics, so the color changes with the view direction (`gsplat_albedo` does
+not); bright splats can exceed 1, which adds energy to indirect light; a splat is only lit from the
+side that faces the camera. *Untested.*
 
 Flat splats (2DGS style, a scale down to about 1e-9) keep their full opacity. Each splat is cut
 where its response falls below 1/255, like 3DGS (Cycles' own cut is 0.01). Scans are often
