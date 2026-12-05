@@ -525,6 +525,14 @@ LAYOUT = [
               "first bounces, but can also be less efficient for more complex geometry like "
               "hair.",
               range=(0, 32, True, False)),
+            S("cycles:integrator:use_gsplat_peeling", "Depth Peel Gaussian Splats",
+              "Composite Gaussian splats in depth order in their sRGB encoded space, like Karma "
+              "XPU's default Depth Peeling (and 3DGS): noise free and with the captured tone and "
+              "saturation. Off, each sample hits one splat at random and blends in linear light "
+              "(Karma's Stochastic mode: grainier, darks lifted). For camera, glossy and "
+              "transmission rays, on the CPU and OptiX only. Peeled splats are missing from "
+              "depth, normal, Cryptomatte, ID and motion vector AOVs; splats with a material, "
+              "relit, holdout or shadow catcher splats stay stochastic."),
             P("Sample Subset", [
                 S("cycles:integrator:use_sample_subset", "Sample Subset",
                   "Render a subset of the specified max samples. Typically used for distributed "
@@ -1107,6 +1115,9 @@ GEOMETRY_SETTINGS = {
     "primvars:cycles:object:volume_velocity_unit": {"type": "menu", "default": "second",
                                                     "enum_values": {"second": "Second",
                                                                     "frame": "Frame"}},
+    # Gaussian splats: read by the delegate's points (not object sockets)
+    "primvars:cycles:gsplat:relight": {"type": "boolean", "default": False},
+    "primvars:cycles:gsplat:emission": {"type": "float", "default": 0.0},
 }
 
 # Layout of the per-object settings, following Blender's Cycles object panels.
@@ -1246,6 +1257,19 @@ GEOMETRY_LAYOUT = [
         S("primvars:cycles:object:volume_velocity_unit", "Velocity Unit",
           "Unit of the velocity field: Second (as Houdini writes them) blurs by the velocity over "
           "the shutter time, Frame blurs by the velocity over the whole shutter, like Blender."),
+    ]),
+    P("Gaussian Splats", [
+        S("primvars:cycles:gsplat:relight", "Relight",
+          "Light the splats with the scene's lights: their color (the spherical harmonics DC "
+          "term, or the display color) becomes the albedo of a diffuse surface. Scans keep "
+          "their captured shading on top. Turn on Shadow in Ray Visibility for shadows from the "
+          "splats (SOP Import turns it off). A bound material wins. Relit splats are hit at "
+          "random per sample, not depth peeled."),
+        S("primvars:cycles:gsplat:emission", "Captured Light",
+          "Share of the captured radiance (view dependent) kept as emission on relit splats: "
+          "0 is lit by the scene only, 1 adds the full captured look.",
+          range=(0, 1, True, False),
+          disablewhen="{ primvars:cycles:gsplat:relight == 0 }"),
     ]),
 ]
 
