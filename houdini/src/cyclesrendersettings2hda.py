@@ -166,12 +166,33 @@ AOV_FOLDERS = [
         ]),
     ]),
     ("Light Path Expressions", [
+        ("Beauty", [
+            ("aov_lpe_beautyunshadowed", "Unshadowed",
+             [("beautyunshadowed", "unoccluded;C.*[LO]", "lpe", "color3f")]),
+            ("aov_lpe_shadow", "Shadow", [("shadow", "shadow;C.*[LO]", "lpe", "color3f")]),
+        ]),
         ("Diffuse", [
             ("aov_lpe_combineddiffuse", "Combined",
              [("combineddiffuse", "C<RD>.*L", "lpe", "color3f")]),
             ("aov_lpe_directdiffuse", "Direct", [("directdiffuse", "C<RD>L", "lpe", "color3f")]),
             ("aov_lpe_indirectdiffuse", "Indirect",
              [("indirectdiffuse", "C<RD>.+L", "lpe", "color3f")]),
+        ]),
+        ("Diffuse Unshadowed", [
+            ("aov_lpe_combineddiffuseunshadowed", "Combined",
+             [("combineddiffuseunshadowed", "unoccluded;C<RD>.*L", "lpe", "color3f")]),
+            ("aov_lpe_directdiffuseunshadowed", "Direct",
+             [("directdiffuseunshadowed", "unoccluded;C<RD>L", "lpe", "color3f")]),
+            ("aov_lpe_indirectdiffuseunshadowed", "Indirect",
+             [("indirectdiffuseunshadowed", "unoccluded;C<RD>.+L", "lpe", "color3f")]),
+        ]),
+        ("Diffuse Shadow", [
+            ("aov_lpe_combineddiffuseshadow", "Combined",
+             [("combineddiffuseshadow", "shadow;C<RD>.*L", "lpe", "color3f")]),
+            ("aov_lpe_directdiffuseshadow", "Direct",
+             [("directdiffuseshadow", "shadow;C<RD>L", "lpe", "color3f")]),
+            ("aov_lpe_indirectdiffuseshadow", "Indirect",
+             [("indirectdiffuseshadow", "shadow;C<RD>.+L", "lpe", "color3f")]),
         ]),
         ("Glossy Reflection", [
             ("aov_lpe_combinedglossyreflection", "Combined",
@@ -188,6 +209,8 @@ AOV_FOLDERS = [
              [("glossytransmission", "C<TG>.*L", "lpe", "color3f")]),
             ("aov_lpe_albedoglossytransmission", "Albedo",
              [("albedoglossytransmission", "C<TG>A", "lpe", "color3f")]),
+            ("aov_lpe_alphatransmission", "Alpha",
+             [("alphatransmission", "!C<TG>*B", "lpe", "color3f")]),
         ]),
         ("Volume", [
             ("aov_lpe_combinedvolume", "Combined", [("combinedvolume", "CV.*L", "lpe", "color3f")]),
@@ -195,13 +218,38 @@ AOV_FOLDERS = [
             ("aov_lpe_indirectvolume", "Indirect",
              [("indirectvolume", "CV.+L", "lpe", "color3f")]),
         ]),
+        ("Emission", [
+            ("aov_lpe_combinedemission", "Combined",
+             [("combinedemission", "C.*O", "lpe", "color3f")]),
+            ("aov_lpe_directemission", "Direct", [("directemission", "CO", "lpe", "color3f")]),
+            ("aov_lpe_indirectemission", "Indirect",
+             [("indirectemission", "C.+O", "lpe", "color3f")]),
+        ]),
+        ("Albedo", [
+            ("aov_lpe_albedo", "Diffuse", [("albedo", "CDA", "lpe", "color3f")]),
+            ("aov_lpe_albedotransmitteddiffuse", "Transmitted Diffuse",
+             [("albedotransmitteddiffuse", "C<TG>*DA", "lpe", "color3f")]),
+        ]),
         ("Other", [
-            ("aov_lpe_directemission", "Direct Emission",
-             [("directemission", "CO", "lpe", "color3f")]),
-            ("aov_lpe_albedo", "Albedo", [("albedo", "CDA", "lpe", "color3f")]),
+            ("aov_lpe_visiblelights", "Visible Lights",
+             [("visiblelights", "CL", "lpe", "color3f")]),
+            ("aov_lpe_sss", "SSS", [("sss", "C<TD>.*L", "lpe", "color3f")]),
+            ("aov_lpe_coat", "Coat", [("coat", "C<...'coat'>.*L", "lpe", "color3f")]),
+            ("aov_lpe_holdout", "Holdout", [("holdout", "holdout;C.*[LO]", "lpe", "color3f")]),
         ]),
     ]),
 ]
+
+# Karma's LPE Light Mode of its AOVs (karmautils._AOVS) for Split per LPE Tag: 1 = a render var per
+# light tag, 2 = also one for the emissive objects. The others are not split.
+LPE_SPLIT = {
+    "beauty": 2, "beautyunshadowed": 2, "shadow": 2, "combineddiffuse": 2, "directdiffuse": 2,
+    "indirectdiffuse": 2, "combineddiffuseunshadowed": 2, "directdiffuseunshadowed": 2,
+    "indirectdiffuseunshadowed": 2, "combineddiffuseshadow": 1, "directdiffuseshadow": 1,
+    "indirectdiffuseshadow": 1, "combinedglossyreflection": 2, "directglossyreflection": 2,
+    "indirectglossyreflection": 2, "glossytransmission": 2, "visiblelights": 1,
+    "combinedvolume": 2, "directvolume": 2, "indirectvolume": 2, "coat": 2, "sss": 2,
+}
 
 # Blender's bake types (Combined is the beauty): (menu token, label, render var (name, source,
 # source type, data type)) of the data types, and (token, label, (name, Cycles pass, LPE prefix))
@@ -260,6 +308,7 @@ from pxr import Sdf, Tf, Usd, UsdGeom, UsdLux, UsdRender
 PASSES = %r
 CRYPTOMATTE = %r
 BAKE_DATA, BAKE_LIGHT = %r
+LPE_SPLIT = %r
 
 top = hou.pwd().parent()
 stage = hou.pwd().editableStage()
@@ -269,8 +318,8 @@ product = UsdRender.Product(stage.GetPrimAtPath(
 ordered_vars = product.GetOrderedVarsRel()
 
 
-def add_var(name, source, source_type, data_type):
-    var = UsdRender.Var.Define(stage, vars_path + "/" + Tf.MakeValidIdentifier(name))
+def add_var(name, source, source_type, data_type, prim_name=None):
+    var = UsdRender.Var.Define(stage, vars_path + "/" + Tf.MakeValidIdentifier(prim_name or name))
     var.CreateSourceNameAttr(source)
     var.CreateSourceTypeAttr(source_type)
     var.CreateDataTypeAttr(data_type)
@@ -282,10 +331,51 @@ def add_var(name, source, source_type, data_type):
     return prim
 
 
+warnings = []
+# Split per LPE Tag, like Karma's LOP (husd/karmautils.py _create_aov): a render var per light
+# tag (karma:light:lpetag of the visible lights), the first LPE Tag AOV Limit of them by name,
+# and one for the emissive objects
+tags = []
+if top.evalParm("lpe_split") or top.evalParm("lpe_split_beauty"):
+    found = set()
+    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+        if not (prim.IsA(UsdLux.BoundableLightBase) or prim.IsA(UsdLux.NonboundableLightBase)):
+            continue
+        if UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible:
+            continue
+        for prop in prim.GetProperties():
+            if prop.GetName().endswith("karma:light:lpetag") and prop.Get():
+                found.add(prop.Get())
+    tags = sorted(found)
+    limit = top.evalParm("lpeaovlimit")
+    if limit > 0 and len(tags) > limit:
+        warnings.append("%%d light tags, Split per LPE Tag uses the first %%d: %%s"
+                        %% (len(tags), limit, " ".join(tags[:limit])))
+        tags = tags[:limit]
+
+
+def split_var(name, source, data_type):
+    # Karma names the beauty's AOVs C_<tag>, its prims beauty_<tag>
+    aov = "C" if name == "beauty" else name
+    mode = LPE_SPLIT.get(name, 0)
+    if mode and tags:
+        if mode > 1:
+            add_var(aov + "_emission", source.replace("[LO]", "O").replace("L", "O"), "lpe",
+                    data_type, name + "_emission")
+        for tag in tags:
+            light = "<L.'%%s'>" %% tag
+            add_var(aov + "_" + tag, source.replace("[LO]", light) if "[LO]" in source else
+                    source.replace("L", light), "lpe", data_type, name + "_" + tag)
+
+
+if top.evalParm("lpe_split_beauty"):
+    split_var("beauty", "C.*[LO]", "color3f")
 for parm, render_vars in PASSES:
     if top.evalParm(parm):
         for render_var in render_vars:
             add_var(*render_var)
+            if render_var[2] == "lpe" and top.evalParm("lpe_split"):
+                split_var(render_var[0], render_var[1], render_var[3])
 
 levels = top.evalParm("aov_cryptomatte_levels")
 for parm, layer in CRYPTOMATTE:
@@ -309,7 +399,6 @@ for i in range(1, top.evalParm("primvar_aovs") + 1):
 # Light groups, with Blender's pass names
 groups = [top.evalParm("lightgroup_name%%d" %% i)
           for i in range(1, top.evalParm("lightgroups") + 1)]
-warnings = []
 if top.evalParm("lightgroups_auto"):
     # A group per light without one, named after the light, dome lights in "Environment", and
     # the objects without a group in "Rest": a constant primvar on the root prims, inherited by
@@ -495,6 +584,23 @@ def aov_parameters(passes_folder):
                 "aov_lpe_note", "", column_labels=(
                     "Karma's AOVs, with the albedo, rendered by the light path expression "
                     "engine.",)))
+            split = hou.ToggleParmTemplate(
+                "lpe_split", "Split per LPE Tag", default_value=False,
+                help="Like Karma's Split per LPE Tag, for every light path expression AOV "
+                     "that has it in Karma: one more render var per light tag (Karma LPE Tag "
+                     "of the visible lights above this node), <AOV>_<tag> with <L.'tag'> for "
+                     "the light, and <AOV>_emission for the emissive objects.")
+            split.setJoinWithNext(True)
+            folder.addParmTemplate(split)
+            folder.addParmTemplate(hou.ToggleParmTemplate(
+                "lpe_split_beauty", "Split Beauty per LPE Tag", default_value=False,
+                help="Also for the beauty: Karma's C_<tag> (C.*<L.'tag'>) and C_emission "
+                     "(C.*O) render vars."))
+            folder.addParmTemplate(hou.IntParmTemplate(
+                "lpeaovlimit", "LPE Tag AOV Limit", 1, default_value=(100,), min=0, max=256,
+                min_is_strict=True,
+                help="Split per LPE Tag uses the first this many light tags, by name, with a "
+                     "warning when there are more (0: all). Like Karma's LPE Tag AOV Limit."))
         for row_label, toggles in rows:
             label = hou.LabelParmTemplate("aov_label_" + toggles[0][0], row_label,
                                           column_labels=("",))
@@ -585,7 +691,7 @@ def build_contents(subnet, sockets, ds_dir):
 
     aovs = subnet.createNode("pythonscript", "aovs")
     aovs.setInput(0, var)
-    aovs.parm("python").set(AOV_SCRIPT % (aov_passes(), CRYPTOMATTE, bake_tables()))
+    aovs.parm("python").set(AOV_SCRIPT % (aov_passes(), CRYPTOMATTE, bake_tables(), LPE_SPLIT))
 
     settings = subnet.createNode("rendersettings", "settings")
     settings.setInput(0, aovs)
@@ -854,9 +960,10 @@ def main():
     lights = stage.createNode("pythonscript")
     lights.parm("python").set("\n".join([
         "import hou",
-        "from pxr import UsdGeom, UsdLux",
+        "from pxr import Sdf, UsdGeom, UsdLux",
         "stage = hou.pwd().editableStage()",
-        "UsdLux.SphereLight.Define(stage, '/lights/key')",
+        "UsdLux.SphereLight.Define(stage, '/lights/key').GetPrim().CreateAttribute(",
+        "    'inputs:karma:light:lpetag', Sdf.ValueTypeNames.String).Set('key')",
         "UsdLux.DomeLight.Define(stage, '/lights/dome')",
         "UsdGeom.Xform.Define(stage, '/geo')"]))
     test.setInput(0, lights)
@@ -871,8 +978,22 @@ def main():
     if targets[5:] != ["Combined_key", "Combined_Environment", "Combined_Rest"] or \
             dome != "Environment" or rest.Get() != "Rest":
         raise RuntimeError("Unexpected automatic light groups %r, %r" % (targets, dome))
-    # Bake Type: Glossy without Color is the raw pass
+    # Split per LPE Tag: Karma's render vars per light tag and for the emissive objects
     test.parm("lightgroups_auto").set(False)
+    test.parm("lpe_split").set(True)
+    test.parm("lpe_split_beauty").set(True)
+    stage_prims = test.stage()
+    product = stage_prims.GetPrimAtPath("/Render/%s/Products/renderproduct" % test.name())
+    split = [(str(t).rsplit("/", 1)[1], stage_prims.GetPrimAtPath(t).GetAttribute(
+        "sourceName").Get()) for t in product.GetRelationship("orderedVars").GetTargets()]
+    if split[1:3] + split[4:7] != [
+            ("beauty_emission", "C.*O"), ("beauty_key", "C.*<L.'key'>"),
+            ("combineddiffuse", "C<RD>.*L"), ("combineddiffuse_emission", "C<RD>.*O"),
+            ("combineddiffuse_key", "C<RD>.*<L.'key'>")]:
+        raise RuntimeError("Unexpected Split per LPE Tag render vars %r" % split)
+    test.parm("lpe_split").set(False)
+    test.parm("lpe_split_beauty").set(False)
+    # Bake Type: Glossy without Color is the raw pass
     bake_object = test.parm(hou.text.encodeParm("cycles:bake_object"))
     bake_object.set("/geo")
     test.parm("bake_type").set("glossy")
