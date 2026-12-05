@@ -28,7 +28,17 @@ more render vars to the render product; the beauty (`color`, RGBA) is always ren
 | Indexes > Object Index | `IndexOB` | `object_id` | The object's **Pass Index** (Render Geometry Settings LOP, see [objects.md](objects.md#relations)), 0 when not set |
 | Indexes > Material Index | `IndexMA` | `material_id` | The material's **Pass Index** (`config:cycles:pass_id`, see [materials.md](materials.md)), 0 when not set |
 | Debug > Sample Count | `Debug Sample Count` | `sample_count` | Samples taken per pixel as a fraction of the render's samples, 0..1 (useful with adaptive sampling) |
-| Debug > Render Time | `Debug Render Time` | `render_time` | Render time per pixel in milliseconds. CPU only, like Blender's |
+| Debug > Render Time | `Debug Render Time` | `render_time` | Render time per pixel in milliseconds. CPU only, like Blender's: 0 where the GPU renders (Cycles warns once) |
+| Debug > Ray Count | `Debug Ray Count` | `ray_count` | Rays traced for the pixel: camera, bounce and transparent rays, and the shadow and AO rays of light sampling. A cost heatmap that works on the CPU and the GPU |
+| Debug > Indirect Ray Count | `Debug Indirect Ray Count` | `indirect_ray_count` | Bounce rays traced for the pixel: every ray after the camera ray and its transparent continuations, without shadow rays |
+
+The render time and ray counts are sums over the pixel's samples, not averages (like Blender's
+render time pass): with adaptive sampling they show where the samples went. Divide by the
+samples of the pixel (Sample Count times the render's samples) for a value per sample, or use
+Karma's sources below, which are per sample. The ray
+counts leave out the steps of subsurface random walks, the AO, Bevel and Raycast
+shader nodes, shadow linking's extra light rays, and the repeated intersections of a shadow ray
+through many transparent surfaces.
 
 The Z, Index, Normal, UV and Vector passes only see surfaces whose alpha is at least the
 **Alpha Threshold** (render settings, Passes panel, default 0.5).
@@ -281,6 +291,8 @@ of its render vars as it can:
 | `st` | UV |
 | `AO` | Ambient occlusion |
 | `ray:pixelsamples` (Primary Samples) | Sample count, as Karma's number of samples per pixel |
+| `stat:cputime` (CPU Time) | Render Time per sample, like Karma's: milliseconds, divided by the samples of the pixel. CPU only: 0 where the GPU renders |
+| `stat:indirectraycount` (Indirect Ray Count) | Indirect Ray Count per sample, like Karma's: the bounce rays of the pixel divided by its samples. Karma splits its secondary rays differently, so the values differ from Karma's (at diffuse limit 2, a diffuse floor under a ceiling: Karma 1.8, Cycles 1.3) |
 | Light path expressions: the component AOVs, Per LPE Tag splits (`C.*<L.'tag'>`, `C<RD>.*<L.'tag'>`, `_emission`), unshadowed and shadow | Rendered as Karma's, see [Light Path Expressions](#light-path-expressions). Lights and objects without a Cycles Light Group use their Karma LPE tag (`inputs:karma:light:lpetag`, `primvars:karma:object:lpetag`) as their tag (spaces in the tag are kept); a geometry light uses its Karma tag only when the object has no Cycles light group |
 | `ray:hitNg`, `ray:hitN_facing`, `ray:hitNg_facing` | Geometric normal; shading or geometric normal flipped toward the camera |
 | `ray:hitN_facingratio`, `ray:hitNg_facingratio` | Facing ratio: `abs(dot(N, I))` of the shading or geometric normal |
