@@ -669,9 +669,11 @@ it into a Cycles shader graph.
   scales are fixed at Karma's defaults. A Karma Material Builder's MaterialX displacement next to a
   Karma Hair surface is translated on its own, so the hair keeps its surface. Against Karma CPU
   (round curves, equal bounce limits, separated strands) Karma Hair is within 5 % at melanin 0 to
-  0.4 and 9 % at 0.8 when lit from the front; lit from behind (transmission) it is about 25 %
-  darker, at every melanin. In dense hair Karma shadows strand on strand much less than Cycles, so
-  dense grooms differ more.
+  0.4 and 9 % at 0.8 when lit from the front. Lit from behind (transmission), Karma's TT lobe
+  covers more of the strand width, so the azimuthal roughness is mapped as roughness^1.25: the
+  light coming through a strand is then within 3-6 % of Karma's in total, but Cycles keeps more of
+  it on the strand's centre line, so strand interiors average 15-20 % darker. In dense hair Karma
+  shadows strand on strand much less than Cycles, so dense grooms differ more.
 - **Karma Fur** (`kma_fur` 1.0 and 2.0): Karma Hair plus a medulla fitted to Karma CPU renders
   (Karma's is an analytic double cylinder). A part min(Medulla Radius x IOR, 1)^(1/4) x Medulla
   Opacity of each fiber keeps only the cuticle reflection and scatters in a medulla lobe instead of
