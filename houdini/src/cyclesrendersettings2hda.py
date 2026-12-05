@@ -539,6 +539,34 @@ if top.evalParm("outputcheckpoint"):
 """
 
 
+# Deep output, like Karma's Deep Camera Map: a deep product the delegate writes (UsdRenderers.json
+# diskproducttypes) from the beauty, with the slot settings as cycles:deep_* attributes.
+DEEP_SCRIPT = """import hou
+from pxr import Sdf, Usd, UsdRender
+
+top = hou.pwd().parent()
+if top.evalParm("outputdeep"):
+    stage = hou.pwd().editableStage()
+    product = UsdRender.Product.Define(
+        stage, top.evalParm("renderproductsparentprimpath") + "/deep")
+    name = top.parm("dcmfilename")
+    time = Usd.TimeCode(hou.frame()) if name.isTimeDependent() else Usd.TimeCode.Default()
+    product.CreateProductNameAttr().Set(name.evalAsString(), time)
+    product.CreateProductTypeAttr().Set("cycles:deep")
+    product.CreateOrderedVarsRel().SetTargets(
+        [Sdf.Path(top.evalParm("rendervarsparentprimpath") + "/beauty")])
+    prim = product.GetPrim()
+    prim.CreateAttribute("cycles:deep_slots", Sdf.ValueTypeNames.Int).Set(
+        top.evalParm("deepslots"))
+    prim.CreateAttribute("cycles:deep_z_tolerance", Sdf.ValueTypeNames.Float).Set(
+        top.evalParm("deepztolerance"))
+    prim.CreateAttribute("cycles:deep_exclude_holdouts", Sdf.ValueTypeNames.Bool).Set(
+        bool(top.evalParm("deepexcludeholdouts")))
+    UsdRender.Settings(stage.GetPrimAtPath(top.evalParm("primpath"))).GetProductsRel().AddTarget(
+        product.GetPath())
+"""
+
+
 # Cryptomatte layers: (parm, layer name). Each render var holds two ranks of a layer.
 CRYPTOMATTE = [
     ("aov_cryptomatte_object", "CryptoObject"),
@@ -762,8 +790,12 @@ def build_contents(subnet, sockets, ds_dir):
     checkpoint.setInput(0, split_switch)
     checkpoint.parm("python").set(CHECKPOINT_SCRIPT)
 
+    deep = subnet.createNode("pythonscript", "deep")
+    deep.setInput(0, checkpoint)
+    deep.parm("python").set(DEEP_SCRIPT)
+
     default = subnet.createNode("configurelayer", "default_rendersettings")
-    default.setInput(0, checkpoint)
+    default.setInput(0, deep)
     default.parm("setrendersettings").setExpression('ch("../setlayerrendersettings")')
     default.parm("rendersettings").set(string_ref("primpath"))
 
@@ -843,6 +875,35 @@ def top_parameters(sockets, reference):
              "samples, scene), continue from its samples. Otherwise the render starts from the "
              "first sample."))
     group.append(checkpointing)
+
+    # Deep output: Karma's Deep Camera Map toggle and file, Cycles' slot settings.
+    deep = hou.FolderParmTemplate("folder_deep", "Deep Output",
+                                  folder_type=hou.folderType.Collapsible)
+    deep.addParmTemplate(hou.ToggleParmTemplate(
+        "outputdeep", "Deep Camera Map", default_value=False,
+        help="Write a deep OpenEXR (R G B A Z ZBack) of the beauty, for final renders (husk). "
+             "Surfaces only: volumes, the background and lights seen directly are not in it."))
+    deep.addParmTemplate(hou.StringParmTemplate(
+        "dcmfilename", "DCM Filename", 1,
+        default_value=("$HIP/render/$HIPNAME.$OS.deep.$F4.exr",),
+        string_type=hou.stringParmType.FileReference,
+        disable_when="{ outputdeep == 0 }",
+        help="Deep EXR file to write. Keep the frame in the name."))
+    deep.addParmTemplate(hou.IntParmTemplate(
+        "deepslots", "Deep Slots", 1, default_value=(8,), min=1, max=64, min_is_strict=True,
+        max_is_strict=True, disable_when="{ outputdeep == 0 }",
+        help="Deep samples per pixel. Each slot holds one object at one depth; more layers merge "
+             "into the last slot. Each slot takes 32 bytes per pixel of device memory."))
+    deep.addParmTemplate(hou.FloatParmTemplate(
+        "deepztolerance", "Z Tolerance", 1, default_value=(0.001,), min=0.000001, max=0.1,
+        disable_when="{ outputdeep == 0 }",
+        help="Relative depth within which hits of one object share a deep sample."))
+    deep.addParmTemplate(hou.ToggleParmTemplate(
+        "deepexcludeholdouts", "Exclude Holdouts", default_value=False,
+        disable_when="{ outputdeep == 0 }",
+        help="Leave holdout objects out of the deep samples. By default they are black opaque "
+             "samples, like Karma's."))
+    group.append(deep)
 
     # Camera and resolution like the Render Settings LOP, including its prim and resolution
     # choosers.

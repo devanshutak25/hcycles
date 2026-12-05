@@ -18,7 +18,8 @@
                                     "cycles:texture_resolution_render", "cycles:volume_resolution",
                                     "cycles:bvh_time_steps",
                                     "cycles:use_curves_bvh" ],
-        "diskproducttypes" : [ "cycles:checkpoint", "karma:checkpoint" ],
+        "diskproducttypes" : [ "cycles:checkpoint", "karma:checkpoint", "cycles:deep",
+                               "karma:deep" ],
         "husk.default_output" : "cycles.exr",
         "husk.metadata" : {
             "float OpenEXR:frame"               : "$frame",
