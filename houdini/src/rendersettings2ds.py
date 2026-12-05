@@ -1082,7 +1082,8 @@ GEOMETRY_SETTINGS = {
                                                                 "default": 0.0},
     "primvars:cycles:object:curve_shape": {"type": "menu", "default": "ribbon",
                                            "enum_values": {"ribbon": "Ribbons",
-                                                           "thick": "3D Curves"}},
+                                                           "thick": "3D Curves",
+                                                           "oriented": "Oriented Ribbons"}},
     "primvars:cycles:object:ao_distance": {"type": "float", "default": 0.0},
     "primvars:cycles:object:lightgroup": {"type": "string", "default": ""},
     "primvars:cycles:object:pass_id": {"type": "int", "default": 0},
@@ -1201,8 +1202,10 @@ GEOMETRY_LAYOUT = [
         P("Curves", [
             S("primvars:cycles:object:curve_shape", "Shape",
               "Form of this object's curves: Ribbons render them as flat ribbons with rounded "
-              "normals, 3D Curves as circular 3D geometry. Wins over Karma's Render Curves As "
-              "(karma:object:curve_style); when neither is set, the Shape render setting is used."),
+              "normals, 3D Curves as circular 3D geometry, Oriented Ribbons as flat ribbons "
+              "facing the curve normals (the object's +Z axis without normals). Wins over "
+              "Karma's Render Curves As (karma:object:curve_style); when neither is set, the "
+              "Shape render setting is used."),
         ], open=True),
         P("Light Group", [
             S("primvars:cycles:object:lightgroup", "Light Group",
