@@ -881,8 +881,8 @@ def top_parameters(sockets, reference):
                                   folder_type=hou.folderType.Collapsible)
     deep.addParmTemplate(hou.ToggleParmTemplate(
         "outputdeep", "Deep Camera Map", default_value=False,
-        help="Write a deep OpenEXR (R G B A Z ZBack) of the beauty, for final renders (husk). "
-             "Surfaces only: volumes, the background and lights seen directly are not in it."))
+        help="Write a deep OpenEXR (R G B A Z ZBack id) of the beauty, for final renders (husk). "
+             "Surfaces and volumes; the background and lights seen directly are not in it."))
     deep.addParmTemplate(hou.StringParmTemplate(
         "dcmfilename", "DCM Filename", 1,
         default_value=("$HIP/render/$HIPNAME.$OS.deep.$F4.exr",),

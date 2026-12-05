@@ -67,9 +67,11 @@ writing them. See [rendering.md](rendering.md#husk) for how resuming works and i
 
 The **Deep Output** folder writes a deep OpenEXR of the beauty in husk renders, like Karma's Deep
 Camera Map. Each pixel keeps up to Deep Slots layers: every surface the camera sees, directly or
-through transparency, with its coverage, depth and the light it brings back. The file has the
-channels `R G B A Z ZBack` (premultiplied, samples sorted front to back, ZIPS compression);
-flattening it gives the beauty without the background.
+through transparency, and every volume stretch between them, with its coverage, depth (a range
+for volumes: `Z` to `ZBack`) and the light it brings back. The file has the channels
+`R G B A Z ZBack id` (premultiplied, samples sorted front to back, ZIPS compression; `id` is the
+object's Cryptomatte object id, 0 for volumes); flattening it gives the beauty without the
+background. With a crop (data window) the file has the beauty's data and display windows.
 
 | Parameter | USD attribute | Default | Description |
 |---|---|---|---|
@@ -81,9 +83,14 @@ flattening it gives the beauty without the background.
 
 The Karma Render Settings LOP's deep product (type `karma:deep`, its Deep Camera Map) and USD's
 `deepRaster` products are read the same way; their deep_* attributes in any namespace are read
-too. Not in the deep file yet: volumes (their light is left out; they still dim the surfaces
-behind them), lights and the background seen directly by the camera, shadow catcher objects, and
-other render vars than the beauty. Deep colour is not denoised. The viewport writes no deep file.
+too. Of Karma's settings, DCM Z-Bias (`karma:product:dcmzbias`, an absolute depth) replaces the
+relative Z Tolerance when no tolerance is authored, DCM Of Size 3 (`dcmofsize`) adds the colour
+opacity channels `RA GA BA` (equal to `A`), and the render setting Exclude Holdouts
+(`karma:global:dcm_excludeholdouts`) works as above; DCM Compression and DCM Render Vars are not
+used. Each volume stretch between two surfaces is one deep sample (not split in depth). Not in the
+deep file: lights and the background seen directly by the camera, shadow catcher objects (their
+shadows are in the beauty's alpha only), world volumes, and other render vars than the beauty.
+Deep colour is not denoised. The viewport writes no deep file.
 
 ### Cycles tab on the Render Settings LOP
 
