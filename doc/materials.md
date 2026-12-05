@@ -412,8 +412,8 @@ it into a Cycles shader graph.
   input (object space as Cycles' object space normal map) (untested).
 - Karma's pattern nodes in a Karma Material Builder (untested), linked into a MaterialX surface
   or into a Karma Hair: Karma AO (`kma_ao`) and MtlX Ambient Occlusion as Cycles' Ambient
-  Occlusion node; Karma Rounded Edge (`kma_roundededge`) as the Bevel node, Round Mask where the
-  rounded normal differs; Karma Voronoi Noise 2D/3D (`kma_voronoinoise2d/3d`) as the Voronoi
+  Occlusion node; Karma Rounded Edge (`kma_roundededge`) as the Bevel node, Round Mask traced like
+  Karma's (rays along the surface within the radius); Karma Voronoi Noise 2D/3D (`kma_voronoinoise2d/3d`) as the Voronoi
   Texture (F1 and F2, position * frequency - offset, all four metrics); Karma Ray Switch
   (`kma_rayswitch`) from the Light Path node; Karma Distance (`kma_distance`) as one Raycast along
   the normal; Karma Melanin (`kma_melanin`) with Karma's formula (both outputs match Karma); Karma Tangent Rotate
@@ -486,8 +486,8 @@ it into a Cycles shader graph.
   pattern than Karma's, and no third nearest point (F3, `p3`): the second is used, with a warning.
 - Karma's pattern nodes are native code in Karma, so these are approximations: Karma AO and
   Ambient Occlusion sample the whole hemisphere (a cone angle other than 90 is ignored with a
-  warning); Rounded Edge rounds concave and convex edges (mode warns, the cusp angle is ignored),
-  and its mask is noisy at the edges; Distance traces one ray along the normal (samples, cone
+  warning); Rounded Edge rounds concave and convex edges (mode warns; the cusp angle applies to
+  the mask only); Distance traces one ray along the normal (samples, cone
   angle, mode and object space are ignored with a warning). The AO and Distance Trace Set and the
   Rounded Edge Trace Set (`scope`) work with the objects' trace sets (see
   [objects.md](objects.md#karma-object-settings)) on the CPU and on OptiX with SVM. As in Karma,
