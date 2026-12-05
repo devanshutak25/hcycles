@@ -217,7 +217,7 @@ BAKE_DATA_TYPES = [
     ("environment", "Environment", ("BakeEnvironment", "background", "raw", "color3f")),
 ]
 BAKE_LIGHT_TYPES = [
-    ("diffuse", "Diffuse", ("BakeDiffuse", "diffuse", "C<RD>")),
+    ("diffuse", "Diffuse", ("BakeDiffuse", "diffuse", "C<.D>")),
     ("glossy", "Glossy", ("BakeGlossy", "glossy", "C<RG>")),
     ("transmission", "Transmission", ("BakeTransmission", "transmission", "C<TG>")),
 ]
@@ -251,15 +251,6 @@ def bake_parameters(bake_folder):
         toggles.append(toggle)
     bake_folder.setParmTemplates([menu] + toggles + list(bake_folder.parmTemplates()))
 
-
-# Light path expressions using the same Cycles pass as a Blender light pass: only one of them can
-# be rendered, with or without the albedo.
-AOV_SHARED_PASS = {
-    "aov_lpe_directdiffuse": "aov_diffuse_direct",
-    "aov_lpe_indirectdiffuse": "aov_diffuse_indirect",
-    "aov_lpe_directglossyreflection": "aov_glossy_direct",
-    "aov_lpe_indirectglossyreflection": "aov_glossy_indirect",
-}
 
 # Python Script LOP inside the node: authors a render var for every enabled pass and shader AOV
 # and adds it to the render product.
@@ -374,8 +365,10 @@ elif bake_type in BAKE_LIGHT:
                                for p in ("direct", "indirect", "color"))
     part = "" if direct and indirect else "_direct" if direct else "_indirect"
     if (direct or indirect) and color:
-        add_var(name, lpe + {"": ".*L", "_direct": "L", "_indirect": ".+L"}[part], "lpe",
-                "color3f")
+        # Blender's light passes: also through diffuse transmission (C<.D>) and from emissive
+        # objects (O)
+        add_var(name, lpe + {"": ".*[LO]", "_direct": "[LO]", "_indirect": ".+[LO]"}[part],
+                "lpe", "color3f")
     elif direct or indirect:
         add_var(name, lobe + part, "raw", "color3f")
     elif color:
@@ -500,8 +493,8 @@ def aov_parameters(passes_folder):
         if folder_label == "Light Path Expressions":
             folder.addParmTemplate(hou.LabelParmTemplate(
                 "aov_lpe_note", "", column_labels=(
-                    "Karma's AOVs, with the albedo. Cycles has no LPE engine: these are the "
-                    "matching Cycles passes.",)))
+                    "Karma's AOVs, with the albedo, rendered by the light path expression "
+                    "engine.",)))
         for row_label, toggles in rows:
             label = hou.LabelParmTemplate("aov_label_" + toggles[0][0], row_label,
                                           column_labels=("",))
@@ -514,9 +507,6 @@ def aov_parameters(passes_folder):
                     help="Render the %s render var%s (%s)." % (
                         names, "s" if len(render_vars) > 1 else "",
                         ", ".join(v[1] for v in render_vars)))
-                if parm in AOV_SHARED_PASS:
-                    toggle.setConditional(hou.parmCondType.DisableWhen,
-                                          "{ %s == 1 }" % AOV_SHARED_PASS[parm])
                 toggle.setJoinWithNext(i < len(toggles) - 1)
                 folder.addParmTemplate(toggle)
         passes_folder.addParmTemplate(folder)
