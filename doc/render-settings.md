@@ -65,6 +65,26 @@ Karma Render Settings LOP's checkpoint product (type `karma:checkpoint`) is read
 Both types are disk product types in `UsdRenderers.json`, so husk hands them to Cycles instead of
 writing them. See [rendering.md](rendering.md#husk) for how resuming works and its limits.
 
+The **Deep Output** folder writes a deep OpenEXR of the beauty in husk renders, like Karma's Deep
+Camera Map. Each pixel keeps up to Deep Slots layers: every surface the camera sees, directly or
+through transparency, with its coverage, depth and the light it brings back. The file has the
+channels `R G B A Z ZBack` (premultiplied, samples sorted front to back, ZIPS compression);
+flattening it gives the beauty without the background.
+
+| Parameter | USD attribute | Default | Description |
+|---|---|---|---|
+| Deep Camera Map | (`outputdeep`, LOP only) | Off | Adds a render product `Products/deep` of type `cycles:deep`. Final renders (husk) only. |
+| DCM Filename | `productName` | `$HIP/render/$HIPNAME.$OS.deep.$F4.exr` | Deep EXR file to write when the frame completes (not when it is stopped). |
+| Deep Slots | `cycles:deep_slots` | 8 | Layers per pixel (1-64). Each slot is one object at one depth; more layers merge into the last slot, which keeps the flattened image but not their depth order. 32 bytes per pixel of device memory per slot (8 slots: 530 MB at 1080p). |
+| Z Tolerance | `cycles:deep_z_tolerance` | 0.001 | Relative depth within which hits of one object share a deep sample. |
+| Exclude Holdouts | `cycles:deep_exclude_holdouts` | Off | Leaves holdout objects out. By default they are black opaque deep samples, like Karma's. |
+
+The Karma Render Settings LOP's deep product (type `karma:deep`, its Deep Camera Map) and USD's
+`deepRaster` products are read the same way; their deep_* attributes in any namespace are read
+too. Not in the deep file yet: volumes (their light is left out; they still dim the surfaces
+behind them), lights and the background seen directly by the camera, shadow catcher objects, and
+other render vars than the beauty. Deep colour is not denoised. The viewport writes no deep file.
+
 ### Cycles tab on the Render Settings LOP
 
 The stock **Render Settings LOP** gets a **Cycles** tab with the same settings. Like Houdini's other
