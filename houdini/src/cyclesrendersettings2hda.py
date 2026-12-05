@@ -122,6 +122,10 @@ AOV_FOLDERS = [
             # CPU only, like Blender's (milliseconds per pixel)
             ("aov_render_time", "Render Time",
              [("Debug Render Time", "render_time", "raw", "float")]),
+            # Rays traced per pixel, summed over the samples (CPU and GPU)
+            ("aov_ray_count", "Ray Count", [("Debug Ray Count", "ray_count", "raw", "float")]),
+            ("aov_indirect_ray_count", "Indirect Ray Count",
+             [("Debug Indirect Ray Count", "indirect_ray_count", "raw", "float")]),
         ]),
     ]),
     ("Light", [
