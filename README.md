@@ -129,7 +129,7 @@ likely to matter:
 
 Planned before version 1.0: a light path expression engine, deep EXR output, Karma parity work (per-object fake
 caustics, outline render settings and AOVs), a full MaterialX check against Karma, Ptex, instancing of
-very large point sets, native Hydra 2.0 scene indices, and AMD (HIP) and Intel (oneAPI) GPUs. After 1.0: Linux and
+very large point sets, and AMD (HIP) and Intel (oneAPI) GPUs. After 1.0: Linux and
 macOS builds, OSL ray tracing on OptiX, and a caustics solver.
 
 ## Building
@@ -306,6 +306,7 @@ node generator is ported from that repository's `shaders` branch, by Christopher
 | **Per-object settings** from constant `cycles:object:<setting>` primvars: `visible_camera`/`_diffuse`/`_glossy`/`_transmission`/`_volume_scatter`/`_shadow`, `is_shadow_catcher`, `use_holdout`, shadow caustics, shadow terminator offsets, `ao_distance`. | `30aa47d9d` |
 | **Light materials**: a Cycles material bound to a sphere, rect, disk or distant light shades it, like a Blender light's node tree; the color temperature multiplies its strength; the Light LOP's texture, IES, cone and light filters are then ignored with a warning ([doc/lights.md](doc/lights.md#light-materials-node-networks)). | `b5954c41f` |
 | **Deferred viewport syncs** (opt-in with `HD_CYCLES_DEFER_SYNC=1`, off by default since it made the edit stall about 240 ms longer): viewport edits are deferred only when the resync scene index exists to sync them again, otherwise they wait for the scene lock; `HD_CYCLES_TIMING_LOCK=1` also prints the number of deferred prims and which prims and materials were synced again, to diagnose viewport edits that do not show. | `c271d4c2b` |
+| **Native Hydra 2.0 prims** (on by default; `HD_CYCLES_SCENE_INDEX_OBSERVER=0` turns it off): a scene index observer creates and syncs materials, lights with their volume fields, and meshes, curves, points and volumes straight from Houdini's scene index instead of through Hydra 1.0's render index. Geometry keeps a small handle prim in the render index for viewport picking, purpose (render tag) toggles and instancer edits; instancers and instanced lights stay render index prims. Renders are bit-identical to the render index path ([doc/rendering.md](doc/rendering.md#husk)). | `08b54e5ef`, `5a770a0b2`, `c6c4e14a2`, `72b3f794e`, `b0a42e20d`, `773405c30` |
 | **Principled BSDF Transmission Roughness** (core Cycles): a separate roughness for the refraction (default -1 uses Roughness, so existing scenes do not change), as two glass closures when it differs; on the Cycles Principled BSDF node's Transmission panel. MaterialX `standard_surface` `transmission_extra_roughness` uses it instead of mixing two Principled BSDFs, so the reflection keeps `specular_roughness`. | `c7d6981b8`, `8a74e0d2e` |
 | **Karma curve style, width scale and object properties**: Karma's Render Curves As (`karma:object:curve_style`), per object or as the render setting default, picks the curve shape (Flat Ribbons = ribbon, the other styles round tubes; Oriented Ribbons render as tubes with a warning); a per-object `cycles:object:curve_shape` (ribbon / thick) wins over it. Width Scale multiplies curve and point radii, Fix Shadow Terminator off sets the shadow terminator geometry offset to 0, and live edits of these primvars rebuild the curves or radii. Properties Cycles has no equivalent for warn: Render Points As discs, Cull Backface, Single Sided off on rect and disk lights, Light Geometry Casts Shadow. | `1909daaf6` |
 | **Karma fake caustics**: Karma Material Properties' caustics and fake caustics settings (`karma:causticsenable`, `karma:fakecaustics*`), only when authored (native Cycles materials too), make shadow rays see through glass with a transparency tinted by the refractive lobes' color, Fresnel darkening, color and opacity. Area and dome light caustics are still path traced and add to it unless Refractive caustics are off; the tint is not yet calibrated against Karma ([doc/materials.md](doc/materials.md#materialx-and-karma-materials)). | `8b2ef3540` |
@@ -384,6 +385,7 @@ New Houdini-only source: `src/hydra/houdini_volume.{h,cpp}` (volumes from SOPs a
 New source built with `hdMtlx`: `src/hydra/materialx.{h,cpp}` (MaterialX translation).
 
 New source: `src/hydra/resync_scene_index.{h,cpp}` (re-sync scene index).
+New source: `src/hydra/si_observer.{h,cpp}` (Hydra 2.0 scene index observer: materials, lights, geometry).
 
 Modified upstream files: `src/hydra/{camera,curves,display_driver,field,geometry,instancer,light,material,mesh,node_util,output_driver,plugin,pointcloud,render_delegate,render_pass,session,util,volume}`,
 `src/hydra/resources/plugInfo.json`,
