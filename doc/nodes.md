@@ -268,7 +268,7 @@ Node type `cycles_fresnel`. Outputs: Fac.
 
 ### Cycles Geometry
 
-Node type `cycles_geometry`. Outputs: Position, Normal, Tangent, True Normal, Incoming, Parametric, Backfacing, Pointiness, Random Per Island.
+Node type `cycles_geometry`. Outputs: Position, Normal, Tangent, True Normal, Incoming, Parametric, Backfacing, Pointiness, Random Per Island, Ray Origin.
 
 
 ### Cycles Curves Info
