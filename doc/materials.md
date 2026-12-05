@@ -630,7 +630,12 @@ it into a Cycles shader graph.
   numbering differs (the flakes match); `chiang_hair_roughness` outputs the raw roughness, which
   Cycles' hair BSDF maps itself; Cycles' safe math returns 0 where Karma gives NaN or inf (for
   example a degenerate `hinvlinear`, octaves or diminish below range); without a frame range,
-  `frame` and `time` are one frame apart (Cycles frame 1, Karma frame 0).
+  `frame` and `time` are one frame apart (Cycles frame 1, Karma frame 0). Images without a color
+  space follow the color space stored in the file: a TGA written with gamma 1.0 (the TestSuite's
+  `cloth.tga`) is read as linear, while Karma reads every 8-bit file as sRGB. The MaterialX color
+  spaces `gamma18`, `gamma22` and `gamma24` are pure gamma curves on Rec.709 primaries (Karma
+  reads them all alike). Image texels at a magnified or minified scale and the border of a
+  `constant` address mode filter differently (Karma filters the texel footprint, Cycles samples it).
 - Disney shaders (untested): the sheen is Cycles' microfiber sheen, the clearcoat a coat of IOR 1.5
   with roughness 1 - gloss (as MaterialX's `disney_principled` graph), and `disney_brdf_2012`'s subsurface
   is subsurface scattering with Cycles' default radius. `disney_bsdf_2015`: a scatter distance above 0
@@ -768,7 +773,7 @@ it into a Cycles shader graph.
 - Arrays (`arrayappend`) are not supported.
   Unsupported nodes output zero (an unsupported matrix node outputs the identity) and print a warning. A
   matrix value that does not parse is also read as the identity, with a warning.
-- An input that is connected or set to a non-default value but that the translation of its node does not use prints "input `<name>` of `<node>` ... is not supported: ignored" (husk log and the `cyclesWarnings` render stat).
+- An input that is connected or set to a non-default value but that the translation of its node does not use prints "input `<name>` of `<node>` ... is not supported: ignored" (husk log and the `cyclesWarnings` render stat). Inputs without an effect in the chosen mode, in MaterialX too, do not warn (for example `retroreflective` of a `dielectric_bsdf` in `scatter_mode` T, UsdPreviewSurface `metallic` and `ior` in the specular workflow).
 - Editing any parameter of a MaterialX material rebuilds the whole Cycles shader.
 
 To see what the delegate receives, set the environment variable `HD_CYCLES_MTLX_DEBUG=1`; each
