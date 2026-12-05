@@ -20,6 +20,23 @@
                                     "cycles:use_curves_bvh" ],
         "diskproducttypes" : [ "cycles:checkpoint", "karma:checkpoint" ],
         "husk.default_output" : "cycles.exr",
+        "husk.metadata" : {
+            "float OpenEXR:frame"               : "$frame",
+            "float OpenEXR:FramesPerSecond"     : "$fps",
+            "string OpenEXR:husk:command"       : "$command_line",
+            "string OpenEXR:husk:usd_file"      : "$usdfile",
+            "string OpenEXR:Software"           : "Cycles ${render_stats.rendererVersion[0]}.${render_stats.rendererVersion[1]}.${render_stats.rendererVersion[2]} (husk $husk_version)",
+            "mat4d OpenEXR:worldToCamera_d"     : "${render_stats.world_to_camera}",
+            "mat4d OpenEXR:worldToNDC_d"        : "${render_stats.world_to_screen}",
+            "mat4f OpenEXR:worldToCamera"       : "${render_stats.world_to_camera}",
+            "mat4f OpenEXR:worldToNDC"          : "${render_stats.world_to_screen}",
+            "float OpenEXR:clipNear"            : "${render_stats.camera_near_far[0]}",
+            "float OpenEXR:clipFar"             : "${render_stats.camera_near_far[1]}",
+            "float OpenEXR:renderMemory"        : "${render_stats.peakMemory}",
+            "memory OpenEXR:renderMemory_s"     : "${render_stats.peakMemory}",
+            "float OpenEXR:renderTime"          : "${render_stats.totalClockTime}",
+            "time OpenEXR:renderTime_s"         : "${render_stats.totalClockTime}"
+        },
         "viewstats" : [ "Samples", "Remaining", "Device", "Warnings" ],
         "statsdatapaths" : {
             "Samples"   : "cyclesSamples",
