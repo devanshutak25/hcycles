@@ -9,7 +9,7 @@ shaders can read, instancing, implicit shapes, curves, points and subdivision.
 |---|---|
 | Mesh | Triangle mesh, with optional subdivision; face sets (geometry subsets) with their own materials. Normals: vertex and face-varying normals are used, uniform (per face) normals shade the faces flat, without normals the mesh is smooth. Subdivision scheme meshes (catmullClark, loop) ignore authored normals when they are refined, and use them at refine level 0 (e.g. husk `--complexity low`), like Karma |
 | BasisCurves | Curves (hair), rendered as ribbons or 3D curves |
-| Points | Spheres, one per point, sized by `widths` |
+| Points | Spheres, one per point, sized by `widths`; discs with Karma's Render Points As (see [Points](#points)) |
 | ParticleField3DGaussianSplat | Gaussian splats (see [Gaussian splats](#gaussian-splats)) |
 | Volume | Volume (see [volumes.md](volumes.md)) |
 | Sphere, Cube, Cone, Cylinder, Capsule, Plane | Implicit shapes, converted to meshes |
@@ -172,15 +172,16 @@ setting of the same object is not authored:
 | Velocity Blur, Instance Velocity Blur | `primvars:karma:object:vblur`, `instance_vblur` | How velocities blur, see [motion-blur.md](motion-blur.md#velocity-blur-modes). *Untested* |
 | Instance Time Samples | `primvars:karma:object:instance_samples` (on a point instancer) | Motion samples of the instances. *Untested* |
 | Render Curves As | `primvars:karma:object:curve_style` | Shape of the object's curves, see [Curves](#curves). |
+| Render Points As | `primvars:karma:object:point_style` | Shape of the object's points, see [Points](#points). |
 | Width Scale | `primvars:karma:object:width_scale` | Multiplies the radii of curves and points (not Gaussian splats). |
 | Trace sets | `primvars:karma:object:custom_tracesets`, `primvars:karma:object:tracesets` | The trace sets the object belongs to (names separated by spaces, tabs or commas), for the trace set of Karma AO, Distance and Rounded Edge nodes (see [materials.md](materials.md#materialx-and-karma-materials)). Used on the CPU and on OptiX with SVM shading; other devices and OSL ignore them (see below). Instances take the prototype's sets. Karma's other form, a USD collection named `karma:traceset:<name>`, is not supported yet: use the primvar. |
 | SSS Trace Set | `primvars:karma:object:sss_traceset` | The trace set that subsurface scattering of the object traces against; the object itself is always included (self hits kept). CPU and OptiX only; elsewhere subsurface scattering traces the object itself. |
 | Fix Shadow Terminator | `primvars:karma:object:smoothp` | Off sets the Geometry Offset of Shading > Shadow Terminator to 0. On keeps Cycles' default offset (0.1); Karma's own fix works differently, so lit low poly shapes do not match exactly. |
 
 Karma's Linear Blur motion style has no Cycles equivalent: Cycles always blurs transforms with
-rotation. Render Points As other than Spheres (`karma:object:point_style`) and Cull Backface
-(`karma:object:cull_backface`) have no Cycles equivalent either: points stay spheres and both
-sides of surfaces render, with a warning. Set on an object, the warning names the prim and is
+rotation. Cull Backface (`karma:object:cull_backface`) has no Cycles equivalent either: both
+sides of surfaces render, with a warning. Render Points As (`karma:object:point_style`) set as a
+render setting is not read (set it on the points): points stay spheres, with a warning. Set on an object, the warning names the prim and is
 given once per object and setting (re-syncs do not repeat it); husk prints it too. Set as a
 render setting (there is no prim), it is given once per session. Thinwall at Refract Limit
 (`karma:object:thinwallatrefractlimit`) set on an object warns the same way: Cycles has it only
@@ -300,6 +301,20 @@ their end points. Primvars follow the conversion. Use the **Curves Info** node (
 ## Points
 
 Points render as spheres with the radius `widths / 2`. All primvar interpolations work on points.
+
+**Discs:** Karma's Render Points As (`primvars:karma:object:point_style`, Render Geometry
+Settings LOP) renders the points of the object as discs of the same radius:
+
+| Render Points As | Cycles |
+|---|---|
+| Discs (0) | Discs facing the ray: from the camera they look like flat circles, and they cast round shadows |
+| Spheres (1, the default) | Spheres |
+| Oriented Discs (2) | Discs facing the point `normals` (vertex or varying interpolation). Without such normals the discs face the ray, like Karma, with a warning for the prim |
+
+Discs are two-sided: seen from behind, an oriented disc shades as a backface (the **Backfacing**
+output of Geometry is 1). Moving oriented discs keep the normals of the frame for the whole
+shutter. Discs render on the CPU, with OptiX and with CUDA; other GPU devices are *untested*
+(not built here), and oneAPI GPUs render spheres, with a warning once.
 
 **Point lifetime:** with motion blur on, points and Gaussian splats with the primvars `age` and
 `life` (seconds, as SOP Import writes Houdini's `age` and `life` point attributes) are born and die
