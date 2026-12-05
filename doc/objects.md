@@ -119,7 +119,7 @@ Shadow caustics also need **Shadow Caustics** on the light (see [lights.md](ligh
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Shape | `primvars:cycles:object:curve_shape` | (unset) | Form of this object's curves: Ribbons (`ribbon`) render them as flat ribbons with rounded normals, 3D Curves (`thick`) as circular 3D geometry. Wins over Karma's Render Curves As. Unset (control off), the scene's Shape render setting is used, see [Curves](#curves). *Untested* |
+| Shape | `primvars:cycles:object:curve_shape` | (unset) | Form of this object's curves: Ribbons (`ribbon`) render them as flat ribbons with rounded normals, 3D Curves (`thick`) as circular 3D geometry, Oriented Ribbons (`oriented`) as flat ribbons facing the curve `normals` (see [Curves](#curves); without normals, the object's +Z axis). Wins over Karma's Render Curves As. Unset (control off), the scene's Shape render setting is used, see [Curves](#curves). *Untested* |
 
 ### Shading > Light Group
 
@@ -279,8 +279,19 @@ Karma's Render Curves As maps to the Cycles shapes like this:
 |---|---|
 | Flat Ribbons (0) | Rounded Ribbons |
 | Rounded Curves (1, Karma's default) | 3D Curves |
-| Oriented Ribbons (2) | 3D Curves, with a warning (per object, naming the prim, see [Karma object settings](#karma-object-settings)): Cycles has no ribbons oriented to the curve normals |
-| USD Default Behaviour (3) | 3D Curves (USD's oriented ribbons for curves with normals are not supported) |
+| Oriented Ribbons (2) | Oriented ribbons: flat ribbons facing the curve `normals`. Without normals they face the object's +Z axis, like Karma |
+| USD Default Behaviour (3) | Oriented ribbons for curves with `normals` (USD's rule), else 3D Curves |
+
+**Oriented ribbons** are flat bands as wide as the curve, whose width runs across the curve and its
+`normals` (vertex or varying interpolation, as SOP Import writes Houdini's `N`): grass blades,
+leaves, tape. They are two-sided and flat shaded: seen from behind they shade as a backface (the
+**Backfacing** output of Geometry is 1). Normals along the curve make an edge-on ribbon invisible.
+Unlike Karma CPU, linear curves render as oriented ribbons too (as Catmull-Rom ribbons through
+their points). Moving oriented ribbons keep the normals of the frame for the whole shutter.
+Oriented ribbons render on the CPU, with OptiX and with CUDA; other GPU devices are *untested* (not
+built here), and oneAPI GPUs render ribbons facing the ray, with a warning once. As a render
+setting (Karma Render Settings LOP), Oriented Ribbons and USD Default Behaviour pick 3D Curves for
+the scene's shape (Oriented Ribbons with a warning): set them on the curves.
 
 The Karma Render Settings LOP authors Render Curves As also at its default, so a scene with one
 renders curves as 3D Curves, like Karma, unless a Cycles Shape is set. A scene with neither uses
