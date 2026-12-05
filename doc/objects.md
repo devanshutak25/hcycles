@@ -368,8 +368,9 @@ with OptiX; diffuse and shadow rays, and other GPU backends, hit the splats stoc
 splats are composited over what is behind them, but they are not in the depth, normal, position,
 Cryptomatte, object ID and motion vector AOVs, deep output or denoising albedo/normal (as with
 Karma's peeling), and a volume in front of them does not dim them. Splats with a bound material,
-relit splats, holdouts and shadow catchers stay stochastic. *Tested against Karma XPU on synthetic
-scenes only.*
+relit splats, holdouts and shadow catchers stay stochastic. Checked against Karma XPU on synthetic
+scenes and a 624k splat scan (darks within 1.2x of Karma, less grain at 4 samples than stochastic at 64
+samples); the scan's colors stay about 20 % less saturated than Karma's in both modes.
 
 **Relighting:** splats normally show their captured radiance and ignore the scene's lights.
 Turn on **Relight** in the Gaussian Splats folder on the Cycles tab of a Render Geometry Settings
