@@ -229,8 +229,7 @@ Limits:
 Karma's **gobo**, **gel**, **barndoor**, **blocker** and **attenuation** light filters (Light
 Filter Library LOP, or the Karma Blocker Light Filter LOP, assigned with the light's Light Filters
 parameter, `light:filters`) are supported on all lights except geometry lights
-(cylinder lights only take the gel and the constant tint, intensity and exposure), matched against
-Karma CPU renders:
+(cylinder lights take no attenuation, as in Karma), matched against Karma CPU renders:
 
 - **Gel**: Tint, Intensity, Exposure, Diffuse and Specular as multipliers of the light. Gamma
   raises the light (color times intensity and exposure) to the power and Contrast scales it around
@@ -259,6 +258,8 @@ Karma CPU renders:
   Unauthored Intensity and Falloff are 0 and 0.1, as the LOP authors them, and a capsule's Height
   is between the centers of its caps. *Not yet matched against Karma*: the rounded corner (here a
   radius). Moving a Space prim other than the filter does not update the light in the viewport.
+  Blockers work on every light, dome and distant lights included, as in Karma (not on dome and
+  distant lights with OSL shading).
 - **Attenuation**: changes how the light falls off with the distance from the light, with
   Houdini's formulas (`kma_lfilter_attenuation` in `usd_light.h`): Half Distance multiplies the
   light by D^2 x H / (H + D) (half the light at the Distance H), Quadratic Polynomial by D^2 / (a +
@@ -275,9 +276,13 @@ Karma CPU renders:
   `kma_light_projection`) is translated as MaterialX nodes in the light's shader. The projection
   node gives `uv`, `z` (the distance from the light) and `valid`; Orthographic is not supported.
 
-Limits: RenderMan's filters are ignored with a warning, and so are attenuations and
-blockers of dome, distant and cylinder lights and the connected inputs of blockers. Gobos and
-barndoors of dome, distant and cylinder lights only apply their tint, intensity and exposure, and a Light Projection of a dome or distant light gives uv 0.5, z 1 and valid 1. A gobo
+Limits: RenderMan's filters are ignored with a warning, and so are attenuations of dome,
+distant and cylinder lights (Karma ignores them too) and the connected inputs of blockers. Gobos
+and barndoors of dome and distant lights only apply their tint, intensity and exposure (Karma
+projects a dome's gobo and a barndoor cuts a distant light's disc), and a Light Projection of a
+dome or distant light gives uv 0.5, z 1 and valid 1. Cylinder lights cut barndoors as a light
+without a cone, along their -Z, and project gobos from their center (*not matched against Karma*,
+which softens a cylinder's gobo over its length). A gobo
 map that is not found (or a UDIM map) gives no gobo. Diffuse and Specular other than 0 or 1 (other
 than 1 on cylinder lights) count as 1, and connected inputs of cylinder light filters use their
 defaults. A gel can make the light negative (contrast on a dim light): it then subtracts light, as in Karma. Light filter linking is not supported: the filters of a
@@ -339,7 +344,8 @@ nothing selected, set the Assign Material LOP's primitives by hand.
   the gobo, barndoor, blocker and attenuation light filters are ignored, with a warning in the render stats. Build
   them as nodes in the material (IES Texture, Image Texture on UV, Light Falloff, ...).
 - Light Path ray-type outputs (Is Camera Ray, Is Diffuse Ray, ...) are always 0 when a light is shaded: use the
-  light's Visibility toggles instead. Ray Length and Ray Depth work.
+  light's Visibility toggles instead. Ray Length and Ray Depth work. Geometry Ray Origin is the lit
+  point (where the ray to the light started), also for dome and distant lights.
 - Texture Coordinate UV and Geometry Parametric give the position on rect, disk and sphere lights.
   On rect and disk lights an image on UV is oriented like the light's own texture (`inputs:texture:file`) and
   like Karma, not mirrored.
