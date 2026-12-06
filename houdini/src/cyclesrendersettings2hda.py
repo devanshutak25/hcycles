@@ -244,6 +244,10 @@ AOV_FOLDERS = [
     ]),
 ]
 
+# Row label parameters are named after the row's first toggle. Rows whose first toggle changed
+# keep the name older nodes saved, so their scenes load without unknown parameters.
+ROW_LABEL_PARMS = {"aov_lpe_combinedemission": "aov_label_aov_lpe_directemission"}
+
 # Karma's LPE Light Mode of its AOVs (karmautils._AOVS) for Split per LPE Tag: 1 = a render var per
 # light tag, 2 = also one for the emissive objects. The others are not split.
 LPE_SPLIT = {
@@ -664,8 +668,9 @@ def aov_parameters(passes_folder):
                     "engine.",)))
             folder.addParmTemplate(lpe_split_folder())
         for row_label, toggles in rows:
-            label = hou.LabelParmTemplate("aov_label_" + toggles[0][0], row_label,
-                                          column_labels=("",))
+            label = hou.LabelParmTemplate(
+                ROW_LABEL_PARMS.get(toggles[0][0], "aov_label_" + toggles[0][0]), row_label,
+                column_labels=("",))
             label.setJoinWithNext(True)
             folder.addParmTemplate(label)
             for i, (parm, toggle_label, render_vars) in enumerate(toggles):
