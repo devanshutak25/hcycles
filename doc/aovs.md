@@ -189,6 +189,15 @@ The Cryptomatte metadata (layer names, hash type, conversion and the manifest of
 into the EXR header by `husk`, so Nuke's and other Cryptomatte tools can pick objects by name.
 Write Cryptomatte to EXR; other formats cannot hold the metadata.
 
+The Cryptomatte COP's picker (its viewer state, entered with Enter over the viewer) needs the
+manifest as a layer property. Houdini sets it only on layers loaded from an EXR file (File COP,
+Source File). Layers from the Solaris viewport (Slap Comp Import COP) and from a Live Render LOP
+carry no manifest with any renderer, Karma included, so the picker shows "Layer is not a valid
+cryptomatte !" there (the Cryptomatte COP help says so). With these layers, type the prim paths
+into the Cryptomatte COP's Selection (for example `/World/geo/sphere1`): the COP hashes the names
+itself, so the mask works without a manifest. Wildcards, Populate Selection from Manifest and the
+picker need a rendered EXR.
+
 Use the Cryptomatte toggles of the Cycles Render Settings LOP. The Cryptomatte render vars of the
 Karma Render Settings LOP use Karma-specific sources and do not produce Cryptomatte with Cycles.
 
