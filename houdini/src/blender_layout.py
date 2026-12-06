@@ -77,8 +77,9 @@ LEADING_SOCKETS = {
     "color": [("value", "Color")],
 }
 
-# Cycles nodes without a Houdini node (and help page) yet.
-HIDDEN_NODES = set()
+# Cycles nodes without a Houdini node (and help page) yet. light_filter_link: internal, the
+# delegate adds it to light shaders for USD filterLink (light filter linking).
+HIDDEN_NODES = {"light_filter_link"}
 
 # Cycles sockets that Blender sets internally and that are not useful to edit.
 INTERNAL_SOCKETS = {
