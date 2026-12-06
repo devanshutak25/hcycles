@@ -126,6 +126,8 @@ Events and prefixes beyond the light events:
 - `B` is a ray that leaves the scene, after any number of events. Its value is the path's
   throughput (the coverage), not the background color; the dome itself stays `L`. Karma's
   alpha planes use it, for example `!C<TG>*B` (Alpha, `alphatransmission`).
+- `A` and `B` reach only the expressions that name them, as in Karma: `C<RD>.*` is the same as
+  `C<RD>.*[LO]` and `C.*` the beauty; `C<RD>.*A` or `C.*B` take the albedos or the coverage.
 - `!X` is `1 - X` per color channel, not clamped (an emissive object gives negative values). The
   alpha of a color4 render var is the beauty's coverage, inverted for `!` expressions.
 - `A` (albedo) is written at every scatter event: the albedo of the lobe class (as Cycles'
