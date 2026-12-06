@@ -71,7 +71,9 @@ through transparency, and every volume stretch between them, with its coverage, 
 for volumes: `Z` to `ZBack`) and the light it brings back. The file has the channels
 `R G B A Z ZBack id` (premultiplied, samples sorted front to back, ZIPS compression; `id` is the
 object's Cryptomatte object id, 0 for volumes); flattening it gives the beauty without the
-background. With a crop (data window) the file has the beauty's data and display windows.
+background. Its colors are scene linear (ACEScg with Houdini's ACES configurations), like Karma's
+Deep Camera Map, while husk writes the beauty EXR in Linear Rec.709: convert one of them before
+comparing or merging. With a crop (data window) the file has the beauty's data and display windows.
 
 | Parameter | USD attribute | Default | Description |
 |---|---|---|---|
