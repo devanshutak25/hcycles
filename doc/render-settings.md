@@ -92,9 +92,12 @@ opacity channels `RA GA BA` (equal to `A`), and the render setting Exclude Holdo
 used. Each volume stretch between two surfaces is cut into depth slices (one per 10 % of depth, at
 most half the Deep Slots), like Karma's. Lights the camera sees are samples at their depth with
 their light and no opacity; the background and distant lights are a sample at infinite depth
-(opaque with an opaque background, none with a transparent one). Not in the deep file: shadow
-catcher objects (their shadows are in the beauty's alpha only), world volumes, and other render
-vars than the beauty.
+(opaque with an opaque background, none with a transparent one). Shadow catcher objects are black
+samples at their depth; their coverage is the shadow the beauty's alpha holds (none when a Shadow
+Catcher AOV is bound, like Karma's alpha 0 Background holdouts). A world volume, or any volume with
+nothing behind it, is cut into slices down to 3 mean free paths (homogeneous volumes; heterogeneous
+ones are one sample at their start). Volume emission goes to the slice it comes from. Other render
+vars than the beauty are not written.
 Deep colour is not denoised. The viewport writes no deep file.
 
 ### Cycles tab on the Render Settings LOP
