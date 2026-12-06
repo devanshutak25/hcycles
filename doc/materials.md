@@ -7,10 +7,13 @@ Cycles renders three kinds of materials in Houdini:
 2. **Karma and MaterialX materials** (Karma Material Builder, MaterialX Standard Surface, OpenPBR,
    ...), which the delegate translates to Cycles nodes.
 3. **UsdPreviewSurface** materials, also translated.
+4. Houdini's **Principled Shader** VOP (VEX), translated from its parameters (see
+   [Principled Shader (VEX)](#principled-shader-vex)).
 
 When a material has several networks, Cycles uses its own network (render context `cycles`) first,
-then the MaterialX networks (render contexts `mtlx` and `kma`), then the universal network
-(UsdPreviewSurface). So a material can carry a Cycles version next to its Karma version, and each
+then the MaterialX networks (render contexts `mtlx` and `kma`), then a Principled Shader VEX network
+(render context `vex`), then the universal network (UsdPreviewSurface). So a material can carry a
+Cycles version next to its Karma version, and each
 renderer picks its own.
 
 ## USD Cycles Material Builder
@@ -369,6 +372,37 @@ is connected. A file that is read by both kinds is loaded twice, once per alpha 
 
 Not like Karma: data images (MaterialX `vector`/`float` outputs, or the `raw` color space) with
 straight alpha are read unpremultiplied; Karma premultiplies 8-bit ones in their sRGB encoding.
+
+## Principled Shader (VEX)
+
+Houdini's **Principled Shader** VOP (`principledshader::2.0`, in a Material Library or assigned
+from `/mat`) is a VEX shader that Cycles cannot run. Houdini also writes a UsdPreviewSurface
+version of it, but that preview has no subsurface, transmission, sheen, anisotropy or metallic.
+So the delegate reads the VEX shader's parameters (render context `vex`) and builds a Principled
+BSDF from them. Other VEX shaders (Material Builders, other VOPs) render their UsdPreviewSurface
+preview, as before.
+
+| Principled Shader parameter | Cycles translation |
+|---|---|
+| Base Color, Albedo Multiplier, Use Point Color | Base Color (times `displayColor`, 1 without it) |
+| Roughness, Metallic, IOR | Roughness and Diffuse Roughness (Karma's diffuse is rough too), Metallic, IOR. Karma's rough diffuse loses more light than Cycles' energy preserving one, so the diffuse part of the Base Color is darkened by 1 / (1 + 0.345 x Roughness), fitted to Karma CPU |
+| Reflectivity, Reflect Tint | Specular IOR Level = 0.5 x Reflectivity (it scales the reflectance at normal incidence), Specular Tint |
+| Anisotropy, Anisotropy Direction | Anisotropic (absolute value), Anisotropic Rotation = Direction / 2 (Houdini's 1 is 180 degrees), + 90 degrees for negative anisotropy |
+| Coat, Coat Roughness | Coat Weight, Coat Roughness |
+| Transparency, Transmission Color, At Distance | Transmission Weight; the transmission color is an absorption inside the object (Volume Absorption, the color reached after At Distance) |
+| Subsurface, Subsurface Distance, Subsurface Color, Scattering Phase | Subsurface Weight, Subsurface Scale = distance, Subsurface Radius = Subsurface Color (it scales the distance per channel), Subsurface Anisotropy. The base color is the subsurface color, as in Karma (a thick slab looks the same with and without subsurface). Random walk, whatever the SSS Mode |
+| Sheen, Sheen Tint | Sheen Weight, Sheen Tint |
+| Emission Color, Emission Intensity | Emission Color, Emission Strength |
+| Opacity Scale, Opacity Color, Alpha Mode, Alpha Cutoff | Alpha (the average of the opacity color); Opaque ignores it, Mask cuts out below the cutoff |
+| Textures (Use Texture) | Image Texture nodes that multiply their parameter: base color, roughness, metallic, IOR, reflectivity, anisotropy, coat, coat roughness, transparency, subsurface, subsurface distance, sheen, emission color, opacity color. Mono textures use their Channel (luminance, red, green or blue), color spaces `auto` and `linear`, wraps Repeat, Streak (extend) and Decal (black). Only the base color texture is tested |
+| Bump & Normals, Base | Normal Map (tangent space, Effect Scale = Strength) or Bump (Effect Scale = Distance) (*untested*) |
+
+Not translated: textures of the tints, transmission color and distance, dispersion and anisotropy
+direction, the UV transform, the coat normal, displacement (a VEX displacement shader is ignored
+with a warning), fake caustics, priority, Emission Illuminates Objects and the per-lobe labels.
+Karma's lobes are not Cycles', so the result is close to Karma, not equal: on a test grid of 24
+spheres every material is within 0.97 to 1.31 times Karma CPU's brightness, except a subsurface
+distance much larger than the object (Karma darker and redder).
 
 ## MaterialX and Karma materials
 
