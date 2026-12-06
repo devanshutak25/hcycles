@@ -286,8 +286,13 @@ from the sampled point of the tube (a half angle of 26.6 degrees), so a long tub
 along its length, as in Karma. A gobo
 map that is not found (or a UDIM map) gives no gobo. Diffuse and Specular other than 0 or 1 (other
 than 1 on cylinder lights) count as 1, and connected inputs of cylinder light filters use their
-defaults. A gel can make the light negative (contrast on a dim light): it then subtracts light, as in Karma. Light filter linking is not supported: the filters of a
-light apply to all objects. Editing a filter updates its lights in the viewport.
+defaults. A gel can make the light negative (contrast on a dim light): it then subtracts light, as in Karma.
+Light filter linking (USD `filterLink`, set with the Light Linker LOP) works: a linked filter applies
+only to the objects in its collection, an unlinked one to all objects. The Diffuse and Specular
+multipliers of a linked filter still apply to all objects, linked filters apply to all objects with
+OSL, and at most 32 filter link collections are used (filters beyond that apply to all objects, with
+a warning). Karma 22.0 ignores `filterLink`, so linked filters render differently from Karma.
+Lights the camera sees directly are not filtered by linked filters. Editing a filter updates its lights in the viewport.
 
 ## Dome lights
 
