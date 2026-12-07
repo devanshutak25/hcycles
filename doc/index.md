@@ -15,7 +15,7 @@ or change it will find the internals in [developers.md](developers.md).
 | Area | What is supported |
 |---|---|
 | Rendering | Solaris viewport (free view and through a camera), `husk`, USD Render ROP, TOPs (USD Render Scene, USD Render Files, ROP Fetch) |
-| Devices | NVIDIA GPUs through OptiX or CUDA, chosen automatically, and the CPU; a choice of GPUs and **Use CPU Too** for husk. AMD (HIP) and Intel (oneAPI) GPUs are not enabled |
+| Devices | NVIDIA GPUs through OptiX or CUDA, chosen automatically, and the CPU; a choice of GPUs and **Use CPU Too** for husk. Intel GPUs (oneAPI) with the separate oneAPI zip, untested; AMD (HIP) GPUs are not enabled yet |
 | Denoising | OpenImageDenoise (GPU or CPU) and the OptiX denoiser; DLSS Ray Reconstruction for the viewport in builds made with the DLSS SDK |
 | Shaders | All user-facing Cycles shader nodes (100 nodes, plus the delegate's Parallax Occlusion, Dome Texture and Outline) as VOP nodes inside a **USD Cycles Material Builder**, laid out like Blender's shader editor |
 | Other materials | Karma and MaterialX materials (Standard Surface, OpenPBR, glTF PBR, about 100 MaterialX nodes, MaterialX volumes) and UsdPreviewSurface are translated to Cycles; Houdini `.rat` and Copernicus (`op:`) textures |

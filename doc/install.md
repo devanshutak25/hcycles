@@ -11,7 +11,8 @@ variables need to be set by hand.
 - Houdini 22.0.429. Other Houdini 22.0 builds are untested; Houdini 21 and 22.5 will not load the
   plugin, because it is compiled against the USD libraries of this exact Houdini version.
 - For GPU rendering: an NVIDIA RTX 20 series GPU or newer and a driver of R535 or newer. Without a
-  supported GPU, Cycles renders on the CPU.
+  supported GPU, Cycles renders on the CPU. Intel Arc GPUs need the separate oneAPI zip (see
+  [Intel GPUs: the oneAPI zip](#intel-gpus-the-oneapi-zip)).
 
 ## Installing the zip
 
@@ -123,9 +124,24 @@ hdCycles is one more Hydra render delegate. Karma, Storm and other delegates kee
 switch between them in the viewport's renderer menu or with `husk -R <renderer>`.
 
 The plugin is built so that it can load next to Arnold (HtoA): its Embree ray tracing library is
-linked into the plugin, and the SYCL runtime that conflicts with other plugins is not shipped. It
-uses Houdini's own copies of OpenImageIO, OpenColorIO, OpenVDB, OpenImageDenoise, TBB, USD and
+linked into the plugin, and the SYCL runtime that conflicts with other plugins is not shipped
+(except in the oneAPI zip). It uses Houdini's own copies of OpenImageIO, OpenColorIO, OpenVDB, OpenImageDenoise, TBB, USD and
 MaterialX, so it does not bring library versions that clash with Houdini.
+
+### Intel GPUs: the oneAPI zip
+
+Intel Arc GPUs (Arc A and B series, Core Ultra Arc graphics) render through oneAPI, which is in a
+separate zip, `hdCycles-houdini22.0.429-win64-<version>-oneapi.zip`. It contains everything the
+standard zip does (NVIDIA and CPU rendering too), plus Intel's SYCL runtime (`sycl8.dll`) and the
+oneAPI GPU kernels. Install one zip or the other, never both.
+
+- The SYCL runtime is the library that clashes with other plugins shipping their own copy (for
+  example Arnold). If Houdini fails to load Cycles with "The specified procedure could not be
+  found", go back to the standard zip.
+- The kernels are compiled for your GPU by the Intel driver on the first render, which can take
+  several minutes; keep the Intel graphics driver current.
+- Hardware ray tracing on Intel GPUs is not used yet (the oneAPI zip uses Cycles' own BVH on the
+  GPU). The oneAPI zip has not been tested on Intel hardware yet.
 
 ### Other Cycles packages
 

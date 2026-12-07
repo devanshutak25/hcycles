@@ -91,7 +91,7 @@ supported GPU is found. To change it:
 - Set **Device** in the Device panel of the render settings (Cycles Render Settings LOP, the Cycles
   tab of the Render Settings LOP, or the viewport's display options). The choices are
   **Automatic (Best GPU)**, **GPU - OptiX**, **GPU - CUDA** and **CPU**. The menu also lists HIP
-  and oneAPI, but those devices are not enabled in this build.
+  and oneAPI: oneAPI works only with the separate oneAPI zip (Intel GPUs), HIP is not enabled yet.
 - Or set the `CYCLES_DEVICE` environment variable (`AUTO`, `OPTIX`, `CUDA` or `CPU`) when no device
   setting is authored, for example to force a CPU render from the command line:
 
