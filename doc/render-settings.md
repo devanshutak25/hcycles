@@ -294,7 +294,9 @@ Fake caustics take their values from Karma's properties: Enable Caustics
 Fresnel Darken (`fakecausticsfresneldarken`). Each value comes from the object's primvar
 (`primvars:karma:object:<name>`, Render Geometry Settings), else the material's Karma Material
 Properties (`inputs:karma:<name>` on its surface shader), else the render settings
-(`karma:object:<name>`), else Karma's default. Karma's Render Settings LOP always writes Enable
+(`karma:object:<name>`), else Karma's default. Karma's fake caustics properties can also be set per
+instance (point instancer instance primvars, or primvars on native instances); Enable Caustics per
+instance renders that instancer as one object per instance. Karma's Render Settings LOP always writes Enable
 Caustics, so in the `karma` mode that one alone does not turn fake caustics on. Objects with Cast
 Shadow Caustics (MNEE) get no fake caustics unless their own Enable Caustics is authored: MNEE
 already casts their shadow caustics. Fake caustics need transparent shadows (a material with
