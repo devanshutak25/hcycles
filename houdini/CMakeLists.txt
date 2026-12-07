@@ -66,6 +66,10 @@ target_compile_definitions(shaders_node_dump PRIVATE $<$<CXX_COMPILER_ID:MSVC>:N
 # Run the tool against Houdini's shared libraries, which it links against.
 if(WIN32)
   list(JOIN PLATFORM_BUNDLED_LIBRARY_DIRS ";" _bundled_dirs)
+  if(WITH_CYCLES_DEVICE_ONEAPI)
+    # The tool links the oneAPI kernel DLL, which stays in its build folder until install.
+    string(APPEND _bundled_dirs ";${Cycles_BINARY_DIR}/src/kernel/device/oneapi")
+  endif()
   set(_shaders_node_dump_env "PATH=${HOUDINI_ROOT}/bin;${_bundled_dirs}")
   unset(_bundled_dirs)
 elseif(APPLE)
