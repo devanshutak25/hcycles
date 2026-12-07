@@ -161,8 +161,10 @@ Limits of the expressions:
   The first one also takes about 120 MB of GPU memory for the path state. On a simple OptiX scene
   25 expressions cost about 13 % path tracing time and 100 about 25 %; on the CPU about 5 %.
   While husk renders, the render vars other than the beauty are updated less often (their readback
-  takes at most about 10 % of the render time); the beauty updates every time, and the final image
-  has all render vars.
+  takes at most about 5 % of the render time); the beauty updates every time, and the final image
+  has all render vars. All render vars of an update are read in one pass over the render buffers,
+  which NVIDIA GPUs (CUDA, OptiX) copy into page-locked host memory (about twice as fast as
+  pageable memory).
 - `C.*[LO]` reads the beauty's pass: with denoising on it is denoised like the beauty, also
   without a denoise request of its own (Karma writes it noisy unless it is denoised).
 - Spaces in an expression are ignored outside quoted tags (Karma rejects them), so `C <RD> L` is
