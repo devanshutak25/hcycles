@@ -249,7 +249,24 @@ husk also writes the image metadata Karma writes (`husk.metadata` in the plugin'
 `UsdRenderers.json`): `worldToCamera` and `worldToNDC` (float and `_d` double matrices of the render
 camera, for camera projections and cards in Nuke), `clipNear` and `clipFar`, `frame`,
 `FramesPerSecond`, `husk:command`, `husk:usd_file`, `Software` (`Cycles 5.4.0 (husk 22.0.429)`),
-`renderMemory` and `renderTime`. Karma's `HostComputer` and `Artist` are not written.
+`renderMemory` and `renderTime`, `HostComputer` (host name and CPU), `Artist` (the user name),
+`husk:usd_file_load_time`, `husk:usd_file_stats` and `husk:render_stats` (all render stats as JSON).
+
+**husk report.** Cycles reports the render stats under Karma's names too (`percent_complete`,
+`system_time`, `system_memory`, `load_time`, `render_settings`, `resolution`, `hostname`,
+`cpu_brand`, `username`, `threads`, `engine` = the Cycles device type, `aov_buffers`), so:
+
+- `husk -V 2` (or higher) prints a report at the end of each frame like Karma's: the frame heading
+  with the host, Cycles' samples, device, load and render time, Cycles' peak memory and warnings,
+  then the wall clock and CPU times and the process memory (`husk -V 3` also lists the AOV buffers
+  and their memory; `-V 9` dumps every stat). The printer is `cycles_stats.py`
+  (`husk.verbose_callback` in `UsdRenderers.json`), a subclass of Houdini's `karma_stats.py`.
+- `renderstatsreport image.exr` writes the HTML render report of a Cycles image. Karma-only
+  sections stay empty (ray depths, timings, light and shader counts); Cycles does not count rays,
+  so the ray chart shows zeros. Cryptomatte ranks (`CryptoObject00`, ...) are listed as crypto
+  data layers of `CryptoObject`, as Karma's.
+- `system_memory` is the process memory (as Karma's); `peakMemory` / `totalMemory` (and the
+  `renderMemory` metadata) stay the memory Cycles allocated.
 
 ## Performance and responsiveness
 
