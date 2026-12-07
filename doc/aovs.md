@@ -230,6 +230,24 @@ changing primvar AOVs updates the render without a restart.
 A render var with source type `primvar` (or a source name starting with `primvars:`) does the same
 when you author render vars yourself.
 
+### Outlines
+
+With **Outlines** on (Cycles Render Settings LOP, see
+[render-settings.md](render-settings.md#outlines), or Karma's Outlines settings), every material
+writes the lines to shader AOVs. Add a render var for each one you want, with the AOV name as its
+source name (source type `raw`, see [Authoring render vars yourself](#authoring-render-vars-yourself)):
+
+| AOV | Written | Contents |
+|---|---|---|
+| `outline` | always with Outlines on | All lines after Intensity and Fit Min / Fit Max: as a color render var the line color times the line, as a float render var the line (0..1) |
+| `outline_contour` | with Line Types to AOVs | Contour lines (silhouettes and overlaps), 0..1 |
+| `outline_crease` | with Line Types to AOVs | Crease lines (hard edges), 0..1 |
+| `outline_depth` | with Line Types to AOVs | Depth lines (folds over a far surface), 0..1 |
+
+With Apply to Beauty off, the lines are only in these AOVs, so they can be composited later.
+Materials without outlines (world, lights, volume-only materials) write 0. OSL on OptiX writes 0
+(no lines there).
+
 ### Light Groups
 
 The **Light Groups** list renders one image per light group, with Blender's name

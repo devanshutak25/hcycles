@@ -417,7 +417,7 @@ reflections and refractions. The Karma Render Settings LOP's Outlines settings
 |---|---|---|---|
 | Outlines | `cycles:outline:enable` | Off | Draw outlines on every surface. Stencil rays are traced on every camera hit (and reflection hit with Secondary Rays): expect longer renders. |
 | Apply to Beauty | `cycles:outline:apply` | On | Draw the lines over the beauty, as an emission of the line color; off writes them only to the `outline` AOV. |
-| Line Types to AOVs | `cycles:outline:lines_aovs` | Off | Also write the `outline_contour`, `outline_crease` and `outline_depth` AOVs. |
+| Line Types to AOVs | `cycles:outline:lines_aovs` | Off | Also write the `outline_contour`, `outline_crease` and `outline_depth` AOVs (add render vars of these names, see [AOVs](aovs.md#outlines)). |
 | Radius Scale | `cycles:outline:radius` | 1 | Scale of each object's outline radius (Karma's object Radius, 0.002 by default: the tangent of the stencil cone angle). |
 | Depth Threshold Scale | `cycles:outline:depth_threshold` | 1 | Scale of each object's depth threshold (0.5 by default). |
 | Depth Blend | `cycles:outline:depth_blend` | 0 | 0 keeps the width on screen at any distance, 1 makes far lines thinner. |

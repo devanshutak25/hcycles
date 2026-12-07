@@ -297,8 +297,11 @@ expands the node into standard Raycast and math nodes (about 17 nodes per ray), 
 SVM on every device and with OSL on the CPU, but not with OSL on OptiX: there the outputs are 0 (no Raycast there, see
 [osl.md](osl.md#limits)). Rays for other ray types (diffuse bounces, shadows) are not traced, and
 the outputs are 0 there. More samples and stencils give wider, smoother lines and cost render
-time. The render settings and AOVs of Karma's outlines are not read yet. The Outline node is
-*untested*.
+time. To draw lines on every surface without editing materials, use the **Outlines** render
+settings instead (they also read Karma's outline settings and write the outline AOVs): see
+[Render settings](render-settings.md#outlines) and [AOVs](aovs.md#outlines). The lines were
+compared with Karma's outlines on test scenes (contours, creases and depth lines on the near
+side of an edge, same placement).
 
 ### Geometry node: Pointiness and Random Per Island
 
