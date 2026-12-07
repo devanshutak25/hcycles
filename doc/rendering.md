@@ -203,6 +203,29 @@ resolution (*untested* in the GUI). Final renders always use full resolution. DL
 made with the DLSS SDK: the shareable zip is currently built without it, so there DLSS always
 falls back.
 
+### Temporal denoising
+
+**Temporal** (OptiX only, off by default) aims to reduce the flicker of denoised frame sequences. husk keeps
+one Cycles session for all frames of a sequence, and the OptiX denoiser keeps each frame's denoised
+image: the next frame is denoised with OptiX's temporal model, from that image moved along the
+motion vectors (Cycles renders a hidden motion pass for it). This needs:
+
+- a final render (husk, the USD Render ROP) with the OptiX denoiser on an NVIDIA GPU (a CPU render denoises
+  with OpenImageDenoise instead, so the setting does nothing there);
+- motion blur off (Cycles writes no motion vectors with motion blur);
+- the frame number (`houdini:frame`, which Houdini and husk set).
+
+Otherwise a warning says why and each frame is denoised on its own. The first frame of a sequence,
+the first frame after a camera switch, after a skipped frame (frames 1, 2, 5: frame 5) and after a
+resolution change have no previous frame and get the normal denoiser. Only the beauty is denoised
+temporally; light groups and light passes are denoised per frame. Large renders that Cycles splits
+into tiles are denoised per frame. Objects that deform without motion samples or velocities give
+no motion vectors and can ghost. The viewport ignores the setting.
+
+The gain is modest: in our tests (8 and 2 samples, animated seed) OptiX's temporal model reduced the
+blotchy, low-frequency flicker by 8-15 %, with no change in the pixel-level flicker and a slightly
+larger error against a converged image. Compare a few frames with it on and off before using it.
+
 ## Texture cache
 
 Cycles can render from tiled, mipmapped `.tx` textures, loading only the tiles and mip levels a

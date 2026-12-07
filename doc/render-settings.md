@@ -203,6 +203,7 @@ The **Denoise** toggle in the panel header turns the panel on; the other setting
 | Start Sample | `cycles:integrator:denoise_start_sample` | 0 | Sample to start denoising the interactive render at. Also in the viewport display options. |
 | Use GPU | `cycles:integrator:denoise_use_gpu` | On | Run the denoiser on the GPU when available. Also in the viewport display options. |
 | Passes | `cycles:denoising_input_passes` | Albedo and Normal | Passes used by the denoiser to distinguish noise from shader and geometry detail in final renders, like Blender's. Choices: None (`none`), Albedo (`albedo`), Albedo and Normal (`albedo_normal`). Final renders only: the viewport uses Viewport Passes. An authored `cycles:integrator:denoiser_passes` (the Cycles bitmask) wins. |
+| Temporal | `cycles:denoising_temporal` | Off | OptiX only: denoise frame sequences with OptiX's temporal denoiser, which takes the previous frame's denoised image and the motion vectors, for less flicker. Final renders (husk, USD Render ROP) without motion blur; see [rendering.md](rendering.md#temporal-denoising). |
 | Viewport Passes | `cycles:preview_denoising_input_passes` | Albedo | The same for the viewport (Blender's viewport default is Albedo). DLSS uses its own passes. Also in the viewport display options. |
 
 ### Sampling > Path Guiding
