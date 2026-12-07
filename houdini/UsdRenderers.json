@@ -26,6 +26,11 @@
             "float OpenEXR:FramesPerSecond"     : "$fps",
             "string OpenEXR:husk:command"       : "$command_line",
             "string OpenEXR:husk:usd_file"      : "$usdfile",
+            "float OpenEXR:husk:usd_file_load_time" : "$usdfile_load_time",
+            "string OpenEXR:husk:usd_file_stats" : "$usdfile_stats",
+            "string OpenEXR:husk:render_stats"  : "$render_stats",
+            "string OpenEXR:HostComputer"       : "${render_stats.hostname} - ${render_stats.cpu_brand}",
+            "string OpenEXR:Artist"             : "${render_stats.username}",
             "string OpenEXR:Software"           : "Cycles ${render_stats.rendererVersion[0]}.${render_stats.rendererVersion[1]}.${render_stats.rendererVersion[2]} (husk $husk_version)",
             "mat4d OpenEXR:worldToCamera_d"     : "${render_stats.world_to_camera}",
             "mat4d OpenEXR:worldToNDC_d"        : "${render_stats.world_to_screen}",
@@ -38,6 +43,8 @@
             "float OpenEXR:renderTime"          : "${render_stats.totalClockTime}",
             "time OpenEXR:renderTime_s"         : "${render_stats.totalClockTime}"
         },
+        "husk.verbose_callback" : "cycles_stats.py",
+        "husk.verbose_interval" : 0.5,
         "viewstats" : [ "Samples", "Remaining", "Device", "Warnings" ],
         "statsdatapaths" : {
             "Samples"   : "cyclesSamples",
