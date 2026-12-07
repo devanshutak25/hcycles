@@ -368,8 +368,11 @@ with OptiX; diffuse and shadow rays, and other GPU backends, hit the splats stoc
 splats are composited over what is behind them. They are in the deep output (one sample per splat
 and depth bucket, flattening to the beauty exactly), in Cryptomatte (object, material, asset) and in
 the depth, normal, position, object ID and material ID passes (the splat at which the splats' alpha
-reaches the alpha threshold). They are not in the roughness, UV, motion vector, denoising
-albedo/normal or shader AOVs. Splats with a bound material,
+reaches the alpha threshold). Depth-peeled splats are also in mist, roughness, UV, motion vector and
+the denoising passes (the splats have no albedo or normal: what is behind them counts at their
+transmittance), as stochastic splats. Not in the AO pass. The default splat shader writes no shader
+AOVs in either mode. Deep samples of peeled splats add up to the beauty also with a direct light
+clamp. Splats with a bound material,
 relit splats, holdouts and shadow catchers stay stochastic. Checked against Karma XPU on synthetic
 scenes and a 624k splat scan: tone, saturation and coverage within 3 % of Karma's depth peeling,
 with less grain at 4 samples than stochastic at 64. Splats inside a volume are hit stochastically, so
