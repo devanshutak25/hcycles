@@ -73,6 +73,8 @@ SESSION_SETTINGS = {
     "cycles:preview_denoising_input_passes": {"type": "menu", "default": "albedo",
                                               "enum_values": {"none": "None", "albedo": "Albedo",
                                                       "albedo_normal": "Albedo and Normal"}},
+    # OptiX temporal denoising of frame sequences (final renders), off by default
+    "cycles:denoising_temporal": {"type": "boolean", "default": False},
     # Blender's viewport denoising prefilter and quality, final renders use the integrator's
     "cycles:preview_denoising_prefilter": {"type": "menu", "default": "fast",
                                            "enum_values": {"none": "None", "fast": "Fast",
@@ -442,6 +444,13 @@ LAYOUT = [
                   "detail in final renders (Blender's default Albedo and Normal). Also with "
                   "DLSS, which final renders replace with OpenImageDenoise. Final renders only: "
                   "the viewport uses Viewport Passes."),
+                S("cycles:denoising_temporal", "Temporal",
+                  "Denoise frame sequences with OptiX's temporal denoiser, which uses the "
+                  "previous frame's denoised image and the motion vectors for less flicker. "
+                  "Final renders with the OptiX denoiser only, without motion blur. The first "
+                  "frame, a camera switch, a skipped frame and a new resolution are denoised "
+                  "on their own.",
+                  hidewhen="{ cycles:integrator:denoiser_type != optix }"),
                 S("cycles:preview_denoising_input_passes", "Viewport Passes",
                   "Passes used by the denoiser to distinguish noise from shader and geometry "
                   "detail in the viewport (Blender's default Albedo). DLSS uses its own passes.",
