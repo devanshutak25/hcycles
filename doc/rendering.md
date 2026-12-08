@@ -200,7 +200,8 @@ instead, and a warning says which one and why. When NVIDIA's NGX runtime fails t
 runtime), the render falls back the same way and DLSS stays off until Houdini restarts.
 **Viewport Upscale Mode** (Quality, Balanced, Performance, Ultra Performance) renders the viewport
 at a lower resolution and lets DLSS upscale the denoised color; None, the default, denoises at full
-resolution (*untested* in the GUI). Final renders always use full resolution. DLSS needs a build
+resolution (*untested* in the GUI). Final renders have their own **Final Upscale Mode** (see
+[DLSS upscaling in final renders](#dlss-upscaling-in-final-renders)). DLSS needs a build
 made with the DLSS SDK: the shareable zip is currently built without it, so there DLSS always
 falls back.
 
@@ -209,7 +210,7 @@ falls back.
 **DLSS in Final Renders** (shown for the DLSS denoiser, off by default) denoises husk renders (the
 USD Render ROP, husk on the command line) with DLSS Ray Reconstruction instead of OpenImageDenoise.
 Each frame is path traced with all its samples as usual (pixel filter, no DLSS jitter) and denoised
-once at the end, at full resolution (no upscaling in final renders). husk keeps one Cycles session
+once at the end, at full resolution (unless **Final Upscale Mode** is set, below). husk keeps one Cycles session
 for all frames of a sequence, and DLSS keeps its history from one frame to the next, moved along the
 motion vectors (Cycles exports the previous and next frame's positions for them). The first frame,
 the first frame after a camera switch, after a skipped frame (frames 1, 2, 5: frame 5), after a
@@ -227,6 +228,21 @@ In our tests (16-frame camera orbit, 4 and 16 samples) DLSS flickered 8-13 % les
 OpenImageDenoise once it had a few frames of history, with a slightly larger error against a
 converged image (5-8 %). A single frame, or the first frame of a sequence, is noticeably worse than
 OpenImageDenoise, so keep OpenImageDenoise for stills.
+
+### DLSS upscaling in final renders
+
+**Final Upscale Mode** (with **DLSS in Final Renders** on, None by default) path traces each frame of a
+husk render at a lower resolution and lets DLSS Ray Reconstruction denoise and upscale it to the full
+resolution of the render product: Quality renders at 1/1.5 of the resolution, Balanced at 0.58,
+Performance at 1/2, Ultra Performance at 1/3 (2.25, 3, 4 and 9 times fewer pixels, so as many times
+more samples in the same time). All samples of a frame go through one sub-pixel offset instead of the
+pixel filter; the offset moves from frame to frame (a Halton sequence of 8 x factor² frames, taken from
+the frame number, so a frame renders the same alone or in a sequence), and DLSS gathers the detail of
+the full resolution from the history. The same history rules apply as above: the first frames, and
+every frame with motion blur, are softer and show the aliasing of the lower resolution. Other AOVs
+(depth, IDs, user AOVs, light groups) are rendered at the lower resolution and scaled up (nearest
+pixel), and the render is not split into tiles. A scene with a shadow catcher renders at full
+resolution (Cycles cannot upscale the shadow catcher passes), still with the moving offset.
 
 ### Temporal denoising
 
