@@ -185,7 +185,7 @@ on).
 |---|---|---|
 | OpenImageDenoise (default) | GPU or CPU | High quality for final renders. **Quality** (High, Balanced, Fast) trades quality for speed. **Use GPU** runs it on the GPU when available |
 | OptiX | NVIDIA GPU | Fast, good for the viewport |
-| DLSS | NVIDIA RTX GPU, driver 620 or newer | DLSS Ray Reconstruction, viewport only |
+| DLSS | NVIDIA RTX GPU, driver 620 or newer | DLSS Ray Reconstruction, viewport (final renders with **DLSS in Final Renders**) |
 
 The other denoise settings:
 
@@ -193,15 +193,35 @@ The other denoise settings:
   used. Keep Accurate unless the guiding passes are free of noise.
 - **Start Sample** is the sample at which the viewport starts denoising.
 
-**DLSS** only denoises viewport renders. Final renders, and viewports on GPUs or drivers without
-DLSS, use OpenImageDenoise (final) or the fastest available denoiser (viewport) instead, and a
-warning says which one. When NVIDIA's NGX runtime fails to initialize (old driver, missing
+**DLSS** denoises viewport renders, and final renders only with **DLSS in Final Renders** on (see
+[DLSS in final renders](#dlss-in-final-renders)). Other final renders, and viewports on GPUs or
+drivers without DLSS, use OpenImageDenoise (final) or the fastest available denoiser (viewport)
+instead, and a warning says which one and why. When NVIDIA's NGX runtime fails to initialize (old driver, missing
 runtime), the render falls back the same way and DLSS stays off until Houdini restarts.
 **Viewport Upscale Mode** (Quality, Balanced, Performance, Ultra Performance) renders the viewport
 at a lower resolution and lets DLSS upscale the denoised color; None, the default, denoises at full
 resolution (*untested* in the GUI). Final renders always use full resolution. DLSS needs a build
 made with the DLSS SDK: the shareable zip is currently built without it, so there DLSS always
 falls back.
+
+### DLSS in final renders
+
+**DLSS in Final Renders** (shown for the DLSS denoiser, off by default) denoises husk renders (the
+USD Render ROP, husk on the command line) with DLSS Ray Reconstruction instead of OpenImageDenoise.
+Each frame is path traced with all its samples as usual (pixel filter, no DLSS jitter) and denoised
+once at the end, at full resolution (no upscaling in final renders). husk keeps one Cycles session
+for all frames of a sequence, and DLSS keeps its history from one frame to the next, moved along the
+motion vectors (Cycles exports the previous and next frame's positions for them). The first frame,
+the first frame after a camera switch, after a skipped frame (frames 1, 2, 5: frame 5), after a
+resolution change, and every frame with motion blur (no motion vectors; a warning says so) start
+without history. Motion blur is on by default in husk renders whose camera shutter is open (as in
+Karma): turn **Motion Blur** off for the history. Turn on **Animated Seed**, so the noise changes from
+frame to frame.
+
+Without a GPU, driver or NGX runtime that supports DLSS Ray Reconstruction, the render uses
+OpenImageDenoise and the log says why (`DLSS is not supported by this GPU or driver, denoising with
+OpenImageDenoise instead`). Light groups and light passes stay noisy with DLSS, as in the viewport.
+Large renders that Cycles splits into tiles are denoised without history.
 
 ### Temporal denoising
 
