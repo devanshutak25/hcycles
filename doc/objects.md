@@ -370,7 +370,9 @@ and depth bucket, flattening to the beauty exactly), in Cryptomatte (object, mat
 the depth, normal, position, object ID and material ID passes (the splat at which the splats' alpha
 reaches the alpha threshold). Depth-peeled splats are also in mist, roughness, UV, motion vector and
 the denoising passes (the splats have no albedo or normal: what is behind them counts at their
-transmittance), as stochastic splats. Not in the AO pass. The default splat shader writes no shader
+transmittance), as stochastic splats. Depth-peeled splats are also in the AO pass and in DLSS-RR's specular motion of
+reflections, with the expected values of stochastic splats (one splat per ray picked at random, so these
+two are noisy as with stochastic splats). The default splat shader writes no shader
 AOVs in either mode. Deep samples of peeled splats add up to the beauty also with a direct light
 clamp. Splats with a bound material,
 relit splats, holdouts and shadow catchers stay stochastic. Checked against Karma XPU on synthetic

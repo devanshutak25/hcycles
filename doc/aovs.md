@@ -315,7 +315,7 @@ source is one Cycles knows:
 | Source name | Source type | Result |
 |---|---|---|
 | `color`, `depth`, `normal`, `primId`, `instanceId` | `raw` | Hydra's standard AOVs: beauty, depth, normal, and the Hydra prim and instance IDs (Houdini's viewport picks with them). The IDs are written by every shader, so they are not exact on anti-aliased object edges |
-| A Cycles pass name, for example `diffuse_direct`, `mist`, `ao`, `shadow_catcher`, `emission`, `background`, `denoising_albedo` | `raw` | That Cycles pass, with a format that fits the pass |
+| A Cycles pass name, for example `diffuse_direct`, `mist`, `ao`, `shadow_catcher`, `emission`, `background`, `denoising_albedo` | `raw` | That Cycles pass, with a format that fits the pass. `denoising_backward_motion` and `denoising_specular_motion` work without a `motion` render var |
 | A light path expression | `lpe` | Its light paths, with albedo (see [Light Path Expressions](#light-path-expressions)) |
 | `CryptoObject00`, `CryptoMaterial01`, ... | `raw` | Cryptomatte ranks (two per render var) |
 | `lightgroup:<name>` | `raw` | The light group `<name>` |
