@@ -223,6 +223,11 @@ OpenImageDenoise and the log says why (`DLSS is not supported by this GPU or dri
 OpenImageDenoise instead`). Light groups and light passes stay noisy with DLSS, as in the viewport.
 Large renders that Cycles splits into tiles are denoised without history.
 
+In our tests (16-frame camera orbit, 4 and 16 samples) DLSS flickered 8-13 % less than
+OpenImageDenoise once it had a few frames of history, with a slightly larger error against a
+converged image (5-8 %). A single frame, or the first frame of a sequence, is noticeably worse than
+OpenImageDenoise, so keep OpenImageDenoise for stills.
+
 ### Temporal denoising
 
 **Temporal** (OptiX only, off by default) aims to reduce the flicker of denoised frame sequences. husk keeps
