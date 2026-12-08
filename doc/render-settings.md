@@ -467,11 +467,14 @@ Per object, Karma's Render Geometry Settings outline properties are read on mesh
 Karma's shader exports are read from a material's AOV outputs of these names (a Cycles AOV
 Output node, Karma's material AOVs, MaterialX AOV outputs): `export_outline_color` is the line
 color of the material, `export_outline_thickness` scales its radius. Ids for contour lines are
-the primvar `export_outline_id` (or the primvar an `export_outline_id` export reads): where the
-id at a stencil hit on the same object differs by more than the object's Id Threshold (0.001 by
-default), a contour line is drawn, e.g. at the borders of id regions of one mesh. Lines between
-objects are always drawn. An `export_outline_id` export that is not a primvar (a constant, a
-texture) is not read: stencil hits cannot evaluate another surface's shader. World,
+an `export_outline_id` export (a texture, a primvar), else the primvar `export_outline_id`: where
+the id at a stencil hit on the same object differs by more than the object's Id Threshold (0.001
+by default), a contour line is drawn, e.g. at the borders of id regions of one mesh or of a
+texture. The hits read the export's graph with their own attributes, position, normal and UV; an
+id graph that reads anything else of the shading point (or a texture with default coordinates)
+gives no id lines. Like Karma, lines between objects are always drawn, whatever their ids, so a
+constant id changes nothing. (Karma reads these exports from VEX shaders only, not from MaterialX
+`aov:` inputs; Cycles reads both.) World,
 light and volume-only materials get no outline. OSL on OptiX draws no lines and the outline AOVs are 0
 (Raycast is not supported there); the render itself works. Changing a setting rebuilds the materials of the running render.
 
