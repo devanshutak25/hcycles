@@ -320,7 +320,9 @@ RANGE_OVERRIDES = {
                 "depth_blend": (0.0, 1.0, True, True),
                 "samples": (1, 64, True, True),
                 "stencils": (1, 4, True, True),
-                "secondary_samples": (1, 64, True, True)},
+                "secondary_samples": (1, 64, True, True),
+                "secondary_stencils": (1, 4, True, True),
+                "id_threshold": (0.0, 1.0, True, False)},
 }
 
 
