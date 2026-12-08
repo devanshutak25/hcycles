@@ -455,7 +455,7 @@ reflections and refractions. The Karma Render Settings LOP's Outlines settings
 | Primary Rays, Primary Samples | `cycles:outline:primary`, `primary_samples` | On, 4 | Lines on surfaces the camera sees; stencil rays of the first ring. |
 | Primary Stencils | `cycles:outline:primary_stencils` | 1 | Rings of stencil rays for camera rays, each with twice the rays of the one before. |
 | Secondary Rays, Secondary Samples, Secondary Stencils | `cycles:outline:secondary`, `secondary_samples`, `secondary_stencils` | On, 4, 1 | Lines on surfaces seen in reflections and refractions; stencil rays of the first ring and rings of them. |
-| Intensity | `cycles:outline:intensity` | 1 | Opacity of the lines (0 to 10). Like Karma's, a line is the share of the stencil rays that find the edge, at most 0.75 (a straight edge 0.5): above 1 lines get more opaque, up to fully opaque. |
+| Intensity | `cycles:outline:intensity` | 1 | Opacity of the lines (0 to 10). Like Karma's, a line is the share of the stencil rays that find the edge (a straight edge 0.5, a strip thinner than the stencil 1): above 1 lines get more opaque, up to fully opaque. |
 | Fit Min, Fit Max | `cycles:outline:fit_min`, `fit_max` | 0, 1 | Remap of the line value: below Fit Min no line, above Fit Max a full line. |
 | Debug AOVs | `cycles:outline:debug` | Off | Also write the outline data of each shading point to the `export_outline_id`, `export_outline_thickness` and `export_outline_color` AOVs (Karma's Debug; add render vars of these names). |
 
@@ -467,14 +467,15 @@ Per object, Karma's Render Geometry Settings outline properties are read on mesh
 Karma's shader exports are read from a material's AOV outputs of these names (a Cycles AOV
 Output node, Karma's material AOVs, MaterialX AOV outputs): `export_outline_color` is the line
 color of the material, `export_outline_thickness` scales its radius. Ids for contour lines are
-an `export_outline_id` export (a texture, a primvar), else the primvar `export_outline_id`: where
-the id at a stencil hit on the same object differs by more than the object's Id Threshold (0.001
-by default), a contour line is drawn, e.g. at the borders of id regions of one mesh or of a
-texture. The hits read the export's graph with their own attributes, position, normal and UV; an
-id graph that reads anything else of the shading point (or a texture with default coordinates)
-gives no id lines. Like Karma, lines between objects are always drawn, whatever their ids, so a
-constant id changes nothing. (Karma reads these exports from VEX shaders only, not from MaterialX
-`aov:` inputs; Cycles reads both.) World,
+an `export_outline_id` export (a texture, a primvar the material reads); like Karma, a primvar
+`export_outline_id` alone is not read. Where the id at a stencil hit on the same object differs by
+more than the object's Id Threshold (0.001 by default), a contour line is drawn, e.g. at the
+borders of id regions of one mesh or of a texture. The hits read the export's graph with their own
+attributes, position, normal and UV; an id graph that reads anything else of the shading point (or
+a texture with default coordinates) gives no id lines. Lines between objects are always drawn,
+whatever their ids, so a constant id changes nothing (in Karma, objects that touch and have equal
+ids draw their contact lines a little lighter). Karma reads these exports from VEX shaders only,
+not from MaterialX `aov:` inputs; Cycles reads both. World,
 light and volume-only materials get no outline. OSL on OptiX draws no lines and the outline AOVs are 0
 (Raycast is not supported there); the render itself works. Changing a setting rebuilds the materials of the running render.
 

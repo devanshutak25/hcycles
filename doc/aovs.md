@@ -294,11 +294,11 @@ source name (source type `raw`, see [Authoring render vars yourself](#authoring-
 
 | AOV | Written | Contents |
 |---|---|---|
-| `outline` | always with Outlines on | All lines after Intensity and Fit Min / Fit Max: as a color render var the line color times the line, as a float render var the line (0..1; at most 0.75 at Intensity 1, like Karma's) |
+| `outline` | always with Outlines on | All lines after Intensity and Fit Min / Fit Max: as a color render var the line color times the line, as a float render var the line (0..1, like Karma's: 0.5 on a straight edge) |
 | `outline_contour` | with Line Types to AOVs | Contour lines (silhouettes and overlaps), 0..1 |
 | `outline_crease` | with Line Types to AOVs | Crease lines (hard edges), 0..1 |
 | `outline_depth` | with Line Types to AOVs | Depth lines (folds over a far surface), 0..1 |
-| `export_outline_id` | with Debug AOVs | The id of the shading point (the material's `export_outline_id`, else the primvar, else the object's automatic id: a random value per object, like Karma's) |
+| `export_outline_id` | with Debug AOVs | The id of the shading point (the material's `export_outline_id`, else the object's automatic id: a random value per object, like Karma's) |
 | `export_outline_thickness` | with Debug AOVs | The material's `export_outline_thickness`, else the outline radius of the shading point (Karma's) |
 | `export_outline_color` | with Debug AOVs | The line color of the material (`export_outline_color`, else Outlines Color) |
 

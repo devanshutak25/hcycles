@@ -285,7 +285,8 @@ from the origin of the incoming ray and returns 1 where they find an edge:
 
 Use Line as the factor of a Mix Shader between the shader and a black Emission. Lines are drawn
 on the near side of an edge only. Like Karma's, a line is the share of the rays that find the
-edge, at most 0.75: a straight edge through the shading point gives 0.5.
+edge: a straight edge through the shading point gives 0.5, a corner up to 0.75, a strip thinner than
+the stencil 1.
 
 | Input | Default | Description |
 |---|---|---|
