@@ -248,7 +248,12 @@ carry no manifest with any renderer, Karma included, so the picker shows "Layer 
 cryptomatte !" there (the Cryptomatte COP help says so). With these layers, type the prim paths
 into the Cryptomatte COP's Selection (for example `/World/geo/sphere1`): the COP hashes the names
 itself, so the mask works without a manifest. Wildcards, Populate Selection from Manifest and the
-picker need a rendered EXR.
+picker need a rendered EXR, or with a Live Render the **Cycles Cryptomatte Properties** COP (Tab
+menu > Cycles): a Live Render of Cycles has the Cryptomatte layers, and their metadata inside the
+`OpenEXR:husk:render_stats` layer property. Wire that COP between the first Cryptomatte layer
+(`CryptoObject00`, `CryptoMaterial00` or `CryptoAsset00`) and the first input of the Cryptomatte
+COP: it copies the `cryptomatte/*` entries into layer properties, and the picker works. The Slap
+Comp Import COP has no render stats, so nothing can help there.
 
 Use the Cryptomatte toggles of the Cycles Render Settings LOP. The Cryptomatte render vars of the
 Karma Render Settings LOP use Karma-specific sources and do not produce Cryptomatte with Cycles.
