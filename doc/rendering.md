@@ -177,6 +177,20 @@ settle so the image is clean (**Display Options > Cycles > Passes > Viewport Lig
 **Bake Light Mix** writes the weights onto the lights. See
 [aovs.md](aovs.md#viewport-light-mix).
 
+## Wire overlay
+
+Houdini draws no mesh wireframes over a Hydra renderer's image (Karma included). The **Wire
+Overlay** Tab tool of the Solaris viewer (Tab > Cycles > Wire Overlay) draws them, like Blender's
+Wireframe overlay: a click toggles black wires on every mesh, **Shift**+click toggles orange wires
+on the meshes of the selected prims only. Houdini hides wires behind surfaces with the render's
+depth. The wires follow stage edits and the selection (checked a few times a second; large stages
+rebuild the wires on every edit). It works with any renderer and is off by default. From Python:
+`import cycles_wire_overlay; cycles_wire_overlay.toggle(selected=False)` (also `enable(viewer,
+selected, color)` and `disable(viewer)`).
+
+Limits: meshes only (no curves, points or volumes), the mesh's base cage (no subdivision), point
+instancers untested, and the overlay is not a display option, so it is not saved with the scene.
+
 ## Denoising
 
 Turn on **Denoise** in the Denoise tab, or with the denoise button on the viewport

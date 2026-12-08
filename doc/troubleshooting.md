@@ -235,8 +235,8 @@ These are the open limits of the current version that affect users.
 - DLSS needs an RTX GPU with driver 620 or newer and a build made with the DLSS SDK (the
   shareable zip is currently built without it). Viewport Upscale Mode is *untested* in the GUI; with it,
   AOVs other than the color are scaled up from the lower resolution (nearest pixel).
-- Houdini 22 draws no viewport overlays (light guides, selection wireframes) over any Hydra
-  delegate's image, Cycles included.
+- Houdini 22 draws no mesh wireframes over any Hydra delegate's image, Cycles included: use the
+  **Wire Overlay** Tab tool ([rendering.md](rendering.md#wire-overlay)).
 - Camera LOPs saved with earlier builds author `cycles:camera:*` attributes: changes to them need
   a render restart. Cameras from this build author `primvars:cycles:camera:*` and update live.
 
