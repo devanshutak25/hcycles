@@ -233,7 +233,7 @@ These are the open limits of the current version that affect users.
 - With a dome light, the viewport image takes a slower path and the low resolution start of each
   change is not shown; transparent pixels show Houdini's environment map display.
 - DLSS needs an RTX GPU with driver 620 or newer and a build made with the DLSS SDK (the
-  shareable zip is currently built without it). Viewport Upscale Mode is *untested*; with it,
+  shareable zip is currently built without it). Viewport Upscale Mode is *untested* in the GUI; with it,
   AOVs other than the color are scaled up from the lower resolution (nearest pixel).
 - Houdini 22 draws no viewport overlays (light guides, selection wireframes) over any Hydra
   delegate's image, Cycles included.
