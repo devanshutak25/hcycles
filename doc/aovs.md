@@ -185,8 +185,10 @@ Limits of the expressions:
 
 **Custom LPEs** (a collapsible folder at the top of Light Path Expressions) adds render vars with
 any light path expression, one per row: on / off, **Name**, **Expression**, **Type** (Color, Color
-with Alpha, Float) and **Split per LPE Tag**. They come after Karma's toggles; a row whose name a
-toggle already took is skipped with a warning.
+with Alpha, Float) and **Split per LPE Tag**. They come last, after every other render var of the
+node (Karma's toggles and their splits, Cryptomatte, shader and primvar AOVs, light groups, the bake
+render var): a row, or one of its split render vars, whose name (or prim name) another render var
+took is skipped with a node warning, and the other render var stays.
 
 - **Name** and **Expression** have menus of every preset row. Picking a name also sets its
   expression, type and split; picking an expression sets only the expression.

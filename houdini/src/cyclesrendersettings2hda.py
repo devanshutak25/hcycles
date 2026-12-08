@@ -324,13 +324,14 @@ vars_path = top.evalParm("rendervarsparentprimpath")
 product = UsdRender.Product(stage.GetPrimAtPath(
     top.evalParm("renderproductsparentprimpath") + "/renderproduct"))
 ordered_vars = product.GetOrderedVarsRel()
-# The render var names authored so far
+# The render var names and prim names authored so far
 added = set()
 
 
 def add_var(name, source, source_type, data_type, prim_name=None):
-    added.add(name)
-    var = UsdRender.Var.Define(stage, vars_path + "/" + Tf.MakeValidIdentifier(prim_name or name))
+    prim_name = Tf.MakeValidIdentifier(prim_name or name)
+    added.update((name, prim_name))
+    var = UsdRender.Var.Define(stage, vars_path + "/" + prim_name)
     var.CreateSourceNameAttr(source)
     var.CreateSourceTypeAttr(source_type)
     var.CreateDataTypeAttr(data_type)
@@ -403,37 +404,6 @@ for parm, render_vars in PASSES:
             if render_var[2] == "lpe":
                 split_var(render_var[0], render_var[1], render_var[3])
 
-# Custom LPEs, checked by the delegate's own parser (cycles_lpe.py), after Karma's: a name they
-# took is skipped. Split per LPE Tag as Karma's: the light event [LO] (or a last L) per tag, and
-# [LO] also as O for the emissive objects.
-try:
-    import cycles_lpe
-except ImportError:
-    cycles_lpe = None
-for i, name, expr, data_type, split in custom:
-    if not name or not expr:
-        warnings.append("Custom LPE %%d needs a name and an expression" %% i)
-        continue
-    if name in added:
-        warnings.append("Custom LPE %%s skipped: a render var of that name exists already" %% name)
-        continue
-    error = cycles_lpe.check(expr) if cycles_lpe else None
-    if error:
-        warnings.append("Custom LPE %%s (%%s) renders black: %%s" %% (name, expr, error))
-    add_var(name, expr, "lpe", data_type)
-    if not split or error:
-        continue
-    if "[LO]" in expr:
-        add_var(name + "_emission", expr.replace("[LO]", "O"), "lpe", data_type)
-        variants = [expr.replace("[LO]", "<L.'%%s'>" %% tag) for tag in tags]
-    elif expr.endswith("L"):
-        variants = [expr[:-1] + "<L.'%%s'>" %% tag for tag in tags]
-    else:
-        warnings.append("Custom LPE %%s: Split per LPE Tag needs [LO] or a last L" %% name)
-        variants = []
-    for tag, variant in zip(tags, variants):
-        add_var(name + "_" + tag, variant, "lpe", data_type)
-
 levels = top.evalParm("aov_cryptomatte_levels")
 for parm, layer in CRYPTOMATTE:
     if top.evalParm(parm):
@@ -486,11 +456,11 @@ if top.evalParm("lightgroups_auto"):
             primvars.CreatePrimvar("cycles:object:lightgroup", Sdf.ValueTypeNames.String,
                                    UsdGeom.Tokens.constant).Set("Rest")
     groups.append("Rest")
-added = set()
+seen_groups = set()
 denoise_groups = top.evalParm("lightgroups_denoise")
 for name in groups:
-    if name and name not in added:
-        added.add(name)
+    if name and name not in seen_groups:
+        seen_groups.add(name)
         prim = add_var("Combined_" + name, "lightgroup:" + name, "raw", "color3f")
         if denoise_groups:
             # Denoised like the beauty when Denoise is on (per render var setting)
@@ -521,6 +491,48 @@ elif bake_type in BAKE_LIGHT:
         add_var(name, lobe + "_color", "raw", "color3f")
     else:
         warnings.append("Bake type " + bake_type + " needs Direct, Indirect or Color")
+
+# Custom LPEs, checked by the delegate's own parser (cycles_lpe.py), last: a row or a split render
+# var whose name (or prim name) an earlier render var took is skipped, the earlier one stays
+# (KNOWN_ISSUES #131). Split per LPE Tag as Karma's: the light event [LO] (or a last L) per tag,
+# and [LO] also as O for the emissive objects.
+try:
+    import cycles_lpe
+except ImportError:
+    cycles_lpe = None
+
+
+def taken(name):
+    return name in added or Tf.MakeValidIdentifier(name) in added
+
+
+for i, name, expr, data_type, split in custom:
+    if not name or not expr:
+        warnings.append("Custom LPE %%d needs a name and an expression" %% i)
+        continue
+    if taken(name):
+        warnings.append("Custom LPE %%s skipped: a render var of that name exists already" %% name)
+        continue
+    error = cycles_lpe.check(expr) if cycles_lpe else None
+    if error:
+        warnings.append("Custom LPE %%s (%%s) renders black: %%s" %% (name, expr, error))
+    add_var(name, expr, "lpe", data_type)
+    if not split or error:
+        continue
+    if "[LO]" in expr:
+        variants = [("emission", expr.replace("[LO]", "O"))]
+        variants += [(tag, expr.replace("[LO]", "<L.'%%s'>" %% tag)) for tag in tags]
+    elif expr.endswith("L"):
+        variants = [(tag, expr[:-1] + "<L.'%%s'>" %% tag) for tag in tags]
+    else:
+        warnings.append("Custom LPE %%s: Split per LPE Tag needs [LO] or a last L" %% name)
+        variants = []
+    for suffix, variant in variants:
+        if taken(name + "_" + suffix):
+            warnings.append("Custom LPE %%s: split %%s_%%s skipped: a render var of that name "
+                            "exists already" %% (name, name, suffix))
+            continue
+        add_var(name + "_" + suffix, variant, "lpe", data_type)
 
 # Image filter lists (slap comps) husk applies to the rendered AOVs
 filters = top.evalParm("imagefilters").split()
@@ -1182,6 +1194,20 @@ def main():
                for t in product.GetRelationship("orderedVars").GetTargets()]
     if targets != ["beauty", "DiffDir", "combineddiffuse", "AOV", "Cd", "Combined_key"]:
         raise RuntimeError("Unexpected render vars %r" % targets)
+    # Custom LPEs come last; a row whose name a render var took is skipped (KNOWN_ISSUES #131)
+    test.parm("custom_lpes").set(2)
+    for i, name in ((1, "Combined_key"), (2, "mine")):
+        test.parm("custom_lpe_name%d" % i).set(name)
+        test.parm("custom_lpe_expr%d" % i).set("C<RD>L")
+    stage_prims = test.stage()
+    product = stage_prims.GetPrimAtPath("/Render/%s/Products/renderproduct" % test.name())
+    targets = [str(t).rsplit("/", 1)[1]
+               for t in product.GetRelationship("orderedVars").GetTargets()]
+    source = stage_prims.GetPrimAtPath("/Render/%s/Vars/Combined_key" % test.name()).GetAttribute(
+        "sourceName").Get()
+    if targets[5:] != ["Combined_key", "mine"] or source != "lightgroup:key":
+        raise RuntimeError("Unexpected render vars with Custom LPEs %r (%s)" % (targets, source))
+    test.parm("custom_lpes").set(0)
     test.parm("splitrendervars").set(True)
     stage_prims = test.stage()
     settings_prim = stage_prims.GetPrimAtPath("/Render/%s" % test.name())
