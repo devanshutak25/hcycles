@@ -692,6 +692,11 @@ it into a Cycles shader graph.
   the color weighted by MaterialX's Imageworks sheen albedo (not MaterialX's sheen lobe; at
   Karma's brightness, measured on the MaterialX TestSuite's sheen tiles);
   `zeltner` (OpenPBR's fuzz) is Cycles' microfiber sheen.
+- `oren_nayar_diffuse_bsdf`: `energy_compensation` (off by default, as in MaterialX and Karma)
+  adds Cycles' energy preserving multiple scattering term; off, a rough diffuse is the single
+  scattering Oren-Nayar model, darker (white, roughness 1: 0.78 to 1.0 of the compensated
+  brightness, depending on the view angle). Lama Diffuse mixes the two by Energy Compensation.
+  Cycles' own Diffuse BSDF always compensates, and so does OSL shading.
 - `generalized_schlick_bsdf` reflects with Cycles' F82 Fresnel of `color0` and `color82`:
   `color90` and `exponent` (the Schlick curve) have no equivalent and only enter the layering
   albedo; an `exponent` other than 5 is ignored with a warning.
@@ -708,7 +713,7 @@ it into a Cycles shader graph.
   the UV map's tangent frame, as in Karma. `viewdirection` (also the default of `facingratio`)
   follows its `space` (world, or object/model). `geompropvalue` and `geompropvalueuniform` read 0 for a
   missing primvar, not their `default` (a set `default` warns). `time` is the scene time in seconds
-  at the scene's frame rate; `fps` is ignored with a warning. A `dot` node of a closure type passes
+  at the scene's frame rate; `fps` is unused, as in MaterialX 1.39. A `dot` node of a closure type passes
   its input through.
 - Value nodes measured against Karma CPU (ROADMAP 74 value sweep: every value node definition
   Houdini ships, each input at non-default values, and the MaterialX TestSuite's node graphs): they
@@ -849,7 +854,10 @@ it into a Cycles shader graph.
   triplanar normal map planes follow the surface's true normal in object space, as Karma's
   derivatives of the position do. Not verified against Karma: the Direction input (its angle is
   computed in an orthonormal shading frame) and the object space normal map. Without a texture file the MaterialX nodes output
-  their `default`, Karma's color 0 (alpha 1) and the unchanged normal. On mirrored UV islands the
+  their `default`, Karma's color 0 (alpha 1) and the unchanged normal. A file that does not exist
+  reads `default` at every lookup, as Karma's lookups do, with a warning: Hex Tiled Image is
+  `default`, Hex Tiled Normal Map decodes the `default` texel in every tile (the unchanged normal
+  for the default 0.5, 0.5, 1). On mirrored UV islands the
   default bitangent of Hex Tiled Normal Map and of the Karma Direction angle follows the UV
   tangent sign, as Cycles' Normal Map node does.
 - Karma Room Map (`kma_roommap`) is a node graph of Houdini's viewport port of it: the window
