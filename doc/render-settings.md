@@ -38,7 +38,8 @@ The top of the node has the parameters of the stock Render Settings LOP that a r
 Light Threshold 0.01, bounces of 12 total, 4 diffuse, 4 glossy, 12 transmission, 0 volume and
 8 transparent, a Blackman-Harris pixel filter of width 1.5, a transparent glass Roughness Threshold
 of 0.1, 3D Curves with 2 Curve Subdivisions, and Use Compact BVH off. Denoising stays on the GPU, while Blender denoises final renders on the CPU.
-The button changes values, not defaults: **Revert to Defaults** on a parameter returns it to the
+Thin Wall at Transmission Limit and Depth Peel Gaussian Splats, which Blender does not have, are
+left as they are (on by default). The button changes values, not defaults: **Revert to Defaults** on a parameter returns it to the
 node's default.
 
 **hdCycles defaults.** The node's defaults are not all Cycles': a new node starts from Blender's
@@ -285,7 +286,7 @@ The **Sample Subset** toggle in the panel header turns the panel on; the other s
 | Diffuse | `cycles:integrator:max_diffuse_bounce` | 7 | Maximum number of diffuse reflection bounces, bounded by total maximum. Also in the viewport display options. |
 | Glossy | `cycles:integrator:max_glossy_bounce` | 7 | Maximum number of glossy reflection bounces, bounded by total maximum. Also in the viewport display options. |
 | Transmission | `cycles:integrator:max_transmission_bounce` | 7 | Maximum number of transmission bounces, bounded by total maximum. Also in the viewport display options. |
-| Thin Wall at Transmission Limit | `cycles:integrator:thin_wall_at_transmission_limit` | Off | Past the transmission limit, or the glossy or total limit reached on a surface with transmission (total internal reflection in glass), the path is not stopped: glass and refraction closures pass it straight through, tinted by their color, without bending or reflecting. Other closures still shade, and the path ends after its next bounce that is not transparent. Like Karma's Thinwall at Refract Limit; thick glass with low limits does not go dark. CPU and GPU, SVM and OSL. |
+| Thin Wall at Transmission Limit | `cycles:integrator:thin_wall_at_transmission_limit` | On | Past the transmission limit, or the glossy or total limit reached on a surface with transmission (total internal reflection in glass), the path is not stopped: glass and refraction closures pass it straight through, tinted by their color, without bending or reflecting. Other closures still shade, and the path ends after its next bounce that is not transparent. Like Karma's Thinwall at Refract Limit; thick glass with low limits does not go dark. CPU and GPU, SVM and OSL. |
 | Volume | `cycles:integrator:max_volume_bounce` | 7 | Maximum number of volumetric scattering events. Not set (and no Karma Volume Limit): 0 for all volumes, bound or not, like Karma and Blender. Also in the viewport display options. |
 | Transparent | `cycles:integrator:transparent_max_bounce` | 7 | Maximum number of transparent bounces. This is independent of maximum number of other bounces. Also in the viewport display options. |
 
@@ -675,7 +676,7 @@ made plain lighting differ.
 |---|---|---|
 | Path Traced Samples | `karma:global:pathtracedsamples` | Max Samples |
 | Diffuse, Reflection, Refraction, Volume Limit | `karma:object:diffuselimit`, `reflectlimit`, `refractlimit`, `volumelimit` (on the render settings) | Max Bounces > Diffuse, Glossy, Transmission, Volume; Total is their sum (Karma has no total limit) |
-| Thinwall at Refract Limit | `karma:object:thinwallatrefractlimit` (on the render settings) | Max Bounces > Thin Wall at Transmission Limit. Karma's default is on, Cycles' off: not authored, it stays off, so thick glass can be darker than in Karma until it is turned on. Karma passes at most 2 x the refract limit surfaces (the limit in refractions, then the same number of thin-wall pass-throughs); Cycles passes every further surface until the transparent bounce limit, so stacked glass past that point is brighter than in Karma |
+| Thinwall at Refract Limit | `karma:object:thinwallatrefractlimit` (on the render settings) | Max Bounces > Thin Wall at Transmission Limit (on by default in both). Karma passes at most 2 x the refract limit surfaces (the limit in refractions, then the same number of thin-wall pass-throughs); Cycles passes every further surface until the transparent bounce limit, so stacked glass past that point is brighter than in Karma |
 | Color Limit (indirect) | `karma:global:colorlimit`, or `colorlimitindirect` when `colorlimitindlinked` is off | Clamping > Indirect Light (the direct clamp is left alone: Cycles' direct clamp also clamps emission and the background) |
 | Denoiser image filter | `karma:global:imagefilter` | Denoise on or off, and the Denoiser for OIDN or OptiX; the light group render vars its Denoise AOVs list names are denoised too ([aovs.md](aovs.md#denoising-and-passes)); its `shift` filters (scale, offset, swizzle of the AOVs they name) apply to the output |
 | Dicing Quality Scale | `karma:global:dicingqualityscale` | Dicing Rate Render (inverse: quality 2 is half the rate) |

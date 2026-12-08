@@ -634,7 +634,7 @@ LAYOUT = [
               "Past the transmission limit (or the glossy or total limit reached in glass), let "
               "paths pass straight through refractive surfaces, tinted by their color, instead of "
               "stopping them, so thick glass does not go dark with low limits. Like Karma's "
-              "Thinwall at Refract Limit, which is on by default in Karma."),
+              "Thinwall at Refract Limit, and on by default as in Karma."),
             S("cycles:integrator:max_volume_bounce", "Volume",
               "Maximum number of volumetric scattering events. Not set: 0, like Karma's Volume "
               "Limit and Blender.",
