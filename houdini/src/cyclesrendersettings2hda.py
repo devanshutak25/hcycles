@@ -324,9 +324,12 @@ vars_path = top.evalParm("rendervarsparentprimpath")
 product = UsdRender.Product(stage.GetPrimAtPath(
     top.evalParm("renderproductsparentprimpath") + "/renderproduct"))
 ordered_vars = product.GetOrderedVarsRel()
+# The render var names authored so far
+added = set()
 
 
 def add_var(name, source, source_type, data_type, prim_name=None):
+    added.add(name)
     var = UsdRender.Var.Define(stage, vars_path + "/" + Tf.MakeValidIdentifier(prim_name or name))
     var.CreateSourceNameAttr(source)
     var.CreateSourceTypeAttr(source_type)
@@ -349,8 +352,16 @@ def split_on(name):
     return (name != "beauty" and top.evalParm("lpe_split")) or top.evalParm(name + "perlpe")
 
 
+# The enabled Custom LPEs rows: (index, name, expression, data type, split)
+custom = [(i, top.evalParm("custom_lpe_name%%d" %% i).strip(),
+           top.evalParm("custom_lpe_expr%%d" %% i).strip(),
+           top.parm("custom_lpe_type%%d" %% i).evalAsString(),
+           top.evalParm("custom_lpe_split%%d" %% i))
+          for i in range(1, top.evalParm("custom_lpes") + 1)
+          if top.evalParm("custom_lpe_enable%%d" %% i)]
+
 tags = []
-if any(split_on(name) for name in LPE_SPLIT):
+if any(split_on(name) for name in LPE_SPLIT) or any(row[4] for row in custom):
     found = set()
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
         if not (prim.IsA(UsdLux.BoundableLightBase) or prim.IsA(UsdLux.NonboundableLightBase)):
@@ -391,6 +402,37 @@ for parm, render_vars in PASSES:
             add_var(*render_var)
             if render_var[2] == "lpe":
                 split_var(render_var[0], render_var[1], render_var[3])
+
+# Custom LPEs, checked by the delegate's own parser (cycles_lpe.py), after Karma's: a name they
+# took is skipped. Split per LPE Tag as Karma's: the light event [LO] (or a last L) per tag, and
+# [LO] also as O for the emissive objects.
+try:
+    import cycles_lpe
+except ImportError:
+    cycles_lpe = None
+for i, name, expr, data_type, split in custom:
+    if not name or not expr:
+        warnings.append("Custom LPE %%d needs a name and an expression" %% i)
+        continue
+    if name in added:
+        warnings.append("Custom LPE %%s skipped: a render var of that name exists already" %% name)
+        continue
+    error = cycles_lpe.check(expr) if cycles_lpe else None
+    if error:
+        warnings.append("Custom LPE %%s (%%s) renders black: %%s" %% (name, expr, error))
+    add_var(name, expr, "lpe", data_type)
+    if not split or error:
+        continue
+    if "[LO]" in expr:
+        add_var(name + "_emission", expr.replace("[LO]", "O"), "lpe", data_type)
+        variants = [expr.replace("[LO]", "<L.'%%s'>" %% tag) for tag in tags]
+    elif expr.endswith("L"):
+        variants = [expr[:-1] + "<L.'%%s'>" %% tag for tag in tags]
+    else:
+        warnings.append("Custom LPE %%s: Split per LPE Tag needs [LO] or a last L" %% name)
+        variants = []
+    for tag, variant in zip(tags, variants):
+        add_var(name + "_" + tag, variant, "lpe", data_type)
 
 levels = top.evalParm("aov_cryptomatte_levels")
 for parm, layer in CRYPTOMATTE:
@@ -665,6 +707,83 @@ def cryptomatte_folder():
     return folder
 
 
+def custom_lpe_folder():
+    """Custom LPEs: rows of render vars with any light path expression, filled from preset packs
+    (lpe_presets/*.json on HOUDINI_PATH) and checked by the delegate (python3.13libs/cycles_lpe.py)."""
+    python = hou.scriptLanguage.Python
+    folder = hou.FolderParmTemplate("folder_aov_lpe_custom", "Custom LPEs",
+                                    folder_type=hou.folderType.Collapsible)
+    pack = hou.MenuParmTemplate(
+        "lpe_pack", "Preset Pack", (), (),
+        item_generator_script="import cycles_lpe\nreturn cycles_lpe.pack_menu()",
+        item_generator_script_language=python,
+        help="Preset packs: JSON files in the lpe_presets folders of HOUDINI_PATH (the shipped "
+             "ones, and yours in $HOUDINI_USER_PREF_DIR/lpe_presets). The Lighting Breakdown, "
+             "RenderMan, Redshift and V-Ray packs add up to the beauty.")
+    pack.setJoinWithNext(True)
+    folder.addParmTemplate(pack)
+    add = hou.ButtonParmTemplate(
+        "lpe_pack_add", "Add",
+        script_callback="import cycles_lpe; cycles_lpe.add_pack(kwargs['node'])",
+        script_callback_language=python,
+        help="Append the pack's rows, but the names the list has already.")
+    add.setJoinWithNext(True)
+    folder.addParmTemplate(add)
+    folder.addParmTemplate(hou.ButtonParmTemplate(
+        "lpe_pack_save", "Save as Pack...",
+        script_callback="import cycles_lpe; cycles_lpe.save_pack(kwargs['node'])",
+        script_callback_language=python,
+        help="Save the enabled rows as a pack in $HOUDINI_USER_PREF_DIR/lpe_presets, listed in "
+             "Preset Pack from then on."))
+
+    rows = hou.FolderParmTemplate("custom_lpes", "Custom LPEs",
+                                  folder_type=hou.folderType.MultiparmBlock)
+    rows.setHelp("A render var per row, with its light path expression (Karma's syntax, see the "
+                 "AOVs documentation). Checked when edited (status bar) and at cook (node "
+                 "warning) by the delegate's own parser: an expression it cannot render is black.")
+    enable = hou.ToggleParmTemplate("custom_lpe_enable#", "", default_value=True)
+    enable.setJoinWithNext(True)
+    rows.addParmTemplate(enable)
+    name = hou.StringParmTemplate(
+        "custom_lpe_name#", "Name", 1,
+        item_generator_script="import cycles_lpe\nreturn cycles_lpe.name_menu()",
+        item_generator_script_language=python, menu_type=hou.menuType.StringReplace,
+        script_callback="import cycles_lpe; cycles_lpe.on_name(kwargs)",
+        script_callback_language=python,
+        help="Render var (AOV) name. The menu lists the preset rows: picking one also sets its "
+             "expression, type and split.")
+    name.setConditional(hou.parmCondType.DisableWhen, "{ custom_lpe_enable# == 0 }")
+    rows.addParmTemplate(name)
+    expr = hou.StringParmTemplate(
+        "custom_lpe_expr#", "Expression", 1,
+        item_generator_script="import cycles_lpe\nreturn cycles_lpe.expr_menu()",
+        item_generator_script_language=python, menu_type=hou.menuType.StringReplace,
+        script_callback="import cycles_lpe; cycles_lpe.on_expr(kwargs)",
+        script_callback_language=python,
+        help="Light path expression, for example C<RD>.*[LO] (diffuse), C<RG>L (direct glossy), "
+             "C<...'coat'>.*[LO] (coat), C.*<L.'key'> (lights tagged key), shadow;C.*[LO]. The "
+             "menu lists the preset expressions.")
+    expr.setConditional(hou.parmCondType.DisableWhen, "{ custom_lpe_enable# == 0 }")
+    rows.addParmTemplate(expr)
+    data_type = hou.MenuParmTemplate(
+        "custom_lpe_type#", "Type", ("color3f", "color4f", "float"),
+        ("Color", "Color with Alpha", "Float"),
+        help="Data type. Color with Alpha adds the beauty's coverage (inverted for ! "
+             "expressions).")
+    data_type.setJoinWithNext(True)
+    data_type.setConditional(hou.parmCondType.DisableWhen, "{ custom_lpe_enable# == 0 }")
+    rows.addParmTemplate(data_type)
+    split = hou.ToggleParmTemplate(
+        "custom_lpe_split#", "Split per LPE Tag", default_value=False,
+        help="One more render var per light tag (as Split per LPE Tag below: the same tags, "
+             "omitted tags and limit), <name>_<tag> with [LO] (or a last L) as <L.'tag'>, and "
+             "<name>_emission with O when the expression has [LO].")
+    split.setConditional(hou.parmCondType.DisableWhen, "{ custom_lpe_enable# == 0 }")
+    rows.addParmTemplate(split)
+    folder.addParmTemplate(rows)
+    return folder
+
+
 def lpe_split_folder():
     """Split per LPE Tag, like Karma's LOP: a toggle per AOV Karma splits (<aov>perlpe), one for all
     of them, the omitted tags and the tag limit."""
@@ -727,6 +846,7 @@ def aov_parameters(passes_folder):
                 "aov_lpe_note", "", column_labels=(
                     "Karma's AOVs, with the albedo, rendered by the light path expression "
                     "engine.",)))
+            folder.addParmTemplate(custom_lpe_folder())
             folder.addParmTemplate(lpe_split_folder())
         for row_label, toggles in rows:
             label = hou.LabelParmTemplate(
