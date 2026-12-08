@@ -1,0 +1,46 @@
+{
+  "name": "V-Ray Names",
+  "description": "V-Ray render element names. VRaySpecular is the direct glossy light, VRayReflection the indirect (coat in both). VRaySelfIllumination is everything seen directly. The rows add up to the beauty (C.*[LO]): the first event after the camera is none (CO emission, CL lights and dome seen directly), a reflection or transmission (diffuse or glossy) or a volume.",
+  "lpes": [
+    {
+      "name": "VRayLighting",
+      "expr": "C<RD>[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "VRayGlobalIllumination",
+      "expr": "C<RD>.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "VRaySpecular",
+      "expr": "C<RG>[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "VRayReflection",
+      "expr": "C<RG>.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "VRayRefraction",
+      "expr": "C<TG>.*[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "VRaySSS2",
+      "expr": "C<TD>.*[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "VRayAtmosphere",
+      "expr": "CV.*[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "VRaySelfIllumination",
+      "expr": "C[LO]",
+      "type": "color3f"
+    }
+  ]
+}

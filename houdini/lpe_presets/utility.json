@@ -1,0 +1,56 @@
+{
+  "name": "Utility",
+  "description": "Comp helpers: the albedo of each lobe at the first hit, all direct and all indirect light, the shadows and the light without them, and the transmission alpha.",
+  "lpes": [
+    {
+      "name": "albedo_diffuse",
+      "expr": "C<RD>A",
+      "type": "color3f"
+    },
+    {
+      "name": "albedo_specular",
+      "expr": "C<RG.[^'coat']>A",
+      "type": "color3f"
+    },
+    {
+      "name": "albedo_coat",
+      "expr": "C<RG.'coat'>A",
+      "type": "color3f"
+    },
+    {
+      "name": "albedo_transmission",
+      "expr": "C<TG>A",
+      "type": "color3f"
+    },
+    {
+      "name": "albedo_sss",
+      "expr": "C<TD>A",
+      "type": "color3f"
+    },
+    {
+      "name": "direct",
+      "expr": "C[LO]|C.[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "indirect",
+      "expr": "C..+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "shadow",
+      "expr": "shadow;C.*[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "unshadowed",
+      "expr": "unoccluded;C.*[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "alpha_transmission",
+      "expr": "!C<TG>*B",
+      "type": "color3f"
+    }
+  ]
+}

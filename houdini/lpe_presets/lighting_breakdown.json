@@ -1,0 +1,76 @@
+{
+  "name": "Lighting Breakdown",
+  "description": "Direct and indirect light per lobe, with Arnold's AOV names. Specular leaves the coat out. background is everything the camera sees directly that is a light: the dome and visible lights. The rows add up to the beauty (C.*[LO]): the first event after the camera is none (CO emission, CL lights and dome seen directly), a reflection or transmission (diffuse or glossy) or a volume.",
+  "lpes": [
+    {
+      "name": "diffuse_direct",
+      "expr": "C<RD>[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "diffuse_indirect",
+      "expr": "C<RD>.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "specular_direct",
+      "expr": "C<RG.[^'coat']>[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "specular_indirect",
+      "expr": "C<RG.[^'coat']>.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "coat_direct",
+      "expr": "C<RG.'coat'>[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "coat_indirect",
+      "expr": "C<RG.'coat'>.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "transmission_direct",
+      "expr": "C<TG>[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "transmission_indirect",
+      "expr": "C<TG>.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "sss_direct",
+      "expr": "C<TD>[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "sss_indirect",
+      "expr": "C<TD>.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "volume_direct",
+      "expr": "CV[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "volume_indirect",
+      "expr": "CV.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "emission",
+      "expr": "CO",
+      "type": "color3f"
+    },
+    {
+      "name": "background",
+      "expr": "CL",
+      "type": "color3f"
+    }
+  ]
+}

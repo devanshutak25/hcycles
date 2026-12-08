@@ -1,0 +1,51 @@
+{
+  "name": "RenderMan Names",
+  "description": "PxrSurface lighting AOV names. Specular holds the coat. emissive is everything seen directly (emissive objects, lights, the dome). The rows add up to the beauty (C.*[LO]): the first event after the camera is none (CO emission, CL lights and dome seen directly), a reflection or transmission (diffuse or glossy) or a volume.",
+  "lpes": [
+    {
+      "name": "directDiffuse",
+      "expr": "C<RD>[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "indirectDiffuse",
+      "expr": "C<RD>.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "directSpecular",
+      "expr": "C<RG>[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "indirectSpecular",
+      "expr": "C<RG>.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "subsurface",
+      "expr": "C<TD>.*[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "transmissive",
+      "expr": "C<TG>.*[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "directVolume",
+      "expr": "CV[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "indirectVolume",
+      "expr": "CV.+[LO]",
+      "type": "color3f"
+    },
+    {
+      "name": "emissive",
+      "expr": "C[LO]",
+      "type": "color3f"
+    }
+  ]
+}

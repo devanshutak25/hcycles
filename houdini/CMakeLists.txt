@@ -24,6 +24,8 @@ install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/toolbar/ DESTINATION houdini/toolb
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/python3.13libs/ DESTINATION houdini/python3.13libs
         PATTERN "__pycache__" EXCLUDE)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/OPmenu.xml DESTINATION houdini)
+# Preset packs of the Cycles Render Settings LOP's Custom LPEs (python3.13libs/cycles_lpe.py).
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/lpe_presets/ DESTINATION houdini/lpe_presets)
 # Shader translator for the Cycles shader nodes, found through the package's HOUDINI_PATH.
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/husdplugins/ DESTINATION houdini/husdplugins)
 # Blender's studio HDRIs (CC0, see their license.txt) for the viewport's Dome Light Only. The

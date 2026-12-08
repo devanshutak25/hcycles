@@ -1,0 +1,52 @@
+{
+  "name": "Lighting Breakdown per Light Tag",
+  "description": "One render var per lobe, each split per light tag (<lobe>_<tag>, and <lobe>_emission for the emissive objects) for relighting in comp. The rows add up to the beauty (C.*[LO]): the first event after the camera is none (CO emission, CL lights and dome seen directly), a reflection or transmission (diffuse or glossy) or a volume.",
+  "lpes": [
+    {
+      "name": "diffuse",
+      "expr": "C<RD>.*[LO]",
+      "type": "color3f",
+      "split": true
+    },
+    {
+      "name": "specular",
+      "expr": "C<RG.[^'coat']>.*[LO]",
+      "type": "color3f",
+      "split": true
+    },
+    {
+      "name": "coat",
+      "expr": "C<RG.'coat'>.*[LO]",
+      "type": "color3f",
+      "split": true
+    },
+    {
+      "name": "transmission",
+      "expr": "C<TG>.*[LO]",
+      "type": "color3f",
+      "split": true
+    },
+    {
+      "name": "sss",
+      "expr": "C<TD>.*[LO]",
+      "type": "color3f",
+      "split": true
+    },
+    {
+      "name": "volume",
+      "expr": "CV.*[LO]",
+      "type": "color3f",
+      "split": true
+    },
+    {
+      "name": "emission",
+      "expr": "CO",
+      "type": "color3f"
+    },
+    {
+      "name": "background",
+      "expr": "CL",
+      "type": "color3f"
+    }
+  ]
+}
