@@ -237,9 +237,10 @@ tinted coat darkens and saturates the base like a real varnish. **Base Type** is
 **Base Roughness** the metal's roughness, **Coat Tint** the transmittance of the layer at normal
 incidence and **Coat Scatter** its scattering depth (0 to 4). **Coat IOR** is clamped to 1.05 to 4,
 and a Coat Roughness below about 0.03 renders as 0.03. **Coat Energy Compensation** (on by
-default) adds the light a rough coat surface scatters more than once, so a white base under any
-coat stays white in a white furnace; off, rough coats render darker (a white base under a coat
-of roughness 0.7 reflects about 56 %). The stack is opaque. It renders with SVM and OSL, on the
+default) adds the light a rough coat surface, and a rough metal base, scatters more than once, so
+a white base under any coat stays white in a white furnace (the metal base like Cycles' Metallic
+BSDF with Multiscatter GGX); off, rough coats and rough metal bases render darker (a white base
+under a coat of roughness 0.7 reflects about 56 %). The stack is opaque. It renders with SVM and OSL, on the
 CPU and the GPU, and costs more than the Principled BSDF's coat.
 
 MaterialX `layer` nodes reach it with `HD_CYCLES_MTLX_LAYER_EXACT=1` (see
