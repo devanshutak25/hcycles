@@ -168,4 +168,21 @@ import cycles_lightmix
 cycles_lightmix.create_bake_lop(kwargs)
 ]]></script>
     </tool>
+    <tool name="lop_cycles_wire_overlay" label="Wire Overlay" icon="$CYCLES_ICON">
+        <helpURL>https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/rendering.md#wire-overlay</helpURL>
+        <toolMenuContext name="viewer">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+# Mesh wireframes over the viewport render (any renderer), like Blender's Wireframe overlay:
+# click toggles all meshes, Shift+click the selected prims' meshes (cycles_wire_overlay.py).
+import hou
+import cycles_wire_overlay
+pane = kwargs.get('pane')
+viewer = pane if isinstance(pane, hou.SceneViewer) else None
+on = cycles_wire_overlay.toggle(viewer, selected=kwargs.get('shiftclick', False))
+hou.ui.setStatusMessage('Cycles Wire Overlay ' + ('on' if on else 'off'))
+]]></script>
+    </tool>
 </shelfDocument>
