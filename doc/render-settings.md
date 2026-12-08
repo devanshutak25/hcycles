@@ -313,7 +313,7 @@ The **Sample Subset** toggle in the panel header turns the panel on; the other s
 | Filter Glossy | `cycles:integrator:filter_glossy` | 1 | Adaptively blur glossy shaders after blurry bounces, to reduce noise at the cost of accuracy. |
 | Reflective | `cycles:integrator:caustics_reflective` | On | Use reflective caustics, resulting in a brighter image (more noise but added realism). |
 | Refractive | `cycles:integrator:caustics_refractive` | On | Use refractive caustics, resulting in a brighter image (more noise but added realism). |
-| Fake Caustics | `cycles:fake_caustics` | `karma` | Karma's fake caustics: tinted see-through shadows of refractive surfaces (glass, water) instead of brute-force caustics. `karma` (Karma Properties Only) gives them to materials and objects with a Karma fake caustics property, so scenes without one keep their look; `on` gives them to every refractive material, as Karma does by default; `off` ignores the Karma properties. The index 0, 1, 2 is read too. *Untested* |
+| Fake Caustics | `cycles:fake_caustics` | `karma` | Karma's fake caustics: tinted see-through shadows of refractive surfaces (glass, water) instead of brute-force caustics. `karma` (Karma Properties Only) gives them to materials and objects with a Karma fake caustics property, so scenes without one keep their look; `on` gives them to every refractive material, as Karma does by default; `off` ignores the Karma properties. The index 0, 1, 2 is read too. |
 
 Fake caustics take their values from Karma's properties: Enable Caustics
 (`causticsenable`, on = real caustics, no fake ones), Evaluate BSDF on Fake Caustics
@@ -503,7 +503,7 @@ white world:
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Studio Light | `cycles:viewport_studio_light` | `forest` | World of the viewport's Dome Light Only: one of Blender's studio HDRIs (`city`, `courtyard`, `forest`, `interior`, `night`, `studio`, `sunrise`, `sunset`), `file`, or `white`. *Untested* |
+| Studio Light | `cycles:viewport_studio_light` | `forest` | World of the viewport's Dome Light Only: one of Blender's studio HDRIs (`city`, `courtyard`, `forest`, `interior`, `night`, `studio`, `sunrise`, `sunset`), `file`, or `white`. *Untested* in the Houdini viewer (checked in scripted renders) |
 | File | `cycles:viewport_studio_file` | (empty) | Latitude-longitude image of the `file` studio light (`.rat` too). |
 | Strength | `cycles:viewport_studio_strength` | 1 | Strength of the studio light. |
 | Rotation | `cycles:viewport_studio_rotation` | 0 | Rotation around the up axis, in degrees. |
