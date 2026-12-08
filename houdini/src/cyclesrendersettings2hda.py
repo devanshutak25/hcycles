@@ -941,14 +941,16 @@ def top_parameters(sockets, reference):
     ds = rendersettings2ds.Writer(sockets, "lop").generate()
     cycles = hou.ParmTemplateGroup()
     cycles.setToDialogScript(ds)
+    # The Passes and Bake tabs of the layout get the passes and bake parameters. Found by label:
+    # Houdini names the tabs of a strip after the first one (cycles_sampling_1_<n>).
+    extended = {"Passes": aov_parameters, "Bake": bake_parameters}
     for entry in cycles.entries():
-        if entry.name() == "cycles_passes_1":
+        if entry.type() == hou.parmTemplateType.Folder and entry.label() in extended:
             entry = entry.clone()
-            aov_parameters(entry)
-        elif entry.name() == "cycles_bake_1":
-            entry = entry.clone()
-            bake_parameters(entry)
+            extended.pop(entry.label())(entry)
         group.append(entry)
+    if extended:
+        raise RuntimeError("Folders %s not in the layout" % sorted(extended))
     return group
 
 
