@@ -478,9 +478,9 @@ LAYOUT = [
               "XPU's default Depth Peeling (and 3DGS): noise free and with the captured tone and "
               "saturation. Off, each sample hits one splat at random and blends in linear light "
               "(Karma's Stochastic mode: grainier, darks lifted). For camera, glossy and "
-              "transmission rays, on the CPU and OptiX only. Peeled splats are missing from "
-              "depth, normal, Cryptomatte, ID and motion vector AOVs; splats with a material, "
-              "relit, holdout or shadow catcher splats stay stochastic."),
+              "transmission rays, on the CPU and OptiX only. Peeled splats are in the deep "
+              "output, Cryptomatte and the data passes; splats with a material, relit, holdout "
+              "or shadow catcher splats stay stochastic."),
             P("Sample Subset", [
                 S("cycles:integrator:use_sample_subset", "Sample Subset",
                   "Render a subset of the specified max samples. Typically used for distributed "
