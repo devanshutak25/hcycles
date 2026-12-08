@@ -140,11 +140,11 @@ report.
 
 ### Selection, a light or a material behaves differently than in earlier builds
 
-Materials, lights and geometry are now Hydra 2.0 prims managed by the delegate's scene index
-observer. To check whether a viewport or render problem comes from it, set the environment
+Materials, lights, geometry and instancers are now Hydra 2.0 prims managed by the delegate's scene
+index observer. To check whether a viewport or render problem comes from it, set the environment
 variable `HD_CYCLES_SCENE_INDEX_OBSERVER=0` before starting Houdini or husk (the Hydra 1.0 path of
-earlier builds; `materials`, `lights` or `geometry` turn on one part at a time), and mention the
-result in the bug report.
+earlier builds; `materials`, `lights`, `geometry` or `instancers` turn on one part at a time), and
+mention the result in the bug report.
 
 ### A scene set up for Karma renders differently
 

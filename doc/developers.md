@@ -128,7 +128,7 @@ repository's `houdini` folder, which the delegate's build adds.
 | `material.cpp` | Builds Cycles shader graphs from Hydra material networks: Cycles nodes, UsdPreviewSurface, OSL script and source asset nodes, AOV Output pass-through, material settings (`config:cycles:*`), UDIMs, shader defaults |
 | `materialx.cpp` | MaterialX translation (built when USD provides `hdMtlx`) |
 | `resync_scene_index.cpp` | Pass-through scene index that lets the delegate re-sync prims it marks dirty, so motion, primvar AOV and material changes apply without a restart |
-| `si_observer.cpp` | Hydra 2.0 scene index observer (on by default, `HD_CYCLES_SCENE_INDEX_OBSERVER=0` turns it off): renames the material, light and field prim types at the end of the chain so the render index skips them, then creates and syncs those prims and the geometry itself; geometry keeps a handle rprim in the render index (picking, render tags, instancer edits) |
+| `si_observer.cpp` | Hydra 2.0 scene index observer (on by default, `HD_CYCLES_SCENE_INDEX_OBSERVER=0` turns it off): renames the material, light, field and instancer prim types at the end of the chain so the render index skips them, then creates and syncs those prims and the geometry itself; geometry keeps a handle rprim in the render index (picking, render tags); instancer edits reach the prims they instance through the observer's own instancer dependencies (`instancers`, ROADMAP 44 option B) |
 | `node_util.cpp`, `util.cpp` | Value conversion between USD and Cycles sockets; scene index and primvar helpers |
 | `file_reader.cpp` | Loads a USD file into a Cycles session for the standalone `cycles` executable, at the stage's start frame, through the render settings camera like husk (else the first camera) |
 
