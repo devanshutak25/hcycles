@@ -79,6 +79,13 @@ SESSION_SETTINGS = {
     "cycles:denoising_temporal": {"type": "boolean", "default": False},
     # DLSS Ray Reconstruction in final (husk) renders, off by default (OpenImageDenoise then)
     "cycles:denoising_dlss_final": {"type": "boolean", "default": False},
+    # Its upscale: render at 1 / factor of the resolution, DLSS upscales (the viewport menu's choices)
+    "cycles:denoising_dlss_final_upscale": {
+        "type": "menu",
+        "default": "none",
+        "enum_values": {"none": "None", "quality": "Quality", "balanced": "Balanced",
+                        "performance": "Performance", "ultra_performance": "Ultra Performance"},
+    },
     # Blender's viewport denoising prefilter and quality, final renders use the integrator's
     "cycles:preview_denoising_prefilter": {"type": "menu", "default": "fast",
                                            "enum_values": {"none": "None", "fast": "Fast",
@@ -592,6 +599,16 @@ LAYOUT = [
           "without the previous frame. Without a "
           "DLSS-capable GPU and driver it falls back to OpenImageDenoise.",
           hidewhen="{ cycles:integrator:denoiser_type != dlss }"),
+        S("cycles:denoising_dlss_final_upscale", "Final Upscale Mode",
+          "With DLSS in Final Renders: path trace each frame at a lower resolution and let "
+          "DLSS upscale the denoised image to the full resolution. Quality renders at 1/1.5 "
+          "of the resolution, Balanced at 0.58, Performance at 1/2 and Ultra Performance "
+          "at 1/3. All samples of a frame go through one sub-pixel offset that moves from "
+          "frame to frame, so DLSS recovers the detail over a sequence; single frames and "
+          "the first frames of a sequence look softer and aliased. Other AOVs (depth, IDs) "
+          "are scaled up from the lower resolution and look blocky.",
+          hidewhen="{ cycles:integrator:denoiser_type != dlss }",
+          disablewhen="{ cycles:denoising_dlss_final == 0 }"),
         S("cycles:preview_denoising_input_passes", "Viewport Passes",
           "Passes used by the denoiser to distinguish noise from shader and geometry "
           "detail in the viewport (Blender's default Albedo). DLSS uses its own passes.",
