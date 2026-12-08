@@ -284,8 +284,13 @@ camera, for camera projections and cards in Nuke), `clipNear` and `clipFar`, `fr
   then the wall clock and CPU times and the process memory (`husk -V 3` also lists the AOV buffers
   and their memory; `-V 9` dumps every stat). The printer is `cycles_stats.py`
   (`husk.verbose_callback` in `UsdRenderers.json`), a subclass of Houdini's `karma_stats.py`.
-- `renderstatsreport image.exr` writes the HTML render report of a Cycles image. Karma-only
-  sections stay empty (ray depths, timings, light and shader counts); Cycles does not count rays,
+- `renderstatsreport image.exr` writes the HTML render report of a Cycles image, with the render
+  camera (`render_camera`), the time to first pixel (`ttfp`: seconds from the start of the frame,
+  scene loading included, until Cycles first hands pixels to husk) and the scene counts of final
+  renders: `object_counts` (meshes, subdivision meshes, curves, points, volumes, lights: total
+  with instances, unique geometry), `light_types` (rect, disk, point, sphere, distant,
+  environment) and `geometry_counts` (triangles after Cycles' tessellation, curves, points).
+  Karma-only sections stay empty (ray depths, timings, shader calls); Cycles does not count rays,
   so the ray chart shows zeros. Cryptomatte ranks (`CryptoObject00`, ...) are listed as crypto
   data layers of `CryptoObject`, as Karma's.
 - `system_memory` is the process memory (as Karma's); `peakMemory` / `totalMemory` (and the
