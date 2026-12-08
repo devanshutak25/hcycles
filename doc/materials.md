@@ -648,7 +648,10 @@ it into a Cycles shader graph.
     Arnold) render darker in thick parts than with earlier versions, which ignored the depth.
     `transmission_scatter` is used, although Karma ignores it. The extinction is not yet
     compared with Karma.
-- `standard_surface`: `transmission_dispersion` is the Abbe number (0 is off; thin walls
+- `standard_surface`: `diffuse_roughness` is the qualitative Oren-Nayar model without energy
+  compensation, as in its MaterialX graph and Karma (the Principled BSDF's own diffuse roughness
+  compensates and is brighter: about 1.4 times at roughness 1).
+  `transmission_dispersion` is the Abbe number (0 is off; thin walls
   have no dispersion). `transmission_extra_roughness` is added to `specular_roughness` for the
   refraction only, through the Principled BSDF's Transmission Roughness (see
   [The shader nodes](#the-shader-nodes)); the reflection keeps `specular_roughness`.
@@ -694,10 +697,12 @@ it into a Cycles shader graph.
   Karma's brightness, measured on the MaterialX TestSuite's sheen tiles);
   `zeltner` (OpenPBR's fuzz) is Cycles' microfiber sheen.
 - `oren_nayar_diffuse_bsdf`: `energy_compensation` (off by default, as in MaterialX and Karma)
-  adds Cycles' energy preserving multiple scattering term; off, a rough diffuse is the single
-  scattering Oren-Nayar model, darker (white, roughness 1: 0.78 to 1.0 of the compensated
-  brightness, depending on the view angle). Lama Diffuse mixes the two by Energy Compensation.
-  SVM and OSL shading both follow it. Cycles' own Diffuse BSDF always compensates.
+  renders Cycles' energy preserving Oren-Nayar (Fujii's model with a multiple scattering term);
+  off, MaterialX's qualitative Oren-Nayar model, darker (white, roughness 1: about 0.65 of the
+  compensated brightness). Karma's uncompensated model is a little darker still (about 3 % in
+  the middle of a lit sphere, up to 9 % at grazing view for roughness 0.5). Lama Diffuse mixes
+  the two by Energy Compensation. SVM and OSL shading both follow it. Cycles' own Diffuse BSDF
+  always compensates.
 - `generalized_schlick_bsdf` reflects with Cycles' F82 Fresnel of `color0` and `color82`:
   `color90` and `exponent` (the Schlick curve) have no equivalent and only enter the layering
   albedo; an `exponent` other than 5 is ignored with a warning.
