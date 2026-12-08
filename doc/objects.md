@@ -189,8 +189,7 @@ setting of the same object is not authored:
 
 Karma's Linear Blur motion style has no Cycles equivalent: Cycles always blurs transforms with
 rotation. Cull Backface (`karma:object:cull_backface`) has no Cycles equivalent either: both
-sides of surfaces render, with a warning. Render Points As (`karma:object:point_style`) set as a
-render setting is not read (set it on the points): points stay spheres, with a warning. Set on an object, the warning names the prim and is
+sides of surfaces render, with a warning. Set on an object, the warning names the prim and is
 given once per object and setting (re-syncs do not repeat it); husk prints it too. Set as a
 render setting (there is no prim), it is given once per session. Thinwall at Refract Limit
 (`karma:object:thinwallatrefractlimit`) set on an object warns the same way: Cycles has it only
@@ -279,8 +278,10 @@ The shape of an object's curves is the first of these that is set:
    (`primvars:cycles:object:curve_shape`, see [Shading > Curves](#shading--curves)).
 2. Karma's **Render Curves As** on the Render Geometry Settings LOP
    (`primvars:karma:object:curve_style`).
-3. The scene's shape: Render Settings > Geometry > Curves > **Shape** (`cycles:curve_shape`), else Karma's
-   Render Curves As render setting (`karma:object:curve_style`, Karma Render Settings LOP).
+3. The scene's shape: Render Settings > Geometry > Curves > **Shape** (`cycles:curve_shape`).
+4. Karma's Render Curves As render setting (`karma:object:curve_style`, Karma Render Settings LOP),
+   used like a per-object value (all four styles, also Flat and Oriented Ribbons).
+5. Rounded Ribbons.
 
 Karma's Render Curves As maps to the Cycles shapes like this:
 
@@ -299,15 +300,18 @@ Unlike Karma CPU, linear curves render as oriented ribbons too (as Catmull-Rom r
 their points). Moving oriented ribbons keep the normals of the frame for the whole shutter.
 Oriented ribbons render on the CPU, with OptiX and with CUDA; other GPU devices are *untested* (not
 built here), and oneAPI GPUs render ribbons facing the ray, with a warning once. As a render
-setting (Karma Render Settings LOP), Oriented Ribbons and USD Default Behaviour pick 3D Curves for
-the scene's shape (Oriented Ribbons with a warning): set them on the curves.
+setting (Karma Render Settings LOP), Render Curves As is the style of every curve object without
+its own, as in Karma; the scene's shape it sets is 3D Curves for Oriented Ribbons and USD Default
+Behaviour.
 
 The Karma Render Settings LOP authors Render Curves As also at its default, so a scene with one
 renders curves as 3D Curves, like Karma, unless a Cycles Shape is set. A scene with neither uses
 Rounded Ribbons.
 
 Changing the scene's shape (the Cycles Shape render setting or Karma's Render Curves As render
-setting) restarts the render; a per-object shape changes without a restart. The Blender Defaults
+setting) restarts the render; a per-object shape changes without a restart (the curves and points
+without their own style also follow Karma's Render Curves As and Render Points As render settings
+without a restart). The Blender Defaults
 button of the Cycles Render Settings LOP sets 3D Curves.
 
 Curve width comes from `widths` (constant, uniform, varying or vertex), times Karma's Width Scale
@@ -323,7 +327,9 @@ their end points. Primvars follow the conversion. Use the **Curves Info** node (
 Points render as spheres with the radius `widths / 2`. All primvar interpolations work on points.
 
 **Discs:** Karma's Render Points As (`primvars:karma:object:point_style`, Render Geometry
-Settings LOP) renders the points of the object as discs of the same radius:
+Settings LOP) renders the points of the object as discs of the same radius. Set as a render setting
+(`karma:object:point_style`, Karma Render Settings LOP), it is the style of every point object
+without its own, as in Karma:
 
 | Render Points As | Cycles |
 |---|---|
