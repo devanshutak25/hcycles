@@ -445,7 +445,8 @@ diffuse, glossy, transmission and volume passes (direct, indirect and both: `dif
 
 Each light group and light pass is denoised on its own, so the denoised passes add up to the
 denoised beauty closely but not exactly. A light pass without the color (Blender's
-`diffuse_direct`, the lighting only) is denoised after the color is divided out. Two render vars of
+`diffuse_direct`, the lighting only) is denoised with the color kept and divided afterwards, so
+silhouettes do not halo; the denoised pass has the same alpha as the noisy one. Two render vars of
 one light group or light pass, one denoised and one not, get one image each. Light groups and light
 passes stay noisy with DLSS or the denoiser upscale. Render vars that ask for denoising but are
 neither the beauty, a light group nor a light pass (the data passes: depth, normal, position, UV,
