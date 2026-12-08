@@ -79,9 +79,17 @@ through transparency, and every volume stretch between them, with its coverage, 
 for volumes: `Z` to `ZBack`) and the light it brings back. The file has the channels
 `R G B A Z ZBack id` (premultiplied, samples sorted front to back, ZIPS compression; `id` is the
 object's Cryptomatte object id, 0 for volumes); flattening it gives the beauty without the
-background. Its colors are scene linear (ACEScg with Houdini's ACES configurations), like Karma's
-Deep Camera Map, while husk writes the beauty EXR in Linear Rec.709: convert one of them before
-comparing or merging. With a crop (data window) the file has the beauty's data and display windows.
+background. Its colors are converted the way husk converts the beauty EXR: from scene linear to
+the color space of the OCIO file rule for the deep file's path (Linear Rec.709 for `.exr` files
+in Houdini's configurations, also when scene linear is ACEScg), or to the Output Color Space set
+on the deep product (`driver:parameters:husk:output_colorspace`) or on its first render var
+(`driver:parameters:aov:husk:output_colorspace`, which wins); Source Color Space
+(`source_colorspace`) is read the same way. The file is tagged with that space
+(`oiio:ColorSpace`). With the same settings for both, the flattened deep image matches the beauty
+EXR. A non-linear output space (sRGB Encoded) converts each sample on its own, so the flattened
+image then differs from the beauty. Karma's Deep Camera Map stays in scene linear instead. husk's
+`--ocio 0` does not reach the delegate: the deep file is still converted. With a crop (data
+window) the file has the beauty's data and display windows.
 
 | Parameter | USD attribute | Default | Description |
 |---|---|---|---|
