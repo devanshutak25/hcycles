@@ -437,23 +437,32 @@ reflections and refractions. The Karma Render Settings LOP's Outlines settings
 |---|---|---|---|
 | Outlines | `cycles:outline:enable` | Off | Draw outlines on every surface. Stencil rays are traced on every camera hit (and reflection hit with Secondary Rays): expect longer renders. |
 | Apply to Beauty | `cycles:outline:apply` | On | Draw the lines over the beauty, as an emission of the line color; off writes them only to the `outline` AOV. |
+| Color | `cycles:outline:color` | Black | Color of the lines (Karma's Default Color, which is magenta in Karma). A material that exports `export_outline_color` draws its own color (see below). |
 | Line Types to AOVs | `cycles:outline:lines_aovs` | Off | Also write the `outline_contour`, `outline_crease` and `outline_depth` AOVs (add render vars of these names, see [AOVs](aovs.md#outlines)). |
 | Radius Scale | `cycles:outline:radius` | 1 | Scale of each object's outline radius (Karma's object Radius, 0.002 by default: the tangent of the stencil cone angle). |
 | Depth Threshold Scale | `cycles:outline:depth_threshold` | 1 | Scale of each object's depth threshold (0.5 by default). |
 | Depth Blend | `cycles:outline:depth_blend` | 0 | 0 keeps the width on screen at any distance, 1 makes far lines thinner. |
 | Mode | `cycles:outline:mode` | `determined` | `determined` (a fixed ray pattern, less noise) or `random` (rotated per shading point). Karma's 0 and 1 are read too. |
 | Primary Rays, Primary Samples | `cycles:outline:primary`, `primary_samples` | On, 4 | Lines on surfaces the camera sees; stencil rays of the first ring. |
-| Stencils | `cycles:outline:primary_stencils` | 1 | Rings of stencil rays, each with twice the rays of the one before. Also used for secondary rays (Karma's Secondary Stencils is not read). |
-| Secondary Rays, Secondary Samples | `cycles:outline:secondary`, `secondary_samples` | On, 4 | Lines on surfaces seen in reflections and refractions. |
-| Intensity | `cycles:outline:intensity` | 1 | Opacity of the lines. |
+| Primary Stencils | `cycles:outline:primary_stencils` | 1 | Rings of stencil rays for camera rays, each with twice the rays of the one before. |
+| Secondary Rays, Secondary Samples, Secondary Stencils | `cycles:outline:secondary`, `secondary_samples`, `secondary_stencils` | On, 4, 1 | Lines on surfaces seen in reflections and refractions; stencil rays of the first ring and rings of them. |
+| Intensity | `cycles:outline:intensity` | 1 | Opacity of the lines (0 to 10). Like Karma's, a line is the share of the stencil rays that find the edge, at most 0.75 (a straight edge 0.5): above 1 lines get more opaque, up to fully opaque. |
 | Fit Min, Fit Max | `cycles:outline:fit_min`, `fit_max` | 0, 1 | Remap of the line value: below Fit Min no line, above Fit Max a full line. |
+| Debug AOVs | `cycles:outline:debug` | Off | Also write the outline data of each shading point to the `export_outline_id`, `export_outline_thickness` and `export_outline_color` AOVs (Karma's Debug; add render vars of these names). |
 
-The line color is `cycles:outline:color` (a color, black by default, no parameter in the UI;
-Karma's Default Color `karma:global:outline_color` sets it). Per object, Karma's Render Geometry
-Settings outline properties are read on meshes: `primvars:karma:object:outline_enable`,
-`outline_radius`, `outline_depththreshold`, `outline_creasethreshold`, `outline_contour`,
-`outline_crease` and `outline_depth`. Not read: the object's `outline_idthreshold` and
-`outline_secondary`, Karma's Lines Debug AOVs and the shader exports `export_outline_*`. World,
+Per object, Karma's Render Geometry Settings outline properties are read on meshes:
+`primvars:karma:object:outline_enable`, `outline_radius`, `outline_depththreshold`,
+`outline_creasethreshold`, `outline_idthreshold`, `outline_contour`, `outline_crease`,
+`outline_depth` and `outline_secondary` (lines of the object in reflections and refractions).
+
+Karma's shader exports are read from a material's AOV outputs of these names (a Cycles AOV
+Output node, Karma's material AOVs, MaterialX AOV outputs): `export_outline_color` is the line
+color of the material, `export_outline_thickness` scales its radius. Ids for contour lines are
+the primvar `export_outline_id` (or the primvar an `export_outline_id` export reads): where the
+id at a stencil hit on the same object differs by more than the object's Id Threshold (0.001 by
+default), a contour line is drawn, e.g. at the borders of id regions of one mesh. Lines between
+objects are always drawn. An `export_outline_id` export that is not a primvar (a constant, a
+texture) is not read: stencil hits cannot evaluate another surface's shader. World,
 light and volume-only materials get no outline. OSL on OptiX draws no lines and the outline AOVs are 0
 (Raycast is not supported there); the render itself works. Changing a setting rebuilds the materials of the running render.
 

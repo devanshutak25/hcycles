@@ -283,7 +283,8 @@ from the origin of the incoming ray and returns 1 where they find an edge:
 | Line | any of them (the largest of the three) |
 
 Use Line as the factor of a Mix Shader between the shader and a black Emission. Lines are drawn
-on the near side of an edge only, and full strength where half the rays find the edge.
+on the near side of an edge only. Like Karma's, a line is the share of the rays that find the
+edge, at most 0.75: a straight edge through the shading point gives 0.5.
 
 | Input | Default | Description |
 |---|---|---|
@@ -291,14 +292,17 @@ on the near side of an edge only, and full strength where half the rays find the
 | Depth Threshold | 0.5 | Depth line limit, relative to the distance along the ray to the tangent plane |
 | Crease Threshold | 0.1 | Crease line limit, as 1 - cos of the angle between the normals |
 | Depth Blend | 0 | 0 keeps the line width constant on screen, 1 makes it a width in stage units |
+| Id Threshold | 0.001 | With an Id Attribute: a contour line where the id at a hit on the same object differs by more than this |
+| Id Attribute | (empty) | A primvar read at the shading point and at the hits as an id (Karma's `export_outline_id`); empty: no id lines |
 | Samples | 4 | Rays in the first ring (1 to 64) |
 | Stencils | 1 | Rings of rays (1 to 4); ring k has Samples * 2^k rays, so Stencils 3 casts 7 * Samples rays |
-| Secondary Samples | 4 | Rays per ring for reflections and refractions (1 to 64) |
+| Secondary Samples | 4 | Rays in the first ring for reflections and refractions (1 to 64) |
+| Secondary Stencils | 1 | Rings of rays for reflections and refractions (1 to 4) |
 | Primary | On | Lines seen by the camera |
 | Secondary | On | Lines in glossy reflections and refractions |
 | Random | Off | Rotate the rings randomly per point: less stepping, more noise |
 
-Radius, the thresholds and Depth Blend can be linked. Like Parallax Occlusion, the delegate
+Radius, the thresholds (Id Threshold too) and Depth Blend can be linked. Like Parallax Occlusion, the delegate
 expands the node into standard Raycast and math nodes (about 17 nodes per ray), so it works with
 SVM on every device and with OSL on the CPU, but not with OSL on OptiX: there the outputs are 0 (no Raycast there, see
 [osl.md](osl.md#limits)). Rays for other ray types (diffuse bounces, shadows) are not traced, and
