@@ -184,6 +184,7 @@ SESSION_SETTINGS = {
     "cycles:outline:intensity": {"type": "float", "default": 1.0},
     "cycles:outline:fit_min": {"type": "float", "default": 0.0},
     "cycles:outline:fit_max": {"type": "float", "default": 1.0},
+    "cycles:outline:color": {"type": "color", "default": (0.0, 0.0, 0.0)},
     # Karma's fake caustics (rm41): which refractive materials get them
     "cycles:fake_caustics": {"type": "menu", "default": "karma",
                              "enum_values": {"off": "Off", "karma": "Karma Properties Only",
@@ -1030,6 +1031,9 @@ LAYOUT = [
               "camera hit: expect longer renders. OSL on OptiX draws no lines."),
             S("cycles:outline:apply", "Apply to Beauty",
               "Draw the lines in the beauty image. Off writes them only to the outline AOV."),
+            S("cycles:outline:color", "Color",
+              "Color of the lines (Karma's Default Color). A material that exports "
+              "export_outline_color (an AOV output of that name) draws its lines in that color."),
             S("cycles:outline:lines_aovs", "Line Types to AOVs",
               "Also write the outline_contour, outline_crease and outline_depth AOVs (add render "
               "vars of these names)."),
@@ -1123,6 +1127,7 @@ TYPES = {
     "float": ("float", "float", "float"),
     "menu": ("token", "string", "string"),
     "string": ("string", "string", "string"),
+    "color": ("color3f", "color", "float3"),
     "file": ("string", "file", "string"),
     # Houdini's ramp convention: the values, "<name>_pos" and "<name>_basis" arrays
     "ramp": ("ramp", "ramp_flt", "ramp"),
@@ -1665,6 +1670,8 @@ def format_value(value):
         return repr(value)
     if isinstance(value, str):
         return quote(value)
+    if isinstance(value, (tuple, list)):
+        return " ".join(format_value(v) for v in value)
     return str(value)
 
 
@@ -1807,7 +1814,7 @@ class Writer:
             indent + "    type    %s" % parm_type,
         ]
         if parm_type != "ramp_flt":
-            lines.append(indent + "    size    1")
+            lines.append(indent + "    size    %d" % (3 if parm_type == "color" else 1))
         lines += [
             indent + "    default { %s }" % format_value(self.default(name, socket)),
         ]

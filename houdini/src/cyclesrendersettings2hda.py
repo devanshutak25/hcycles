@@ -959,11 +959,12 @@ def build_contents(subnet, sockets, ds_dir):
         socket = sockets[setting["name"]]
         parm_name = hou.text.encodeParm(setting["name"])
         settings.parm(hou.text.encodeParm(setting["name"] + "_control")).set("set")
-        parm = settings.parm(parm_name)
-        if socket["type"] in ("menu", "string", "file"):
-            parm.set(string_ref(parm_name))
-        else:
-            parm.setExpression('ch("../%s")' % parm_name)
+        # Every component of a color: <name>r, <name>g, <name>b.
+        for parm in settings.parmTuple(parm_name):
+            if socket["type"] in ("menu", "string", "file"):
+                parm.set(string_ref(parm.name()))
+            else:
+                parm.setExpression('ch("../%s")' % parm.name())
 
     # Like Karma's LOP: husk, TOPs and the viewport use the stage's default render settings when
     # none is chosen, which would otherwise be any other render settings upstream.
