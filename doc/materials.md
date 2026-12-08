@@ -389,23 +389,30 @@ preview, as before.
 |---|---|
 | Base Color, Albedo Multiplier, Use Point Color | Base Color (times `displayColor`, 1 without it) |
 | Roughness, Metallic, IOR | Roughness and Diffuse Roughness (Karma's diffuse is rough too), Metallic, IOR. Karma's rough diffuse loses more light than Cycles' energy preserving one, so the diffuse part of the Base Color is darkened by 1 / (1 + 0.345 x Roughness), fitted to Karma CPU |
-| Reflectivity, Reflect Tint | Specular IOR Level = 0.5 x Reflectivity (it scales the reflectance at normal incidence), Specular Tint |
-| Anisotropy, Anisotropy Direction | Anisotropic (absolute value), Anisotropic Rotation = Direction / 2 (Houdini's 1 is 180 degrees), + 90 degrees for negative anisotropy |
-| Coat, Coat Roughness | Coat Weight, Coat Roughness |
+| Reflectivity, Reflect Tint | Specular IOR Level = 0.5 x Reflectivity (it scales the reflectance at normal incidence), Specular Tint = white mixed by Reflect Tint to the hue of the base color (the base color divided by its luminance, as in Karma) |
+| Anisotropy, Anisotropy Direction | Anisotropic (absolute value: Karma renders a negative anisotropy like the positive one), Anisotropic Rotation = Direction / 2 (Houdini's 1 is 180 degrees) |
+| Coat, Coat Roughness | Coat Weight = 0.25 x Coat and Coat Roughness = 0.1 + 0.45 x Coat Roughness (Karma's coat reflection weight and roughness remap) |
 | Transparency, Transmission Color, At Distance | Transmission Weight; the transmission color is an absorption inside the object (Volume Absorption, the color reached after At Distance) |
-| Subsurface, Subsurface Distance, Subsurface Color, Scattering Phase | Subsurface Weight, Subsurface Scale = distance, Subsurface Radius = Subsurface Color (it scales the distance per channel), Subsurface Anisotropy. The base color is the subsurface color, as in Karma (a thick slab looks the same with and without subsurface). Random walk, whatever the SSS Mode |
-| Sheen, Sheen Tint | Sheen Weight, Sheen Tint |
-| Emission Color, Emission Intensity | Emission Color, Emission Strength |
-| Opacity Scale, Opacity Color, Alpha Mode, Alpha Cutoff | Alpha (the average of the opacity color); Opaque ignores it, Mask cuts out below the cutoff |
-| Textures (Use Texture) | Image Texture nodes that multiply their parameter: base color, roughness, metallic, IOR, reflectivity, anisotropy, coat, coat roughness, transparency, subsurface, subsurface distance, sheen, emission color, opacity color. Mono textures use their Channel (luminance, red, green or blue), color spaces `auto` and `linear`, wraps Repeat, Streak (extend) and Decal (black). Only the base color texture is tested |
-| Bump & Normals, Base | Normal Map (tangent space, Effect Scale = Strength) or Bump (Effect Scale = Distance) (*untested*) |
+| Subsurface, Subsurface Distance, Subsurface Color, Scattering Phase, Use Point Color | Subsurface Weight, Subsurface Scale = distance, Subsurface Radius = Subsurface Color (it scales the distance per channel; times `displayColor` with Use Point Color), Subsurface Anisotropy. The base color is the subsurface color, as in Karma (a thick slab looks the same with and without subsurface). Random walk, whatever the SSS Mode (see below) |
+| Sheen, Sheen Tint | Sheen Weight, Sheen Tint = white mixed by Sheen Tint to the hue of the base color |
+| Emission Color, Emission Intensity, Use Point Color | Emission Color (times `displayColor` with Use Point Color), Emission Strength |
+| Emission Illuminates Objects | Off: only camera rays see the emission (Light Path Is Camera Ray), as in Karma |
+| Opacity Scale, Opacity Color, Use Point Alpha, Alpha Mode, Alpha Cutoff | Alpha (the average of the opacity color, times `displayOpacity` with Use Point Alpha); Opaque ignores all of it, Mask cuts out below the cutoff |
+| Textures (Use Texture) | Image Texture nodes that multiply their parameter: base color, roughness, metallic, IOR, reflectivity, anisotropy, coat, coat roughness, transparency, subsurface, subsurface distance, subsurface color, sheen, emission color, opacity color; the Reflect Tint and Sheen Tint textures scale the tint amount. Color textures use their Tint Intensity (1 + (texture - 1) x intensity up to 1, texture x intensity above), mono textures their Channel (luminance, red, green or blue). Base color Use Texture Alpha multiplies the alpha. Color spaces `auto` and `linear`, wraps Repeat, Streak (extend) and Decal (black) |
+| UV Transform (Translate, Rotate, Scale) | A Mapping node (Texture) on the UVs of every texture, bump, normal and displacement map |
+| Bump & Normals, Base and Coat | Normal Map (tangent space, Effect Scale = Strength; the red channel is inverted to match Karma's tangent space unless Flip X is on, Flip Y inverts the green channel) or Bump (Effect Scale = Distance, Channel) on Normal; the coat uses the base map, or its own with Separate Coat Normals (Coat Normal) |
+| Displacement, Texture Displacement | The VEX displacement shader's texture displacement of type Displacement Along Normal: a Displacement node, height = Channel, midlevel = -Offset, scale = Effect Scale, world space, on the material's displacement output (displaced and bump mapped, like other non-Cycles materials) |
 
-Not translated: textures of the tints, transmission color and distance, dispersion and anisotropy
-direction, the UV transform, the coat normal, displacement (a VEX displacement shader is ignored
-with a warning), fake caustics, priority, Emission Illuminates Objects and the per-lobe labels.
-Karma's lobes are not Cycles', so the result is close to Karma, not equal: on a test grid of 24
-spheres every material is within 0.97 to 1.31 times Karma CPU's brightness, except a subsurface
-distance much larger than the object (Karma darker and redder).
+Not translated: textures of the transmission color and distance, dispersion and anisotropy
+direction, noise and input displacement and the vector / normal texture displacement types (a
+warning), the normal map spaces other than tangent space, fake caustics, priority, the packed
+color / alpha and the per-lobe labels. The SSS Mode is not translated: Cycles' random walk matches
+Karma's **Random Walk** mode (the same albedo and distance remapping; within 0.76 to 0.96 of Karma
+on the test grid), while Karma's default **Full Subsurface Scattering** (an approximate profile) is
+darker and redder, and its **Single Scattering** much darker. Karma's lobes are not Cycles', so the
+result is close to Karma, not equal: on test grids of about 50 spheres the materials are within
+0.86 to 1.15 times Karma CPU's brightness, except the SSS modes above, a subsurface distance much
+larger than the object (Karma darker and redder) and tinted sheen (Cycles' sheen is brighter).
 
 ## MaterialX and Karma materials
 
