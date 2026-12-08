@@ -32,6 +32,11 @@ Volume shaders (Principled Volume, Volume Scatter, ...) can be connected to the 
 well: Houdini's builder authors every Cycles shader as the surface terminal, and the delegate sends
 a volume shader to the Volume input of the Cycles material.
 
+Volumes on open meshes (for example the Ocean LOP's interior, or a flat plane) only absorb where a
+ray ends on another surface: Cycles drops object volumes on rays that leave the scene, while Karma
+treats the open side as an infinite medium. To match Karma, close the interior mesh (give it depth
+or a floor).
+
 The builder is a regular Houdini material builder. Its parameters can be promoted, and the nodes
 inside can be wired like any VOP network. When Houdini writes the material to USD, it uses the
 Cycles shader translator that comes with the plugin, which converts ramps and angles (see
