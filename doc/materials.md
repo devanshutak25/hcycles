@@ -178,8 +178,9 @@ those are converted once with Houdini's image library to TIFF files with the sam
 `%TEMP%\hdCycles_houdini_images` (again when the `.rat` file changes), which Cycles reads like any
 other file. Delete that folder to free the space.
 
-- **Color space:** leave it on automatic to let Cycles detect it: 8-bit images are read as sRGB,
-  float images as scene linear. Use a raw or non-color space for data textures (roughness, normal
+- **Color space:** leave it on automatic to let Cycles detect it: 8-bit images are read as sRGB
+  (also when the file says linear, like a TGA written with gamma 1.0, as in Karma), float images as
+  scene linear (or the color space stored in the file). Use a raw or non-color space for data textures (roughness, normal
   maps, masks). This also works with ACES OpenColorIO configurations.
 - **UDIMs:** file names with `<UDIM>` (`1001`, `1002`, ...) or `<UVTILE>` (`u1_v1`, `u2_v1`, ...)
   read all tiles found next to the file.
@@ -722,8 +723,8 @@ it into a Cycles shader graph.
   Cycles' hair BSDF maps itself; Cycles' safe math returns 0 where Karma gives NaN or inf (for
   example a degenerate `hinvlinear`, octaves or diminish below range); without a frame range,
   `frame` and `time` are one frame apart (Cycles frame 1, Karma frame 0). Images without a color
-  space follow the color space stored in the file: a TGA written with gamma 1.0 (the TestSuite's
-  `cloth.tga`) is read as linear, while Karma reads every 8-bit file as sRGB. The MaterialX color
+  space read 8-bit files as sRGB like Karma, also a TGA written with gamma 1.0 (the TestSuite's
+  `cloth.tga`) that the file tags linear. The MaterialX color
   spaces `gamma18`, `gamma22` and `gamma24` are pure gamma curves on Rec.709 primaries (Karma
   reads them all alike). Image texels at a magnified or minified scale and the border of a
   `constant` address mode filter differently (Karma filters the texel footprint, Cycles samples it).
