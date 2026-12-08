@@ -98,6 +98,7 @@ window) the file has the beauty's data and display windows.
 | Deep Slots | `cycles:deep_slots` | 8 | Layers per pixel (1-64). Each slot is one object at one depth; more layers merge into the last slot, which keeps the flattened image but not their depth order. 32 bytes per pixel of device memory per slot (8 slots: 530 MB at 1080p). |
 | Z Tolerance | `cycles:deep_z_tolerance` | 0.001 | Relative depth within which hits of one object share a deep sample. |
 | Exclude Holdouts | `cycles:deep_exclude_holdouts` | Off | Leaves holdout objects out. By default they are black opaque deep samples, like Karma's. |
+| World Volume Depth | `cycles:deep_world_depth` | 3 | How deep a world volume, or any volume with nothing behind it, is cut into slices, in mean free paths: the slices end where the volume lets exp(-depth) of the light through (3: 5 %), the last slice takes the rest. At most half the Deep Slots slices. |
 
 The Karma Render Settings LOP's deep product (type `karma:deep`, its Deep Camera Map) and USD's
 `deepRaster` products are read the same way; their deep_* attributes in any namespace are read
@@ -111,8 +112,8 @@ their light and no opacity; the background and distant lights are a sample at in
 (opaque with an opaque background, none with a transparent one). Shadow catcher objects are black
 samples at their depth; their coverage is the shadow the beauty's alpha holds (none when a Shadow
 Catcher AOV is bound, like Karma's alpha 0 Background holdouts). A world volume, or any volume with
-nothing behind it, is cut into slices down to 3 mean free paths (homogeneous volumes; heterogeneous
-ones are one sample at their start). Volume emission goes to the slice it comes from. Other render
+nothing behind it, is cut into slices down to World Volume Depth mean free paths (homogeneous
+volumes; heterogeneous ones are one sample at their start). Volume emission goes to the slice it comes from. Other render
 vars than the beauty are not written.
 Deep colour is not denoised. The viewport writes no deep file.
 

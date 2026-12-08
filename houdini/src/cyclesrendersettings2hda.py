@@ -612,6 +612,8 @@ if top.evalParm("outputdeep"):
         top.evalParm("deepztolerance"))
     prim.CreateAttribute("cycles:deep_exclude_holdouts", Sdf.ValueTypeNames.Bool).Set(
         bool(top.evalParm("deepexcludeholdouts")))
+    prim.CreateAttribute("cycles:deep_world_depth", Sdf.ValueTypeNames.Float).Set(
+        top.evalParm("deepworlddepth"))
     UsdRender.Settings(stage.GetPrimAtPath(top.evalParm("primpath"))).GetProductsRel().AddTarget(
         product.GetPath())
 """
@@ -682,6 +684,12 @@ def advanced_parameters(advanced_folder):
         disable_when="{ outputdeep == 0 }",
         help="Leave holdout objects out of the deep samples. By default they are black opaque "
              "samples, like Karma's."))
+    deep.addParmTemplate(hou.FloatParmTemplate(
+        "deepworlddepth", "World Volume Depth", 1, default_value=(3,), min=0.01, max=10,
+        min_is_strict=True, disable_when="{ outputdeep == 0 }",
+        help="How deep a world volume (or a volume with nothing behind it) is cut into slices, in "
+             "mean free paths: the slices end where the volume lets exp(-depth) of the light "
+             "through, and the last slice takes the rest. At most half the Deep Slots slices."))
     advanced_folder.setParmTemplates(
         list(advanced_folder.parmTemplates()) + [deep, checkpointing])
 
