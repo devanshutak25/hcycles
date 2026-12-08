@@ -24,6 +24,9 @@ that are not authored use the defaults below (Blender's). Angles are in degrees.
 attributes without the prefix (from earlier builds) are still read, but do not update a running
 render.
 
+The settings are in 2 tabs: **Lens** (Lens, Depth of Field) and **Motion Blur & Stereo** (Motion
+Blur, Stereoscopy).
+
 ### Lens
 
 | Setting | USD attribute | Default | Description |

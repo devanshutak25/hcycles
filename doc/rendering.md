@@ -177,7 +177,7 @@ the weights onto the lights. See [aovs.md](aovs.md#viewport-light-mix).
 
 ## Denoising
 
-Turn on **Denoise** in Sampling > Render > Denoise, or with the denoise button on the viewport
+Turn on **Denoise** in the Denoise tab, or with the denoise button on the viewport
 toolbar. Denoising is off by default (Blender Defaults on the Cycles Render Settings LOP turns it
 on).
 
@@ -263,7 +263,7 @@ Texture Cache:
 | Auto Generate (off by default) | Create missing cache files while rendering |
 | Cache Directory | Where cache files are kept: an absolute folder, or a folder relative to each image. Empty uses a `blender_tx` folder next to each image |
 
-**Simplify > Texture Size Limit** scales down every texture larger than the chosen size (128 to
+**Geometry > Simplify > Texture Size Limit** scales down every texture larger than the chosen size (128 to
 8192 pixels), for previews or when GPU memory runs out.
 
 All texture cache settings and the size limit restart the render when changed.

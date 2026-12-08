@@ -29,7 +29,9 @@ shading options. The settings are authored as constant primvars named
 them on a parent prim to affect everything below it. Settings that are not authored use their
 defaults (shown below), and removing a setting returns the object to its default.
 
-The tables are generated from the same layout as the UI.
+The tables are generated from the same layout as the UI. The panels are grouped in 3 tabs:
+**Visibility** (Relations and the Visibility panels), **Shading** (Shading, Subdivision, Motion Blur)
+and **Volume** (Volume, Gaussian Splats).
 
 ### Relations
 
@@ -277,7 +279,7 @@ The shape of an object's curves is the first of these that is set:
    (`primvars:cycles:object:curve_shape`, see [Shading > Curves](#shading--curves)).
 2. Karma's **Render Curves As** on the Render Geometry Settings LOP
    (`primvars:karma:object:curve_style`).
-3. The scene's shape: Render Settings > Curves > **Shape** (`cycles:curve_shape`), else Karma's
+3. The scene's shape: Render Settings > Light Paths > Curves > **Shape** (`cycles:curve_shape`), else Karma's
    Render Curves As render setting (`karma:object:curve_style`, Karma Render Settings LOP).
 
 Karma's Render Curves As maps to the Cycles shapes like this:

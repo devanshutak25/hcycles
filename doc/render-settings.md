@@ -160,6 +160,11 @@ tools (for example a Python LOP or a USD file written by hand). Menu values are 
 Settings marked *Also in the viewport display options* appear in the viewport's Display Options as
 well.
 
+The panels are grouped in 8 tabs, with the sections below as collapsible panels inside them:
+**Sampling** (Device, Render, Lights, Advanced, Path Guiding), **Denoise**, **Light Paths** (Max
+Bounces, Clamping, Caustics, Fast GI Approximation, Volumes, Curves), **Geometry** (Subdivision,
+Simplify, Motion Blur), **Film** (Film, Outlines, Override), **Passes**, **Performance** and **Bake**.
+
 ### Device
 
 | Setting | USD attribute | Default | Description |
@@ -189,7 +194,7 @@ and Use CPU Too were checked in husk renders; changing them in a running viewpor
 
 ### Sampling > Render > Denoise
 
-The **Denoise** toggle in the panel header turns the panel on; the other settings in it only apply when it is on.
+The **Denoise** toggle at the top of the Denoise tab turns denoising on; the other settings in it only apply when it is on.
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
