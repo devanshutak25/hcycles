@@ -241,6 +241,11 @@ The Cryptomatte metadata (layer names, hash type, conversion and the manifest of
 into the EXR header by `husk`, so Nuke's and other Cryptomatte tools can pick objects by name.
 Write Cryptomatte to EXR; other formats cannot hold the metadata.
 
+The manifests list only names that can appear in the image: lights and the world write no
+Cryptomatte, so light prims are not in the object and asset manifests, and the material manifest
+has only the materials of the rendered geometry (Cycles' `default_surface` stands for geometry
+without a material).
+
 The Cryptomatte COP's picker (its viewer state, entered with Enter over the viewer) needs the
 manifest as a layer property. Houdini sets it only on layers loaded from an EXR file (File COP,
 Source File). Layers from the Solaris viewport (Slap Comp Import COP) and from a Live Render LOP
