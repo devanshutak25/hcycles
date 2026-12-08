@@ -3,7 +3,8 @@
 Houdini draws no mesh wireframes over a Hydra delegate's image (KNOWN_ISSUES #49): this draws
 the meshes of the displayed LOP as a hou.SimpleDrawable in wireframe mode, like Blender's
 Wireframe overlay. Houdini depth-tests the wires against the renderer's depth, so back wires
-are hidden. The Cycles Tab tool "Wire Overlay" toggles it (doc/rendering.md).
+are hidden; the wires are pulled toward the view by DEPTH_BIAS of their distance (along the view
+ray, so they do not move on screen) so that they win the depth test against their own surface. The Cycles Tab tool "Wire Overlay" toggles it (doc/rendering.md).
 
     import cycles_wire_overlay
     cycles_wire_overlay.toggle()                  # all meshes
@@ -11,10 +12,12 @@ are hidden. The Cycles Tab tool "Wire Overlay" toggles it (doc/rendering.md).
 """
 
 import hou
+import numpy
 
 ALL_COLOR = (0.0, 0.0, 0.0)  # Blender's wireframe overlay: black
 SELECTED_COLOR = (1.0, 0.6, 0.0)  # Blender's selected object wires: orange
 POLL_MS = 300
+DEPTH_BIAS = 0.002  # fraction of the distance to the view: wires on a surface tie with its depth
 
 _overlays = {}  # scene viewer name -> _Overlay
 _timer = None
@@ -31,6 +34,13 @@ def stage_wire_geometry(lop, pattern="%type:Mesh"):
     return out
 
 
+def biased_positions(points, eye, forward, ortho, bias=DEPTH_BIAS):
+    """World positions (n x 3) moved toward the view by bias of their depth, on their view ray."""
+    if ortho:
+        return points - numpy.outer((points - eye) @ forward, forward) * bias
+    return points + (eye - points) * bias
+
+
 def selection_pattern(paths):
     """Prim pattern of the meshes at or below the given prim paths."""
     return "%%type:Mesh & (%s)" % " ".join("%s %s/**" % (p, p) for p in paths) if paths else ""
@@ -41,6 +51,8 @@ class _Overlay:
         self.viewer = viewer
         self.selected = selected
         self.key = None
+        self.view_key = None
+        self.base = hou.Geometry()
         self.drawable = hou.SimpleDrawable(viewer, hou.Geometry(), "cycles_wire_overlay")
         self.drawable.setDisplayMode(hou.drawableDisplayMode.WireframeMode)
         self.drawable.setWireframeColor(hou.Color(color))
@@ -51,15 +63,26 @@ class _Overlay:
         lop = self.viewer.pwd().displayNode()
         paths = tuple(str(p) for p in self.viewer.currentSceneGraphSelection()) if self.selected else ()
         key = (lop.path() if lop else None, self.viewer.stageSerial(), paths)
-        if key == self.key:
+        viewport = self.viewer.curViewport()
+        m = viewport.cameraToModelTransform()
+        view_key = (tuple(round(v, 4) for v in m.asTuple()), viewport.defaultCamera().isOrthographic())
+        if key == self.key and view_key == self.view_key:
             return
-        # shortcut: rebuilds the whole wire geometry on every stage edit (at most every POLL_MS
-        # while dragging); upgrade to per-prim updates if large stages stutter.
-        self.key = key
-        pattern = selection_pattern(paths) if self.selected else "%type:Mesh"
-        geo = stage_wire_geometry(lop, pattern) if lop and pattern else hou.Geometry()
+        if key != self.key:
+            # shortcut: rebuilds the whole wire geometry on every stage edit (at most every
+            # POLL_MS while dragging); upgrade to per-prim updates if large stages stutter.
+            pattern = selection_pattern(paths) if self.selected else "%type:Mesh"
+            self.base = stage_wire_geometry(lop, pattern) if lop and pattern else hou.Geometry()
+        self.key, self.view_key = key, view_key
+        geo = self.base.freeze()
+        if geo.intrinsicValue("pointcount"):
+            eye = numpy.array(hou.Vector3(0, 0, 0) * m)
+            forward = numpy.array((hou.Vector3(0, 0, -1) * m - hou.Vector3(0, 0, 0) * m).normalized())
+            points = numpy.frombuffer(geo.pointFloatAttribValuesAsString("P"), numpy.float32).reshape(-1, 3)
+            points = biased_positions(points.astype(numpy.float64), eye, forward, view_key[1])
+            geo.setPointFloatAttribValuesFromString("P", points.astype(numpy.float32).tobytes())
         self.drawable.setGeometry(geo)
-        self.viewer.curViewport().draw()
+        viewport.draw()
 
     def remove(self):
         self.drawable.show(False)
@@ -92,8 +115,13 @@ def enable(viewer=None, selected=False, color=None):
     viewer = _lop_viewer(viewer)
     disable(viewer)
     color = color or (SELECTED_COLOR if selected else ALL_COLOR)
-    _overlays[viewer.name()] = overlay = _Overlay(viewer, selected, color)
-    overlay.update()
+    overlay = _Overlay(viewer, selected, color)
+    try:
+        overlay.update()
+    except Exception:
+        overlay.remove()
+        raise
+    _overlays[viewer.name()] = overlay
     if _timer is None:
         from PySide6 import QtCore
         _timer = QtCore.QTimer()

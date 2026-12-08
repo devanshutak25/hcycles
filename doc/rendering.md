@@ -183,7 +183,9 @@ Houdini draws no mesh wireframes over a Hydra renderer's image (Karma included).
 Overlay** Tab tool of the Solaris viewer (Tab > Cycles > Wire Overlay) draws them, like Blender's
 Wireframe overlay: a click toggles black wires on every mesh, **Shift**+click toggles orange wires
 on the meshes of the selected prims only. Houdini hides wires behind surfaces with the render's
-depth. The wires follow stage edits and the selection (checked a few times a second; large stages
+depth; the wires are drawn 0.2 % of their distance closer to the view (they do not move on
+screen) so that they show on their own surface, so wires closer than that behind a surface show
+through it. The wires follow stage edits and the selection (checked a few times a second; large stages
 rebuild the wires on every edit). It works with any renderer and is off by default. From Python:
 `import cycles_wire_overlay; cycles_wire_overlay.toggle(selected=False)` (also `enable(viewer,
 selected, color)` and `disable(viewer)`).
