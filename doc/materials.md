@@ -7,12 +7,13 @@ Cycles renders three kinds of materials in Houdini:
 2. **Karma and MaterialX materials** (Karma Material Builder, MaterialX Standard Surface, OpenPBR,
    ...), which the delegate translates to Cycles nodes.
 3. **UsdPreviewSurface** materials, also translated.
-4. Houdini's **Principled Shader** VOP (VEX), translated from its parameters (see
-   [Principled Shader (VEX)](#principled-shader-vex)).
+4. Houdini's **Principled Shader** and **Classic Shader** VOPs (VEX), translated from their
+   parameters (see [Principled Shader (VEX)](#principled-shader-vex) and
+   [Classic Shader (VEX)](#classic-shader-vex)).
 
 When a material has several networks, Cycles uses its own network (render context `cycles`) first,
-then the MaterialX networks (render contexts `mtlx` and `kma`), then a Principled Shader VEX network
-(render context `vex`), then the universal network (UsdPreviewSurface). So a material can carry a
+then the MaterialX networks (render contexts `mtlx` and `kma`), then a Principled or Classic Shader
+VEX network (render context `vex`), then the universal network (UsdPreviewSurface). So a material can carry a
 Cycles version next to its Karma version, and each
 renderer picks its own.
 
@@ -387,8 +388,9 @@ Houdini's **Principled Shader** VOP (`principledshader::2.0`, in a Material Libr
 from `/mat`) is a VEX shader that Cycles cannot run. Houdini also writes a UsdPreviewSurface
 version of it, but that preview has no subsurface, transmission, sheen, anisotropy or metallic.
 So the delegate reads the VEX shader's parameters (render context `vex`) and builds a Principled
-BSDF from them. Other VEX shaders (Material Builders, other VOPs) render their UsdPreviewSurface
-preview, as before.
+BSDF from them. The [Classic Shader](#classic-shader-vex) is translated the same way. Other VEX
+shaders (Material Builders, the Hair, Toon, MatCap and Pyro shaders) render their UsdPreviewSurface
+preview, as before, or the default material when Houdini writes none (Hair Shader).
 
 | Principled Shader parameter | Cycles translation |
 |---|---|
@@ -418,6 +420,43 @@ darker and redder, and its **Single Scattering** much darker. Karma's lobes are 
 result is close to Karma, not equal: on test grids of about 50 spheres the materials are within
 0.86 to 1.15 times Karma CPU's brightness, except the SSS modes above, a subsurface distance much
 larger than the object (Karma darker and redder) and tinted sheen (Cycles' sheen is brighter).
+
+## Classic Shader (VEX)
+
+Houdini's **Classic Shader** VOP (`classicshader`, Mantra's layered surface model) is translated
+like the Principled Shader: the delegate reads the VEX shader's parameters and builds a Principled
+BSDF. In the VOP the layers add up (diffuse and refraction weighted by the transmittance of the base
+reflection, the reflections, the subsurface) and **Conserve Energy** scales the sum down to an
+albedo of 1; Cycles' Principled BSDF layers them. Diffuse, subsurface and refraction share Cycles'
+Base Color.
+
+| Classic Shader parameter | Cycles translation |
+|---|---|
+| Diffuse: Enable, Intensity, Base Color, Use Base Color, Use Point Color, Roughness | Base Color = color x intensity (times `displayColor` with Use Point Color), Diffuse Roughness; the diffuse part is darkened by 1 / (1 + 0.345 x Roughness) as for the Principled Shader |
+| Inside IOR, Outside IOR | IOR = Inside / Outside (1.33 by default) of the base and coat reflections and the refraction |
+| Base Reflections: Enable, Intensity, Color, Roughness, Anisotropy, Direction | Specular IOR Level = 0.5 x Intensity (0 when off), Specular Tint = Color, Roughness, Anisotropic (absolute value), Anisotropic Rotation = Direction / 2 |
+| Metallic Reflection, Metallic Edge Tint | Metallic; the metal's color at normal incidence is the reflection Color, at grazing angles the Edge Tint (Base Color and Specular Tint mixed by Metallic) |
+| Coat Reflections: Enable, Intensity, Color, Roughness | Coat Weight = Intensity x luminance of Color, Coat Roughness, Coat IOR = IOR |
+| Refractions: Enable, Intensity, Color, Roughness, Thin Film Refraction | Transmission Weight = the refraction's share of the diffuse + refraction luminance, its color added to the Base Color, Transmission Roughness (1 for the Diffuse model), Thin Wall |
+| Transmittance Color, At Distance | An absorption inside the object (Volume Absorption), as for the Principled Shader |
+| Subsurface: Enable, Model, Intensity, Scatter Distance, Subsurface Color, Scattering Phase | Subsurface Weight = Intensity (none for the Mantra-only Physically Based model), Subsurface Scale = distance, Subsurface Radius = Subsurface Color, Subsurface Anisotropy; random walk for every model, the albedo is the diffuse color |
+| Conserve Energy | Diffuse, refraction and subsurface scaled by 1 / max(1, albedo) (the albedo counts the diffuse, the refraction and the subsurface's extra diffuse, not the reflections) |
+| Emission: Enable, Intensity, Color, Emission Illuminates Objects | Emission Color, Emission Strength; without Illuminates Objects only camera rays see it |
+| Opacity Scale, Color, Use Point Alpha, Opacity Falloff (Parallel, Perp, Rolloff) | Alpha (average of the opacity color, times `displayOpacity` with Use Point Alpha), times lerp(Perp, Parallel, \|N.I\|^(1 / Rolloff)) with Opacity Falloff |
+| Maps (Use Map) | Image Texture nodes that multiply their parameter: diffuse color (Use Texture Alpha multiplies the alpha), reflection color, mask and roughness, metallic, edge tint, coat roughness, refraction color, mask and roughness, subsurface color, emission color, opacity color. Tint Intensity and Channel as for the Principled Shader |
+| Bump & Normals, Base and Coat | As for the Principled Shader (tangent space normal maps, bump maps with Effect Scale and Channel) |
+| Displacement, Texture Displacement | As for the Principled Shader (Displacement Along Normal) |
+
+Not translated: the reflection models other than GGX (Phong, Blinn and Cone render as GGX), the
+Minimum parameters, Reflect Lights / Objects and separate object reflection parameters, the coat
+color (only its luminance), dispersion, surface priority, fake caustics, Rounded Edge, the Mantra
+point cloud subsurface settings and packed color / alpha. Cycles' metal has no diffuse under it and
+the reflection Intensity does not scale it. Diffuse and refraction share one Base Color, so a
+diffuse texture also tints the refraction. Against Karma CPU on test grids of 45 spheres the
+materials are within 0.93 to 1.10 of its brightness, except Karma's default **Approximate**
+subsurface (darker, 1.35; random walk 0.93, see the Principled Shader) and glass: Karma renders no
+refractive caustics by default, so glass in front of the ground it lights is 1.2 to 1.7 times
+brighter in Cycles (1.04 to 1.14 with Cycles' refractive caustics off, thin glass 1.57).
 
 ## MaterialX and Karma materials
 
