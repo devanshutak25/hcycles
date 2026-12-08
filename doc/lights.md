@@ -313,7 +313,11 @@ temperature). A dome light makes the background opaque by default; see Film > Tr
 [render-settings.md](render-settings.md#notes-on-the-reference).
 
 A scene without any light renders with a uniform grey world (0.5), so that objects are visible;
-as soon as the scene has a light, the default world is black.
+as soon as the scene has a light, or a visible object with an emissive material (any surface
+emission, also through a Mix or Add Shader), the default world is black. The emission is checked
+again after every edit, so making a material emissive (or not) in the viewport switches the world.
+husk adds its own headlight to a stage without light prims (also with only emissive objects), so
+a final render of such a stage is lit by that headlight unless you pass `--headlight none`.
 
 **Viewport note:** with a dome light in the scene, Houdini's *Display Environment Maps* option
 (on by default) draws the dome's texture behind the render. Where the render is transparent, you
