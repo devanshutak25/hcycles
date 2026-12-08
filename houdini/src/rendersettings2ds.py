@@ -75,6 +75,8 @@ SESSION_SETTINGS = {
                                                       "albedo_normal": "Albedo and Normal"}},
     # OptiX temporal denoising of frame sequences (final renders), off by default
     "cycles:denoising_temporal": {"type": "boolean", "default": False},
+    # DLSS Ray Reconstruction in final (husk) renders, off by default (OpenImageDenoise then)
+    "cycles:denoising_dlss_final": {"type": "boolean", "default": False},
     # Blender's viewport denoising prefilter and quality, final renders use the integrator's
     "cycles:preview_denoising_prefilter": {"type": "menu", "default": "fast",
                                            "enum_values": {"none": "None", "fast": "Fast",
@@ -401,9 +403,9 @@ LAYOUT = [
                   viewport=True, toolbar_icon="VIEW_display_denoise"),
                 S("cycles:integrator:denoiser_type", "Denoiser",
                   "Denoiser to use. OptiX requires an NVIDIA GPU. DLSS Ray Reconstruction "
-                  "denoises the viewport, it requires an NVIDIA RTX GPU and driver 620 or newer; "
-                  "final renders and other GPUs use OpenImageDenoise or the fastest available "
-                  "denoiser instead.",
+                  "denoises the viewport, and final renders with DLSS in Final Renders on; it "
+                  "requires an NVIDIA RTX GPU and driver 620 or newer. Other final renders and "
+                  "GPUs use OpenImageDenoise or the fastest available denoiser instead.",
                   viewport=True),
                 S("cycles:integrator:denoiser_prefilter", "Prefilter",
                   "Prefilter of the guiding passes (albedo and normal) in final renders. "
@@ -442,8 +444,9 @@ LAYOUT = [
                 S("cycles:denoising_input_passes", "Passes",
                   "Passes used by the denoiser to distinguish noise from shader and geometry "
                   "detail in final renders (Blender's default Albedo and Normal). Also with "
-                  "DLSS, which final renders replace with OpenImageDenoise. Final renders only: "
-                  "the viewport uses Viewport Passes."),
+                  "DLSS, which final renders replace with OpenImageDenoise unless DLSS in Final "
+                  "Renders is on (DLSS uses its own passes). Final renders only: the viewport "
+                  "uses Viewport Passes."),
                 S("cycles:denoising_temporal", "Temporal",
                   "Denoise frame sequences with OptiX's temporal denoiser, which uses the "
                   "previous frame's denoised image and the motion vectors for less flicker. "
@@ -451,6 +454,15 @@ LAYOUT = [
                   "frame, a camera switch, a skipped frame and a new resolution are denoised "
                   "on their own.",
                   hidewhen="{ cycles:integrator:denoiser_type != optix }"),
+                S("cycles:denoising_dlss_final", "DLSS in Final Renders",
+                  "Denoise husk renders with DLSS Ray Reconstruction too, instead of "
+                  "OpenImageDenoise. Each frame is denoised once, at full resolution, from all its "
+                  "samples; in a frame sequence DLSS keeps the previous frame and follows the "
+                  "motion vectors. The first frame, a camera switch, a skipped frame, a new "
+                  "resolution and motion blur (on in husk when the camera shutter is open) start "
+                  "without the previous frame. Without a "
+                  "DLSS-capable GPU and driver it falls back to OpenImageDenoise.",
+                  hidewhen="{ cycles:integrator:denoiser_type != dlss }"),
                 S("cycles:preview_denoising_input_passes", "Viewport Passes",
                   "Passes used by the denoiser to distinguish noise from shader and geometry "
                   "detail in the viewport (Blender's default Albedo). DLSS uses its own passes.",
