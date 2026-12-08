@@ -60,8 +60,9 @@ with a loaded shader, or the Cycles Render Settings, World and Sun & Sky LOPs), 
 in its parameter pane, to open its help page in Houdini's help browser. The pages are written into
 the nodes' HDAs when the plugin is installed and list every parameter with its default, limits and
 choices; each page links to its chapter of this manual online. The help of the Cycles shelf tools
-(USD Cycles Material Builder, Cycles (Setup), Cycles Bake (Setup), Cycles Light Material) opens the
-materials chapter, the lights chapter or the Cycles Render Settings LOP's page.
+(USD Cycles Material Builder, Cycles (Setup), Cycles Bake (Setup), Cycles Light Material, Bake Light
+Mix) opens the materials chapter, the lights chapter, the light mix section or the Cycles Render Settings
+LOP's page.
 
 The Cycles tabs of Houdini's own nodes (Render Settings, Camera, Light and Render Geometry
 Settings LOPs) and the USD Cycles Material Builder (a Houdini subnet) are described in this manual
