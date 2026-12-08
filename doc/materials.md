@@ -697,7 +697,7 @@ it into a Cycles shader graph.
   adds Cycles' energy preserving multiple scattering term; off, a rough diffuse is the single
   scattering Oren-Nayar model, darker (white, roughness 1: 0.78 to 1.0 of the compensated
   brightness, depending on the view angle). Lama Diffuse mixes the two by Energy Compensation.
-  Cycles' own Diffuse BSDF always compensates, and so does OSL shading.
+  SVM and OSL shading both follow it. Cycles' own Diffuse BSDF always compensates.
 - `generalized_schlick_bsdf` reflects with Cycles' F82 Fresnel of `color0` and `color82`:
   `color90` and `exponent` (the Schlick curve) have no equivalent and only enter the layering
   albedo; an `exponent` other than 5 is ignored with a warning.
