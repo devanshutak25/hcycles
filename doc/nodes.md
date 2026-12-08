@@ -534,7 +534,7 @@ Node type `cycles_layered_bsdf`. Outputs: BSDF.
 | Coat IOR | `coat_ior` | 1.5 | slider 1 to 3, minimum 1 | Float |
 | Coat Tint | `coat_tint` | 1, 1, 1 |  | Color |
 | Coat Scatter | `coat_scatter` | 0 | 0 to 4 | Float |
-| Coat Energy Compensation | `coat_energy_compensation` | On |  | Boolean |
+| Energy Compensation | `coat_energy_compensation` | On |  | Boolean |
 
 ### Cycles Metallic BSDF
 

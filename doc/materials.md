@@ -236,7 +236,7 @@ tinted coat darkens and saturates the base like a real varnish. **Base Type** is
 **Base Color** the diffuse albedo or the metal's reflectance at normal incidence (Schlick),
 **Base Roughness** the metal's roughness, **Coat Tint** the transmittance of the layer at normal
 incidence and **Coat Scatter** its scattering depth (0 to 4). **Coat IOR** is clamped to 1.05 to 4,
-and a Coat Roughness below about 0.03 renders as 0.03. **Coat Energy Compensation** (on by
+and a Coat Roughness below about 0.03 renders as 0.03. **Energy Compensation** (on by
 default) adds the light a rough coat surface, and a rough metal base, scatters more than once, so
 a white base under any coat stays white in a white furnace (the metal base like Cycles' Metallic
 BSDF with Multiscatter GGX); off, rough coats and rough metal bases render darker (a white base
@@ -755,7 +755,7 @@ it into a Cycles shader graph.
   With `HD_CYCLES_MTLX_LAYER_EXACT=1`, a `layer` of `dielectric_bsdf` R (white tint, no thin film,
   no retroreflection, no normal of its own) over `oren_nayar_diffuse_bsdf`, `burley_diffuse_bsdf`
   (as Lambert) or `conductor_bsdf` (Schlick from the complex IOR) becomes one
-  [Layered BSDF node](#layered-bsdf-node) with Coat Energy Compensation, as MaterialX's
+  [Layered BSDF node](#layered-bsdf-node) with Energy Compensation, as MaterialX's
   `dielectric_bsdf` is energy compensated; a coat `weight` below 1 mixes in the base alone. Other
   stacks keep the weighting above.
 - `scatter_mode`: `dielectric_bsdf` T is a Refraction BSDF weighted by 1 - Fresnel and RT a Glass
