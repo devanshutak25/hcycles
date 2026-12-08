@@ -80,8 +80,7 @@ against that medium, so overlapping objects of one material merge. With a scene 
 (Karma priorities, see below) they do not nest: overlapping objects of equal priority refract at
 each of their surfaces, as in Karma. Like Blender's proposed Volume Stack Priority (PR #118478). Limits: the camera must
 start outside the media, at most 3 nested media are tracked, volume absorption of a masked
-medium still applies where media overlap, and shadow rays ignore priorities. Nested dielectrics
-are *untested*.
+medium still applies where media overlap, and shadow rays ignore priorities.
 
 Karma's **Dielectric Priority** also works, per object (`primvars:karma:object:dielectricpriority`,
 Karma tab of the Render Geometry Settings LOP) and per material (`inputs:karma:dielectricpriority`,
@@ -99,7 +98,7 @@ surface (card, plane) with an object priority that is entered through a mask, fo
 leaf with a priority from a Render Geometry Settings LOP on `/*` inside water, never leaves its
 medium and masks the lower priority dielectrics after it on the path; give such cards no priority.
 Any synced material with a Karma priority turns the scene default on, also when nothing is bound
-to it, so equal priorities no longer nest in the whole scene. *Untested.* Not read: the global
+to it, so equal priorities no longer nest in the whole scene. Not read: the global
 Dielectric Priority of the Karma render settings, and Karma priorities on point instances.
 
 True displacement subdivides nothing by itself: Cycles displaces the vertices the mesh has. Turn
