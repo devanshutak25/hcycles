@@ -583,6 +583,67 @@ CRYPTOMATTE = [
 ]
 
 
+def advanced_parameters(advanced_folder):
+    """Add the deep output and checkpointing folders to the Advanced tab."""
+    # Karma's Checkpointing parameters (names, labels, default file and frequency), but off by
+    # default: the checkpoint costs a full buffer copy and write.
+    checkpointing = hou.FolderParmTemplate("folder_checkpointing", "Checkpointing",
+                                           folder_type=hou.folderType.Collapsible)
+    checkpointing.addParmTemplate(hou.ToggleParmTemplate(
+        "outputcheckpoint", "Output Checkpoint Files", default_value=False,
+        help="Write the render buffers to a checkpoint file from time to time, for final renders "
+             "(husk). If the process is stopped before the render completes, rerun it with "
+             "Resume From Checkpoint on to continue from the last checkpoint. The file is "
+             "deleted when the frame completes."))
+    checkpointing.addParmTemplate(hou.StringParmTemplate(
+        "productName", "Checkpoint File", 1,
+        default_value=("$HIP/render/$HIPNAME.$OS.$F4.checkpoint",),
+        string_type=hou.stringParmType.FileReference,
+        disable_when="{ outputcheckpoint == 0 }",
+        help="Checkpoint file to write to (always an EXR). Keep the frame in the name, so that "
+             "two processes never share a file."))
+    checkpointing.addParmTemplate(hou.FloatParmTemplate(
+        "savefrequency", "Save Frequency", 1, default_value=(60,), min=0, max=300,
+        disable_when="{ outputcheckpoint == 0 }",
+        help="Seconds between two checkpoint writes."))
+    checkpointing.addParmTemplate(hou.ToggleParmTemplate(
+        "resume", "Resume From Checkpoint", default_value=True,
+        disable_when="{ outputcheckpoint == 0 }",
+        help="When the checkpoint file exists and matches the render (resolution, passes, "
+             "samples, scene), continue from its samples. Otherwise the render starts from the "
+             "first sample."))
+
+    # Deep output: Karma's Deep Camera Map toggle and file, Cycles' slot settings.
+    deep = hou.FolderParmTemplate("folder_deep", "Deep Output",
+                                  folder_type=hou.folderType.Collapsible)
+    deep.addParmTemplate(hou.ToggleParmTemplate(
+        "outputdeep", "Deep Camera Map", default_value=False,
+        help="Write a deep OpenEXR (R G B A Z ZBack id) of the beauty, for final renders (husk). "
+             "Surfaces, volumes, lights and the background (at infinite depth)."))
+    deep.addParmTemplate(hou.StringParmTemplate(
+        "dcmfilename", "DCM Filename", 1,
+        default_value=("$HIP/render/$HIPNAME.$OS.deep.$F4.exr",),
+        string_type=hou.stringParmType.FileReference,
+        disable_when="{ outputdeep == 0 }",
+        help="Deep EXR file to write. Keep the frame in the name."))
+    deep.addParmTemplate(hou.IntParmTemplate(
+        "deepslots", "Deep Slots", 1, default_value=(8,), min=1, max=64, min_is_strict=True,
+        max_is_strict=True, disable_when="{ outputdeep == 0 }",
+        help="Deep samples per pixel. Each slot holds one object at one depth; more layers merge "
+             "into the last slot. Each slot takes 32 bytes per pixel of device memory."))
+    deep.addParmTemplate(hou.FloatParmTemplate(
+        "deepztolerance", "Z Tolerance", 1, default_value=(0.001,), min=0.000001, max=0.1,
+        disable_when="{ outputdeep == 0 }",
+        help="Relative depth within which hits of one object share a deep sample."))
+    deep.addParmTemplate(hou.ToggleParmTemplate(
+        "deepexcludeholdouts", "Exclude Holdouts", default_value=False,
+        disable_when="{ outputdeep == 0 }",
+        help="Leave holdout objects out of the deep samples. By default they are black opaque "
+             "samples, like Karma's."))
+    advanced_folder.setParmTemplates(
+        list(advanced_folder.parmTemplates()) + [deep, checkpointing])
+
+
 def cryptomatte_folder():
     folder = hou.FolderParmTemplate("folder_aov_cryptomatte", "Cryptomatte",
                                     folder_type=hou.folderType.Collapsible)
@@ -856,63 +917,6 @@ def top_parameters(sockets, reference):
                            "script_action_help": "Select image filter list primitives."})
     group.append(image_filters)
 
-    # Karma's Checkpointing parameters (names, labels, default file and frequency), but off by
-    # default: the checkpoint costs a full buffer copy and write.
-    checkpointing = hou.FolderParmTemplate("folder_checkpointing", "Checkpointing",
-                                           folder_type=hou.folderType.Collapsible)
-    checkpointing.addParmTemplate(hou.ToggleParmTemplate(
-        "outputcheckpoint", "Output Checkpoint Files", default_value=False,
-        help="Write the render buffers to a checkpoint file from time to time, for final renders "
-             "(husk). If the process is stopped before the render completes, rerun it with "
-             "Resume From Checkpoint on to continue from the last checkpoint. The file is "
-             "deleted when the frame completes."))
-    checkpointing.addParmTemplate(hou.StringParmTemplate(
-        "productName", "Checkpoint File", 1,
-        default_value=("$HIP/render/$HIPNAME.$OS.$F4.checkpoint",),
-        string_type=hou.stringParmType.FileReference,
-        disable_when="{ outputcheckpoint == 0 }",
-        help="Checkpoint file to write to (always an EXR). Keep the frame in the name, so that "
-             "two processes never share a file."))
-    checkpointing.addParmTemplate(hou.FloatParmTemplate(
-        "savefrequency", "Save Frequency", 1, default_value=(60,), min=0, max=300,
-        disable_when="{ outputcheckpoint == 0 }",
-        help="Seconds between two checkpoint writes."))
-    checkpointing.addParmTemplate(hou.ToggleParmTemplate(
-        "resume", "Resume From Checkpoint", default_value=True,
-        disable_when="{ outputcheckpoint == 0 }",
-        help="When the checkpoint file exists and matches the render (resolution, passes, "
-             "samples, scene), continue from its samples. Otherwise the render starts from the "
-             "first sample."))
-    group.append(checkpointing)
-
-    # Deep output: Karma's Deep Camera Map toggle and file, Cycles' slot settings.
-    deep = hou.FolderParmTemplate("folder_deep", "Deep Output",
-                                  folder_type=hou.folderType.Collapsible)
-    deep.addParmTemplate(hou.ToggleParmTemplate(
-        "outputdeep", "Deep Camera Map", default_value=False,
-        help="Write a deep OpenEXR (R G B A Z ZBack id) of the beauty, for final renders (husk). "
-             "Surfaces, volumes, lights and the background (at infinite depth)."))
-    deep.addParmTemplate(hou.StringParmTemplate(
-        "dcmfilename", "DCM Filename", 1,
-        default_value=("$HIP/render/$HIPNAME.$OS.deep.$F4.exr",),
-        string_type=hou.stringParmType.FileReference,
-        disable_when="{ outputdeep == 0 }",
-        help="Deep EXR file to write. Keep the frame in the name."))
-    deep.addParmTemplate(hou.IntParmTemplate(
-        "deepslots", "Deep Slots", 1, default_value=(8,), min=1, max=64, min_is_strict=True,
-        max_is_strict=True, disable_when="{ outputdeep == 0 }",
-        help="Deep samples per pixel. Each slot holds one object at one depth; more layers merge "
-             "into the last slot. Each slot takes 32 bytes per pixel of device memory."))
-    deep.addParmTemplate(hou.FloatParmTemplate(
-        "deepztolerance", "Z Tolerance", 1, default_value=(0.001,), min=0.000001, max=0.1,
-        disable_when="{ outputdeep == 0 }",
-        help="Relative depth within which hits of one object share a deep sample."))
-    deep.addParmTemplate(hou.ToggleParmTemplate(
-        "deepexcludeholdouts", "Exclude Holdouts", default_value=False,
-        disable_when="{ outputdeep == 0 }",
-        help="Leave holdout objects out of the deep samples. By default they are black opaque "
-             "samples, like Karma's."))
-    group.append(deep)
 
     # Camera and resolution like the Render Settings LOP, including its prim and resolution
     # choosers.
@@ -941,9 +945,10 @@ def top_parameters(sockets, reference):
     ds = rendersettings2ds.Writer(sockets, "lop").generate()
     cycles = hou.ParmTemplateGroup()
     cycles.setToDialogScript(ds)
-    # The Passes and Bake tabs of the layout get the passes and bake parameters. Found by label:
+    # The AOVs, Bake and Advanced tabs of the layout get the passes, bake, deep and checkpointing
+    # parameters. Found by label:
     # Houdini names the tabs of a strip after the first one (cycles_sampling_1_<n>).
-    extended = {"Passes": aov_parameters, "Bake": bake_parameters}
+    extended = {"AOVs": aov_parameters, "Bake": bake_parameters, "Advanced": advanced_parameters}
     for entry in cycles.entries():
         if entry.type() == hou.parmTemplateType.Folder and entry.label() in extended:
             entry = entry.clone()

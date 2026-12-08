@@ -312,7 +312,7 @@ def P(label, items, open=False, toggle=None, legacy=()):
 
 def T(label, items, open=False, toggle=None, legacy=()):
     """A tab: a panel shown as a tab of the strip of its sibling tabs, with its panels as
-    collapsible sections. The viewport display options have no tabs: there it is a panel."""
+    collapsible sections."""
     return dict(P(label, items, open, toggle, legacy), tab=True)
 
 
@@ -666,6 +666,8 @@ LAYOUT = [
               "Distance from shading point to trace rays for the approximation.",
               range=(0, 100, True, False)),
         ], toggle="cycles:fast_gi", legacy=LEGACY_SETTINGS),
+    ]),
+    T("Geometry", [
         P("Volumes", [
             S("cycles:integrator:volume_ray_marching", "Biased",
               "Use the biased ray marching volume rendering instead of the unbiased null "
@@ -692,8 +694,6 @@ LAYOUT = [
               "Changing it restarts the render. Only for Rounded Ribbons.",
               range=(0, 4, True, False), hidewhen="{ cycles:curve_shape != ribbon }"),
         ]),
-    ]),
-    T("Geometry", [
         P("Subdivision", [
             S("cycles:dicing_rate", "Dicing Rate Render",
               "Size of a micropolygon in pixels for final renders, for objects with Adaptive "
@@ -819,100 +819,8 @@ LAYOUT = [
               range=(0, 1, True, True),
               disablewhen="{ cycles:background:transparent_glass == 0 }"),
         ], open=True, toggle="cycles:background:transparent"),
-        P("Outlines", [
-            S("cycles:outline:enable", "Outlines",
-              "Draw contour, crease and depth lines on every surface, like Karma's Outlines: stencil "
-              "rays traced around each shading point find the edges, so lines also show in "
-              "reflections and refractions. Per object, Karma's Render Geometry Settings outline "
-              "properties (radius, thresholds, line types) are read. Rays are traced on every "
-              "camera hit: expect longer renders. OSL on OptiX draws no lines."),
-            S("cycles:outline:apply", "Apply to Beauty",
-              "Draw the lines in the beauty image. Off writes them only to the outline AOV."),
-            S("cycles:outline:lines_aovs", "Line Types to AOVs",
-              "Also write the outline_contour, outline_crease and outline_depth AOVs (add render "
-              "vars of these names)."),
-            S("cycles:outline:radius", "Radius Scale",
-              "Scale of the line width: of each object's outline radius (Karma's object Radius, "
-              "0.002 by default, the tangent of the cone angle of the stencil rays).",
-              range=(0, 10, True, False)),
-            S("cycles:outline:depth_threshold", "Depth Threshold Scale",
-              "Scale of each object's depth threshold (0.5 by default): the relative change of "
-              "distance that makes a depth line.",
-              range=(0, 10, True, False)),
-            S("cycles:outline:depth_blend", "Depth Blend",
-              "0 keeps the line width the same on screen at any distance, 1 makes far lines "
-              "thinner.",
-              range=(0, 1, True, True)),
-            S("cycles:outline:mode", "Mode",
-              "Determined casts the stencil rays in a fixed pattern (less noise), Random rotates it "
-              "at each shading point."),
-            S("cycles:outline:primary", "Primary Rays",
-              "Find lines on surfaces seen by the camera."),
-            S("cycles:outline:primary_samples", "Primary Samples",
-              "Stencil rays of the first ring, for camera rays.",
-              range=(1, 64, True, True), disablewhen="{ cycles:outline:primary == 0 }"),
-            S("cycles:outline:primary_stencils", "Stencils",
-              "Rings of stencil rays: each further ring has twice as many rays. Used for the "
-              "secondary rays too.",
-              range=(1, 4, True, True)),
-            S("cycles:outline:secondary", "Secondary Rays",
-              "Find lines on surfaces seen in reflections and refractions."),
-            S("cycles:outline:secondary_samples", "Secondary Samples",
-              "Stencil rays of the first ring, for reflection and refraction rays.",
-              range=(1, 64, True, True), disablewhen="{ cycles:outline:secondary == 0 }"),
-            S("cycles:outline:intensity", "Intensity",
-              "Opacity of the lines.",
-              range=(0, 1, True, False)),
-            S("cycles:outline:fit_min", "Fit Min",
-              "Line value mapped to no line: raise it to drop faint lines.",
-              range=(0, 1, True, True)),
-            S("cycles:outline:fit_max", "Fit Max",
-              "Line value mapped to a full line.",
-              range=(0, 1, True, True)),
-        ], toggle="cycles:outline:enable"),
-        P("Override", [
-            S("cycles:material_override", "Material Override",
-              "Render every surface with one material, like Blender's View Layer Material Override: "
-              "clay for a grey diffuse surface that keeps each material's displacement and volume, "
-              "or the path of a material prim to use instead of each whole material. Emission is "
-              "overridden too. Lights, dome light world materials and materials without a surface "
-              "(volumes) keep theirs. Empty renders the materials.",
-              tags=PRIM_PATH_TAGS),
-            S("cycles:override_lighting", "Override Lighting",
-              "Override the lighting of the scene, like Karma: Off uses the lights of the stage. "
-              "Emissive Objects turns every light off (dome lights too), so only emissive objects "
-              "light the scene. Headlight turns the lights off and adds a distant light shining "
-              "along the camera. Dome Light turns the lights off and makes the world white."),
-            P("Viewport Studio Light", [
-                S("cycles:viewport_studio_light", "Studio Light",
-                  "World of the viewport's Dome Light Only and Physical Sky Only lighting (Houdini's "
-                  "viewport Lighting buttons), like Blender's viewport studio light with Scene World "
-                  "off: one of Blender's studio HDRIs, an image file, or a white world. The lights "
-                  "of the stage are off meanwhile. Viewport only; Override Lighting other than Off "
-                  "wins.",
-                  viewport=True),
-                S("cycles:viewport_studio_file", "File",
-                  "Environment image (latitude-longitude) of the File studio light. Houdini's .rat "
-                  "images work too, such as $HFS/houdini/pic/hdri/HDRIHaven_skylit_garage_2k.rat.",
-                  viewport=True, hidewhen="{ cycles:viewport_studio_light != file }"),
-                S("cycles:viewport_studio_strength", "Strength",
-                  "Strength of the studio light.",
-                  range=(0, 10, True, False), viewport=True,
-                  disablewhen="{ cycles:viewport_studio_light == white }"),
-                S("cycles:viewport_studio_rotation", "Rotation",
-                  "Rotation of the studio light around the up axis, in degrees.",
-                  range=(-180, 180, False, False), viewport=True,
-                  disablewhen="{ cycles:viewport_studio_light == white }"),
-                S("cycles:viewport_studio_opacity", "World Opacity",
-                  "How much of the studio light the camera sees (Blender's World Opacity): 0 "
-                  "leaves the background transparent, 1 shows the image. Lighting always uses the "
-                  "whole image.",
-                  range=(0, 1, True, True), viewport=True,
-                  disablewhen="{ cycles:viewport_studio_light == white }"),
-            ]),
-        ]),
     ]),
-    T("Passes", [
+    T("AOVs", [
         S("cycles:film:pass_alpha_threshold", "Alpha Threshold",
           "Z, Index, normal, UV and vector passes are only affected by surfaces with alpha "
           "transparency equal to or higher than this threshold.",
@@ -1082,6 +990,100 @@ LAYOUT = [
           "Extends the baked result as a post process filter, in pixels (Blender's Extend "
           "margin), so seams of the UV islands do not show.",
           range=(0, 64, True, False)),
+    ]),
+    T("Advanced", [
+        P("Outlines", [
+            S("cycles:outline:enable", "Outlines",
+              "Draw contour, crease and depth lines on every surface, like Karma's Outlines: stencil "
+              "rays traced around each shading point find the edges, so lines also show in "
+              "reflections and refractions. Per object, Karma's Render Geometry Settings outline "
+              "properties (radius, thresholds, line types) are read. Rays are traced on every "
+              "camera hit: expect longer renders. OSL on OptiX draws no lines."),
+            S("cycles:outline:apply", "Apply to Beauty",
+              "Draw the lines in the beauty image. Off writes them only to the outline AOV."),
+            S("cycles:outline:lines_aovs", "Line Types to AOVs",
+              "Also write the outline_contour, outline_crease and outline_depth AOVs (add render "
+              "vars of these names)."),
+            S("cycles:outline:radius", "Radius Scale",
+              "Scale of the line width: of each object's outline radius (Karma's object Radius, "
+              "0.002 by default, the tangent of the cone angle of the stencil rays).",
+              range=(0, 10, True, False)),
+            S("cycles:outline:depth_threshold", "Depth Threshold Scale",
+              "Scale of each object's depth threshold (0.5 by default): the relative change of "
+              "distance that makes a depth line.",
+              range=(0, 10, True, False)),
+            S("cycles:outline:depth_blend", "Depth Blend",
+              "0 keeps the line width the same on screen at any distance, 1 makes far lines "
+              "thinner.",
+              range=(0, 1, True, True)),
+            S("cycles:outline:mode", "Mode",
+              "Determined casts the stencil rays in a fixed pattern (less noise), Random rotates it "
+              "at each shading point."),
+            S("cycles:outline:primary", "Primary Rays",
+              "Find lines on surfaces seen by the camera."),
+            S("cycles:outline:primary_samples", "Primary Samples",
+              "Stencil rays of the first ring, for camera rays.",
+              range=(1, 64, True, True), disablewhen="{ cycles:outline:primary == 0 }"),
+            S("cycles:outline:primary_stencils", "Stencils",
+              "Rings of stencil rays: each further ring has twice as many rays. Used for the "
+              "secondary rays too.",
+              range=(1, 4, True, True)),
+            S("cycles:outline:secondary", "Secondary Rays",
+              "Find lines on surfaces seen in reflections and refractions."),
+            S("cycles:outline:secondary_samples", "Secondary Samples",
+              "Stencil rays of the first ring, for reflection and refraction rays.",
+              range=(1, 64, True, True), disablewhen="{ cycles:outline:secondary == 0 }"),
+            S("cycles:outline:intensity", "Intensity",
+              "Opacity of the lines.",
+              range=(0, 1, True, False)),
+            S("cycles:outline:fit_min", "Fit Min",
+              "Line value mapped to no line: raise it to drop faint lines.",
+              range=(0, 1, True, True)),
+            S("cycles:outline:fit_max", "Fit Max",
+              "Line value mapped to a full line.",
+              range=(0, 1, True, True)),
+        ], toggle="cycles:outline:enable"),
+        P("Override", [
+            S("cycles:material_override", "Material Override",
+              "Render every surface with one material, like Blender's View Layer Material Override: "
+              "clay for a grey diffuse surface that keeps each material's displacement and volume, "
+              "or the path of a material prim to use instead of each whole material. Emission is "
+              "overridden too. Lights, dome light world materials and materials without a surface "
+              "(volumes) keep theirs. Empty renders the materials.",
+              tags=PRIM_PATH_TAGS),
+            S("cycles:override_lighting", "Override Lighting",
+              "Override the lighting of the scene, like Karma: Off uses the lights of the stage. "
+              "Emissive Objects turns every light off (dome lights too), so only emissive objects "
+              "light the scene. Headlight turns the lights off and adds a distant light shining "
+              "along the camera. Dome Light turns the lights off and makes the world white."),
+            P("Viewport Studio Light", [
+                S("cycles:viewport_studio_light", "Studio Light",
+                  "World of the viewport's Dome Light Only and Physical Sky Only lighting (Houdini's "
+                  "viewport Lighting buttons), like Blender's viewport studio light with Scene World "
+                  "off: one of Blender's studio HDRIs, an image file, or a white world. The lights "
+                  "of the stage are off meanwhile. Viewport only; Override Lighting other than Off "
+                  "wins.",
+                  viewport=True),
+                S("cycles:viewport_studio_file", "File",
+                  "Environment image (latitude-longitude) of the File studio light. Houdini's .rat "
+                  "images work too, such as $HFS/houdini/pic/hdri/HDRIHaven_skylit_garage_2k.rat.",
+                  viewport=True, hidewhen="{ cycles:viewport_studio_light != file }"),
+                S("cycles:viewport_studio_strength", "Strength",
+                  "Strength of the studio light.",
+                  range=(0, 10, True, False), viewport=True,
+                  disablewhen="{ cycles:viewport_studio_light == white }"),
+                S("cycles:viewport_studio_rotation", "Rotation",
+                  "Rotation of the studio light around the up axis, in degrees.",
+                  range=(-180, 180, False, False), viewport=True,
+                  disablewhen="{ cycles:viewport_studio_light == white }"),
+                S("cycles:viewport_studio_opacity", "World Opacity",
+                  "How much of the studio light the camera sees (Blender's World Opacity): 0 "
+                  "leaves the background transparent, 1 shows the image. Lighting always uses the "
+                  "whole image.",
+                  range=(0, 1, True, True), viewport=True,
+                  disablewhen="{ cycles:viewport_studio_light == white }"),
+            ]),
+        ]),
     ]),
 ]
 
@@ -1696,7 +1698,7 @@ class Writer:
         indent = "    " * depth
         name = panel["panel"]
         # Sibling "group" blocks form one tab strip.
-        tab = panel.get("tab") and self.mode != "viewport"
+        tab = panel.get("tab")
         self.lines += [
             "",
             indent + ("group {" if tab else "groupcollapsible {"),
