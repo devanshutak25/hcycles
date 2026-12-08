@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pythonPanelDocument>
+  <!-- The Cycles Light Mixer pane tab: a slider, Mute and Solo per light group for the Cycles
+       viewport light mix (python3.13libs/cycles_lightmixer.py). -->
+  <interface name="cycles_light_mixer" label="Cycles Light Mixer" icon="$CYCLES_ICON" showNetworkNavigationBar="false" help_url="https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/aovs.md#cycles-light-mixer-panel">
+    <script><![CDATA[
+import cycles_lightmixer
+
+thePanel = None
+
+def onCreateInterface():
+    global thePanel
+    thePanel = cycles_lightmixer.LightMixer()
+    return thePanel
+
+def onDestroyInterface():
+    global thePanel
+    if thePanel is not None:
+        thePanel.timer.stop()
+    thePanel = None
+]]></script>
+    <includeInPaneTabMenu menu_position="404" create_separator="false"/>
+  </interface>
+</pythonPanelDocument>

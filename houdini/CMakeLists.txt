@@ -20,6 +20,8 @@ delayed_install("${CMAKE_CURRENT_SOURCE_DIR}" "UsdRenderers.json" "${CMAKE_INSTA
 
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/icons/ DESTINATION houdini/icons)
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/toolbar/ DESTINATION houdini/toolbar)
+# Python panels (pane tabs), found through the package's HOUDINI_PATH.
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/python_panels/ DESTINATION houdini/python_panels)
 # Python modules of the shelf tools and node menu entries (Houdini adds pythonX.Ylibs to sys.path).
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/python3.13libs/ DESTINATION houdini/python3.13libs
         PATTERN "__pycache__" EXCLUDE)
