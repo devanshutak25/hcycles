@@ -17,13 +17,15 @@ Each parameter is a "cycles:..." render setting forwarded to the delegate.
 Types, defaults and menus come from the Cycles node sockets dumped to
 render_settings.json, so the UI always shows what the delegate uses when a
 setting is not authored. Labels and layout follow Blender's Cycles render
-properties, with Blender's panels as collapsible folders. The same layout is
-used by the Cycles Render Settings LOP (cyclesrendersettings2hda.py).
+properties, with Blender's panels as collapsible folders, grouped in tabs
+(T) on the render settings, object and camera tabs. The same layout is used
+by the Cycles Render Settings LOP (cyclesrendersettings2hda.py).
 """
 
 import argparse
 import json
 import os
+import re
 import sys
 
 import hou
@@ -308,6 +310,12 @@ def P(label, items, open=False, toggle=None, legacy=()):
     return {"panel": label, "items": items, "open": open, "toggle": toggle, "legacy": legacy}
 
 
+def T(label, items, open=False, toggle=None, legacy=()):
+    """A tab: a panel shown as a tab of the strip of its sibling tabs, with its panels as
+    collapsible sections. The viewport display options have no tabs: there it is a panel."""
+    return dict(P(label, items, open, toggle, legacy), tab=True)
+
+
 # The integrator sockets the Fast GI panel showed before the Fast GI settings. Invisible
 # parameters keep their values in saved scenes: the Render Settings LOP tab still authors them
 # when set (the delegate ignores them when Fast GI settings are authored), the Cycles Render
@@ -338,28 +346,28 @@ PRIM_LIST_TAGS = (
 
 # Layout of the settings, following Blender's Cycles render properties.
 LAYOUT = [
-    P("Device", [
-        S("cycles:device", "Device",
-          "Device to render with. Automatic uses the best available GPU (OptiX, then CUDA, "
-          "HIP, oneAPI, Metal) and falls back to the CPU. Changing it restarts the render.",
-          viewport=True),
-        S("cycles:gpu_devices", "GPU Devices",
-          "GPUs of the chosen Device type to render with, like the device checkboxes of "
-          "Blender's preferences: comma separated indices starting at 0 (0,2) or parts of their "
-          "names or PCI bus ids (RTX 4090). Empty or * uses all of them. Changing it restarts "
-          "the render.",
-          viewport=True, disablewhen="{ cycles:device == CPU }"),
-        S("cycles:use_cpu_too", "Use CPU Too",
-          "Render with the CPU together with the GPUs, like enabling the CPU in Blender's "
-          "Cycles Render Devices. Only husk renders use it, one CPU thread is kept free for "
-          "each GPU; the viewport renders on the GPUs only. Changing it restarts the render.",
-          disablewhen="{ cycles:device == CPU }"),
-        S("cycles:shading_system", "Open Shading Language",
-          "Use Open Shading Language. On the GPU only OptiX supports it. Changing it restarts "
-          "the render.",
-          viewport=True),
-    ], open=True),
-    P("Sampling", [
+    T("Sampling", [
+        P("Device", [
+            S("cycles:device", "Device",
+              "Device to render with. Automatic uses the best available GPU (OptiX, then CUDA, "
+              "HIP, oneAPI, Metal) and falls back to the CPU. Changing it restarts the render.",
+              viewport=True),
+            S("cycles:gpu_devices", "GPU Devices",
+              "GPUs of the chosen Device type to render with, like the device checkboxes of "
+              "Blender's preferences: comma separated indices starting at 0 (0,2) or parts of their "
+              "names or PCI bus ids (RTX 4090). Empty or * uses all of them. Changing it restarts "
+              "the render.",
+              viewport=True, disablewhen="{ cycles:device == CPU }"),
+            S("cycles:use_cpu_too", "Use CPU Too",
+              "Render with the CPU together with the GPUs, like enabling the CPU in Blender's "
+              "Cycles Render Devices. Only husk renders use it, one CPU thread is kept free for "
+              "each GPU; the viewport renders on the GPUs only. Changing it restarts the render.",
+              disablewhen="{ cycles:device == CPU }"),
+            S("cycles:shading_system", "Open Shading Language",
+              "Use Open Shading Language. On the GPU only OptiX supports it. Changing it restarts "
+              "the render.",
+              viewport=True),
+        ], open=True),
         P("Render", [
             S("cycles:integrator:use_adaptive_sampling", "Noise Threshold",
               "Automatically reduce the number of samples per pixel based on estimated noise "
@@ -397,118 +405,18 @@ LAYOUT = [
               "Limit the render time in seconds, excluding synchronization time. 0 disables the "
               "limit.",
               range=(0, 600, True, False)),
-            P("Denoise", [
-                S("cycles:integrator:use_denoise", "Denoise",
-                  "Denoise the rendered image.",
-                  viewport=True, toolbar_icon="VIEW_display_denoise"),
-                S("cycles:integrator:denoiser_type", "Denoiser",
-                  "Denoiser to use. OptiX requires an NVIDIA GPU. DLSS Ray Reconstruction "
-                  "denoises the viewport, and final renders with DLSS in Final Renders on; it "
-                  "requires an NVIDIA RTX GPU and driver 620 or newer. Other final renders and "
-                  "GPUs use OpenImageDenoise or the fastest available denoiser instead.",
-                  viewport=True),
-                S("cycles:integrator:denoiser_prefilter", "Prefilter",
-                  "Prefilter of the guiding passes (albedo and normal) in final renders. "
-                  "Accurate gives the best detail, None should only be used when the guiding "
-                  "passes are noise free.",
-                  hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
-                S("cycles:integrator:denoiser_quality", "Quality",
-                  "Quality of the OpenImageDenoise denoiser in final renders, balanced and fast "
-                  "trade quality for speed.",
-                  hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
-                S("cycles:preview_denoising_prefilter", "Viewport Prefilter",
-                  "Prefilter of the guiding passes in the viewport (Blender's viewport default "
-                  "Fast).",
-                  viewport=True,
-                  hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
-                S("cycles:preview_denoising_quality", "Viewport Quality",
-                  "Quality of the OpenImageDenoise denoiser in the viewport (Blender's viewport "
-                  "default Balanced).",
-                  viewport=True,
-                  hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
-                S("cycles:preview_denoising_upscale_quality", "Viewport Upscale Mode",
-                  "DLSS renders the viewport at a lower resolution and upscales the denoised "
-                  "image: Quality renders at 1/1.5 of the resolution, Balanced at 0.58, "
-                  "Performance at 1/2 and Ultra Performance at 1/3. Other AOVs (depth, IDs) "
-                  "are scaled up from the lower resolution and look blocky. Viewport only.",
-                  viewport=True,
-                  hidewhen="{ cycles:integrator:denoiser_type != dlss }"),
-                S("cycles:integrator:denoise_start_sample", "Start Sample",
-                  "Sample to start denoising the interactive render at.",
-                  range=(0, 64, True, False), viewport=True,
-                  hidewhen="{ cycles:integrator:denoiser_type == dlss }"),
-                S("cycles:integrator:denoise_use_gpu", "Use GPU",
-                  "Run the denoiser on the GPU when available.",
-                  viewport=True,
-                  hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
-                S("cycles:denoising_input_passes", "Passes",
-                  "Passes used by the denoiser to distinguish noise from shader and geometry "
-                  "detail in final renders (Blender's default Albedo and Normal). Also with "
-                  "DLSS, which final renders replace with OpenImageDenoise unless DLSS in Final "
-                  "Renders is on (DLSS uses its own passes). Final renders only: the viewport "
-                  "uses Viewport Passes."),
-                S("cycles:denoising_temporal", "Temporal",
-                  "Denoise frame sequences with OptiX's temporal denoiser, which uses the "
-                  "previous frame's denoised image and the motion vectors for less flicker. "
-                  "Final renders with the OptiX denoiser only, without motion blur. The first "
-                  "frame, a camera switch, a skipped frame and a new resolution are denoised "
-                  "on their own.",
-                  hidewhen="{ cycles:integrator:denoiser_type != optix }"),
-                S("cycles:denoising_dlss_final", "DLSS in Final Renders",
-                  "Denoise husk renders with DLSS Ray Reconstruction too, instead of "
-                  "OpenImageDenoise. Each frame is denoised once, at full resolution, from all its "
-                  "samples; in a frame sequence DLSS keeps the previous frame and follows the "
-                  "motion vectors. The first frame, a camera switch, a skipped frame, a new "
-                  "resolution and motion blur (on in husk when the camera shutter is open) start "
-                  "without the previous frame. Without a "
-                  "DLSS-capable GPU and driver it falls back to OpenImageDenoise.",
-                  hidewhen="{ cycles:integrator:denoiser_type != dlss }"),
-                S("cycles:preview_denoising_input_passes", "Viewport Passes",
-                  "Passes used by the denoiser to distinguish noise from shader and geometry "
-                  "detail in the viewport (Blender's default Albedo). DLSS uses its own passes.",
-                  viewport=True,
-                  hidewhen="{ cycles:integrator:denoiser_type == dlss }"),
-            ], toggle="cycles:integrator:use_denoise"),
         ], open=True),
-        P("Path Guiding", [
-            S("cycles:integrator:use_guiding", "Path Guiding",
-              "Use path guiding for sampling paths. Path guiding incrementally learns the light "
-              "distribution of the scene and guides paths into directions with high direct and "
-              "indirect light contributions. Only supported on the CPU.",
-              disablewhen="{ cycles:device != CPU }"),
-            S("cycles:integrator:guiding_training_samples", "Training Samples",
-              "The maximum number of samples used for training path guiding. 0 trains for all "
-              "samples.",
-              range=(0, 1024, True, False)),
-            S("cycles:integrator:use_surface_guiding", "Surface",
-              "Use guiding when sampling directions on a surface."),
-            S("cycles:integrator:use_volume_guiding", "Volume",
-              "Use guiding when sampling directions inside a volume."),
-            P("Debug", [
-                S("cycles:integrator:guiding_distribution_type", "Distribution Type",
-                  "Type of representation for the guiding distribution."),
-                S("cycles:integrator:guiding_roughness_threshold", "Roughness Threshold",
-                  "The minimal roughness value of a material to apply guiding.",
-                  range=(0, 1, True, True)),
-                S("cycles:integrator:guiding_directional_sampling_type",
-                  "Directional Sampling Type",
-                  "Type of the directional sampling used for guiding."),
-                S("cycles:integrator:surface_guiding_probability", "Surface Guiding Probability",
-                  "The probability of guiding a direction on a surface.",
-                  range=(0, 1, True, True)),
-                S("cycles:integrator:volume_guiding_probability", "Volume Guiding Probability",
-                  "The probability of guiding a direction inside a volume.",
-                  range=(0, 1, True, True)),
-                S("cycles:integrator:deterministic_guiding", "Deterministic",
-                  "Make path guiding deterministic, which means multiple renders with the same "
-                  "settings and scene give the same result. Rendering may be slower."),
-                S("cycles:integrator:use_guiding_direct_light", "Guide Direct Light",
-                  "Consider the contribution of directly visible light sources during guiding."),
-                S("cycles:integrator:use_guiding_mis_weights", "Use MIS Weights",
-                  "Use the MIS weight to weight the contribution of directly visible light "
-                  "sources during guiding."),
-            ]),
-        ], toggle="cycles:integrator:use_guiding"),
+        P("Lights", [
+            S("cycles:integrator:use_light_tree", "Light Tree",
+              "Sample multiple lights more efficiently based on estimated contribution at every "
+              "shading point."),
+            S("cycles:integrator:light_sampling_threshold", "Light Threshold",
+              "Probabilistically terminate light samples when the light contribution is below "
+              "this threshold (more noise but faster rendering). 0 disables the test. Not "
+              "used with the light tree.",
+              range=(0, 1, True, False),
+              disablewhen="{ cycles:integrator:use_light_tree == 1 }"),
+        ]),
         P("Advanced", [
             S("cycles:integrator:sampling_pattern", "Pattern",
               "Random sampling pattern used by the integrator. Automatic, like in Blender, uses "
@@ -566,19 +474,119 @@ LAYOUT = [
                   range=(1, 4096, True, False)),
             ], toggle="cycles:integrator:use_sample_subset"),
         ]),
-        P("Lights", [
-            S("cycles:integrator:use_light_tree", "Light Tree",
-              "Sample multiple lights more efficiently based on estimated contribution at every "
-              "shading point."),
-            S("cycles:integrator:light_sampling_threshold", "Light Threshold",
-              "Probabilistically terminate light samples when the light contribution is below "
-              "this threshold (more noise but faster rendering). 0 disables the test. Not "
-              "used with the light tree.",
-              range=(0, 1, True, False),
-              disablewhen="{ cycles:integrator:use_light_tree == 1 }"),
-        ]),
+        P("Path Guiding", [
+            S("cycles:integrator:use_guiding", "Path Guiding",
+              "Use path guiding for sampling paths. Path guiding incrementally learns the light "
+              "distribution of the scene and guides paths into directions with high direct and "
+              "indirect light contributions. Only supported on the CPU.",
+              disablewhen="{ cycles:device != CPU }"),
+            S("cycles:integrator:guiding_training_samples", "Training Samples",
+              "The maximum number of samples used for training path guiding. 0 trains for all "
+              "samples.",
+              range=(0, 1024, True, False)),
+            S("cycles:integrator:use_surface_guiding", "Surface",
+              "Use guiding when sampling directions on a surface."),
+            S("cycles:integrator:use_volume_guiding", "Volume",
+              "Use guiding when sampling directions inside a volume."),
+            P("Debug", [
+                S("cycles:integrator:guiding_distribution_type", "Distribution Type",
+                  "Type of representation for the guiding distribution."),
+                S("cycles:integrator:guiding_roughness_threshold", "Roughness Threshold",
+                  "The minimal roughness value of a material to apply guiding.",
+                  range=(0, 1, True, True)),
+                S("cycles:integrator:guiding_directional_sampling_type",
+                  "Directional Sampling Type",
+                  "Type of the directional sampling used for guiding."),
+                S("cycles:integrator:surface_guiding_probability", "Surface Guiding Probability",
+                  "The probability of guiding a direction on a surface.",
+                  range=(0, 1, True, True)),
+                S("cycles:integrator:volume_guiding_probability", "Volume Guiding Probability",
+                  "The probability of guiding a direction inside a volume.",
+                  range=(0, 1, True, True)),
+                S("cycles:integrator:deterministic_guiding", "Deterministic",
+                  "Make path guiding deterministic, which means multiple renders with the same "
+                  "settings and scene give the same result. Rendering may be slower."),
+                S("cycles:integrator:use_guiding_direct_light", "Guide Direct Light",
+                  "Consider the contribution of directly visible light sources during guiding."),
+                S("cycles:integrator:use_guiding_mis_weights", "Use MIS Weights",
+                  "Use the MIS weight to weight the contribution of directly visible light "
+                  "sources during guiding."),
+            ]),
+        ], toggle="cycles:integrator:use_guiding"),
     ], open=True),
-    P("Light Paths", [
+    T("Denoise", [
+        S("cycles:integrator:use_denoise", "Denoise",
+          "Denoise the rendered image.",
+          viewport=True, toolbar_icon="VIEW_display_denoise"),
+        S("cycles:integrator:denoiser_type", "Denoiser",
+          "Denoiser to use. OptiX requires an NVIDIA GPU. DLSS Ray Reconstruction "
+          "denoises the viewport, and final renders with DLSS in Final Renders on; it "
+          "requires an NVIDIA RTX GPU and driver 620 or newer. Other final renders and "
+          "GPUs use OpenImageDenoise or the fastest available denoiser instead.",
+          viewport=True),
+        S("cycles:integrator:denoiser_prefilter", "Prefilter",
+          "Prefilter of the guiding passes (albedo and normal) in final renders. "
+          "Accurate gives the best detail, None should only be used when the guiding "
+          "passes are noise free.",
+          hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
+        S("cycles:integrator:denoiser_quality", "Quality",
+          "Quality of the OpenImageDenoise denoiser in final renders, balanced and fast "
+          "trade quality for speed.",
+          hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
+        S("cycles:preview_denoising_prefilter", "Viewport Prefilter",
+          "Prefilter of the guiding passes in the viewport (Blender's viewport default "
+          "Fast).",
+          viewport=True,
+          hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
+        S("cycles:preview_denoising_quality", "Viewport Quality",
+          "Quality of the OpenImageDenoise denoiser in the viewport (Blender's viewport "
+          "default Balanced).",
+          viewport=True,
+          hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
+        S("cycles:preview_denoising_upscale_quality", "Viewport Upscale Mode",
+          "DLSS renders the viewport at a lower resolution and upscales the denoised "
+          "image: Quality renders at 1/1.5 of the resolution, Balanced at 0.58, "
+          "Performance at 1/2 and Ultra Performance at 1/3. Other AOVs (depth, IDs) "
+          "are scaled up from the lower resolution and look blocky. Viewport only.",
+          viewport=True,
+          hidewhen="{ cycles:integrator:denoiser_type != dlss }"),
+        S("cycles:integrator:denoise_start_sample", "Start Sample",
+          "Sample to start denoising the interactive render at.",
+          range=(0, 64, True, False), viewport=True,
+          hidewhen="{ cycles:integrator:denoiser_type == dlss }"),
+        S("cycles:integrator:denoise_use_gpu", "Use GPU",
+          "Run the denoiser on the GPU when available.",
+          viewport=True,
+          hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
+        S("cycles:denoising_input_passes", "Passes",
+          "Passes used by the denoiser to distinguish noise from shader and geometry "
+          "detail in final renders (Blender's default Albedo and Normal). Also with "
+          "DLSS, which final renders replace with OpenImageDenoise unless DLSS in Final "
+          "Renders is on (DLSS uses its own passes). Final renders only: the viewport "
+          "uses Viewport Passes."),
+        S("cycles:denoising_temporal", "Temporal",
+          "Denoise frame sequences with OptiX's temporal denoiser, which uses the "
+          "previous frame's denoised image and the motion vectors for less flicker. "
+          "Final renders with the OptiX denoiser only, without motion blur. The first "
+          "frame, a camera switch, a skipped frame and a new resolution are denoised "
+          "on their own.",
+          hidewhen="{ cycles:integrator:denoiser_type != optix }"),
+        S("cycles:denoising_dlss_final", "DLSS in Final Renders",
+          "Denoise husk renders with DLSS Ray Reconstruction too, instead of "
+          "OpenImageDenoise. Each frame is denoised once, at full resolution, from all its "
+          "samples; in a frame sequence DLSS keeps the previous frame and follows the "
+          "motion vectors. The first frame, a camera switch, a skipped frame, a new "
+          "resolution and motion blur (on in husk when the camera shutter is open) start "
+          "without the previous frame. Without a "
+          "DLSS-capable GPU and driver it falls back to OpenImageDenoise.",
+          hidewhen="{ cycles:integrator:denoiser_type != dlss }"),
+        S("cycles:preview_denoising_input_passes", "Viewport Passes",
+          "Passes used by the denoiser to distinguish noise from shader and geometry "
+          "detail in the viewport (Blender's default Albedo). DLSS uses its own passes.",
+          viewport=True,
+          hidewhen="{ cycles:integrator:denoiser_type == dlss }"),
+    ], toggle="cycles:integrator:use_denoise"),
+    T("Light Paths", [
         P("Max Bounces", [
             S("cycles:integrator:max_bounce", "Total",
               "Total maximum number of bounces.",
@@ -658,132 +666,134 @@ LAYOUT = [
               "Distance from shading point to trace rays for the approximation.",
               range=(0, 100, True, False)),
         ], toggle="cycles:fast_gi", legacy=LEGACY_SETTINGS),
-    ]),
-    P("Volumes", [
-        S("cycles:integrator:volume_ray_marching", "Biased",
-          "Use the biased ray marching volume rendering instead of the unbiased null "
-          "scattering method."),
-        S("cycles:integrator:volume_step_rate", "Step Rate",
-          "Globally adjust detail for volume rendering, on top of automatically estimated step "
-          "size. Higher values reduce render time, lower values render with more detail.",
-          range=(0.01, 100, True, False),
-          hidewhen="{ cycles:integrator:volume_ray_marching == 0 }"),
-        S("cycles:integrator:volume_max_steps", "Max Steps",
-          "Maximum number of steps through the volume before giving up, to avoid extremely "
-          "long render times with big objects or small step sizes.",
-          range=(2, 65536, True, False),
-          hidewhen="{ cycles:integrator:volume_ray_marching == 0 }"),
-    ]),
-    P("Curves", [
-        S("cycles:curve_shape", "Shape",
-          "Form of curves. Rounded Ribbons render curves as flat ribbons with rounded normals, "
-          "for fast rendering. 3D Curves render curves as circular 3D geometry, for accurate "
-          "results when viewing closely. Changing it restarts the render.",
-          viewport=True),
-        S("cycles:curve_subdivisions", "Curve Subdivisions",
-          "Number of subdivisions used in curve intersection, as a power of 2 (Blender uses 2). "
-          "Changing it restarts the render. Only for Rounded Ribbons.",
-          range=(0, 4, True, False), hidewhen="{ cycles:curve_shape != ribbon }"),
-    ]),
-    P("Subdivision", [
-        S("cycles:dicing_rate", "Dicing Rate Render",
-          "Size of a micropolygon in pixels for final renders, for objects with Adaptive "
-          "Subdivision (Render Geometry Settings LOP).",
-          range=(0.1, 1000, True, False)),
-        S("cycles:preview_dicing_rate", "Viewport",
-          "Size of a micropolygon in pixels in the viewport, for objects with Adaptive "
-          "Subdivision.",
-          range=(0.1, 1000, True, False), viewport=True),
-        S("cycles:offscreen_dicing_scale", "Offscreen Scale",
-          "Multiplier for the dicing rate of geometry outside of the camera view. The dicing "
-          "rate of objects is gradually increased the further they are outside the camera "
-          "view. Lower values provide higher quality reflections and shadows for off screen "
-          "objects, while higher values use less memory.",
-          range=(1, 25, True, False)),
-        S("cycles:max_subdivisions", "Max Subdivisions",
-          "Stop subdividing when this level is reached even if the dice rate would produce "
-          "finer micropolygons.",
-          range=(0, 16, True, True)),
-        S("cycles:dicing_camera", "Dicing Camera",
-          "Camera to use as reference point when subdividing geometry, useful to avoid crawling "
-          "artifacts in animations when the scene camera is moving. Empty uses the render "
-          "camera.",
-          tags=PRIM_PATH_TAGS),
-    ]),
-    P("Simplify", [
-        S("cycles:use_simplify", "Simplify",
-          "Enable the Max Subdivision, Texture Resolution and Volume Resolution settings, like "
-          "Blender's Simplify. "
-          "Changing it restarts the render.",
-          viewport=True),
-        S("cycles:simplify_subdivision_render", "Max Subdivision Render",
-          "Highest subdivision level (refine level) of subdivision meshes in final renders, "
-          "with Simplify. It lowers the refine level of Catmull-Clark/bilinear meshes; "
-          "Houdini's complexity setting usually gives 0-3. Like Blender's, it does not limit "
-          "Adaptive Subdivision dicing (see Max Subdivisions).",
-          range=(0, 6, True, False), disablewhen="{ cycles:use_simplify == 0 }"),
-        S("cycles:simplify_subdivision", "Max Subdivision Viewport",
-          "Highest subdivision level (refine level) of subdivision meshes in the viewport, "
-          "with Simplify. It lowers the refine level of Catmull-Clark/bilinear meshes; "
-          "Houdini's complexity setting usually gives 0-3.",
-          range=(0, 6, True, False), viewport=True,
-          disablewhen="{ cycles:use_simplify == 0 }"),
-        S("cycles:texture_resolution_render", "Texture Resolution Render",
-          "Scale factor for the resolution of image textures in final renders, with Simplify. "
-          "Changing it restarts the render.",
-          range=(0.00001, 1, True, True), disablewhen="{ cycles:use_simplify == 0 }"),
-        S("cycles:texture_resolution", "Viewport",
-          "Scale factor for the resolution of image textures in the viewport, with Simplify. "
-          "Changing it restarts the render.",
-          range=(0.00001, 1, True, True), viewport=True,
-          disablewhen="{ cycles:use_simplify == 0 }"),
-        S("cycles:volume_resolution", "Volume Resolution",
-          "Resolution of volumes in the viewport, with Simplify: the voxel grids are resampled to "
-          "half, a quarter, ... of their resolution (the power of two at or below the value). "
-          "Final renders keep full resolution, like Blender's. Changing it restarts the render.",
-          range=(0, 1, True, True), viewport=True,
-          disablewhen="{ cycles:use_simplify == 0 }"),
-        S("cycles:texture_limit", "Texture Size Limit",
-          "Limit the size of image textures, for less memory use, also without Simplify (unlike "
-          "Blender). Changing it restarts the render.",
-          viewport=True),
-        P("Culling", [
-            S("cycles:use_camera_cull", "Camera Culling",
-              "Hide objects outside the camera view (their bounding box), in final renders with "
-              "Simplify, for objects with Use Camera Cull on (Cycles object settings). Culled "
-              "objects also vanish from reflections and shadows, like in Blender. Perspective "
-              "and orthographic cameras only.",
-              disablewhen="{ cycles:use_simplify == 0 }"),
-            S("cycles:camera_cull_margin", "Camera Cull Margin",
-              "Margin around the camera view, as a fraction of the frame.",
-              range=(0, 5, True, True),
-              disablewhen="{ cycles:use_simplify == 0 } { cycles:use_camera_cull == 0 }"),
-            S("cycles:use_distance_cull", "Distance Culling",
-              "Hide objects further from the camera than the distance (scene units), in final "
-              "renders with Simplify, for objects with Use Distance Cull on. With Camera "
-              "Culling too, only objects both outside the view and far away are culled.",
-              disablewhen="{ cycles:use_simplify == 0 }"),
-            S("cycles:distance_cull_margin", "Cull Distance",
-              "Cull objects further away from the camera than this distance (0 is off).",
-              range=(0, 1000, True, False),
-              disablewhen="{ cycles:use_simplify == 0 } { cycles:use_distance_cull == 0 }"),
+        P("Volumes", [
+            S("cycles:integrator:volume_ray_marching", "Biased",
+              "Use the biased ray marching volume rendering instead of the unbiased null "
+              "scattering method."),
+            S("cycles:integrator:volume_step_rate", "Step Rate",
+              "Globally adjust detail for volume rendering, on top of automatically estimated step "
+              "size. Higher values reduce render time, lower values render with more detail.",
+              range=(0.01, 100, True, False),
+              hidewhen="{ cycles:integrator:volume_ray_marching == 0 }"),
+            S("cycles:integrator:volume_max_steps", "Max Steps",
+              "Maximum number of steps through the volume before giving up, to avoid extremely "
+              "long render times with big objects or small step sizes.",
+              range=(2, 65536, True, False),
+              hidewhen="{ cycles:integrator:volume_ray_marching == 0 }"),
+        ]),
+        P("Curves", [
+            S("cycles:curve_shape", "Shape",
+              "Form of curves. Rounded Ribbons render curves as flat ribbons with rounded normals, "
+              "for fast rendering. 3D Curves render curves as circular 3D geometry, for accurate "
+              "results when viewing closely. Changing it restarts the render.",
+              viewport=True),
+            S("cycles:curve_subdivisions", "Curve Subdivisions",
+              "Number of subdivisions used in curve intersection, as a power of 2 (Blender uses 2). "
+              "Changing it restarts the render. Only for Rounded Ribbons.",
+              range=(0, 4, True, False), hidewhen="{ cycles:curve_shape != ribbon }"),
         ]),
     ]),
-    P("Motion Blur", [
-        S("cycles:integrator:motion_blur", "Motion Blur",
-          "Render motion blur over the shutter of the camera (Shutter Open and Close on the "
-          "Camera LOP, in frames), from animated transforms, points and instances, velocities "
-          "and accelerations of points and instances, and velocity fields of volumes (vel, v "
-          "or velocity). The Vector pass is empty with motion blur, like in Blender. Not set: on "
-          "while the shutter is open, like Karma.",
-          viewport=True),
-        S("cycles:motion_steps", "Motion Steps",
-          "Accuracy of motion blur of transforms, points and instances: more steps use more "
-          "memory (2^steps + 1 motion samples over the shutter, like Blender's object "
-          "motion steps).",
-          range=(1, 7, True, True)),
-    ], toggle="cycles:integrator:motion_blur"),
-    P("Film", [
+    T("Geometry", [
+        P("Subdivision", [
+            S("cycles:dicing_rate", "Dicing Rate Render",
+              "Size of a micropolygon in pixels for final renders, for objects with Adaptive "
+              "Subdivision (Render Geometry Settings LOP).",
+              range=(0.1, 1000, True, False)),
+            S("cycles:preview_dicing_rate", "Viewport",
+              "Size of a micropolygon in pixels in the viewport, for objects with Adaptive "
+              "Subdivision.",
+              range=(0.1, 1000, True, False), viewport=True),
+            S("cycles:offscreen_dicing_scale", "Offscreen Scale",
+              "Multiplier for the dicing rate of geometry outside of the camera view. The dicing "
+              "rate of objects is gradually increased the further they are outside the camera "
+              "view. Lower values provide higher quality reflections and shadows for off screen "
+              "objects, while higher values use less memory.",
+              range=(1, 25, True, False)),
+            S("cycles:max_subdivisions", "Max Subdivisions",
+              "Stop subdividing when this level is reached even if the dice rate would produce "
+              "finer micropolygons.",
+              range=(0, 16, True, True)),
+            S("cycles:dicing_camera", "Dicing Camera",
+              "Camera to use as reference point when subdividing geometry, useful to avoid crawling "
+              "artifacts in animations when the scene camera is moving. Empty uses the render "
+              "camera.",
+              tags=PRIM_PATH_TAGS),
+        ]),
+        P("Simplify", [
+            S("cycles:use_simplify", "Simplify",
+              "Enable the Max Subdivision, Texture Resolution and Volume Resolution settings, like "
+              "Blender's Simplify. "
+              "Changing it restarts the render.",
+              viewport=True),
+            S("cycles:simplify_subdivision_render", "Max Subdivision Render",
+              "Highest subdivision level (refine level) of subdivision meshes in final renders, "
+              "with Simplify. It lowers the refine level of Catmull-Clark/bilinear meshes; "
+              "Houdini's complexity setting usually gives 0-3. Like Blender's, it does not limit "
+              "Adaptive Subdivision dicing (see Max Subdivisions).",
+              range=(0, 6, True, False), disablewhen="{ cycles:use_simplify == 0 }"),
+            S("cycles:simplify_subdivision", "Max Subdivision Viewport",
+              "Highest subdivision level (refine level) of subdivision meshes in the viewport, "
+              "with Simplify. It lowers the refine level of Catmull-Clark/bilinear meshes; "
+              "Houdini's complexity setting usually gives 0-3.",
+              range=(0, 6, True, False), viewport=True,
+              disablewhen="{ cycles:use_simplify == 0 }"),
+            S("cycles:texture_resolution_render", "Texture Resolution Render",
+              "Scale factor for the resolution of image textures in final renders, with Simplify. "
+              "Changing it restarts the render.",
+              range=(0.00001, 1, True, True), disablewhen="{ cycles:use_simplify == 0 }"),
+            S("cycles:texture_resolution", "Viewport",
+              "Scale factor for the resolution of image textures in the viewport, with Simplify. "
+              "Changing it restarts the render.",
+              range=(0.00001, 1, True, True), viewport=True,
+              disablewhen="{ cycles:use_simplify == 0 }"),
+            S("cycles:volume_resolution", "Volume Resolution",
+              "Resolution of volumes in the viewport, with Simplify: the voxel grids are resampled to "
+              "half, a quarter, ... of their resolution (the power of two at or below the value). "
+              "Final renders keep full resolution, like Blender's. Changing it restarts the render.",
+              range=(0, 1, True, True), viewport=True,
+              disablewhen="{ cycles:use_simplify == 0 }"),
+            S("cycles:texture_limit", "Texture Size Limit",
+              "Limit the size of image textures, for less memory use, also without Simplify (unlike "
+              "Blender). Changing it restarts the render.",
+              viewport=True),
+            P("Culling", [
+                S("cycles:use_camera_cull", "Camera Culling",
+                  "Hide objects outside the camera view (their bounding box), in final renders with "
+                  "Simplify, for objects with Use Camera Cull on (Cycles object settings). Culled "
+                  "objects also vanish from reflections and shadows, like in Blender. Perspective "
+                  "and orthographic cameras only.",
+                  disablewhen="{ cycles:use_simplify == 0 }"),
+                S("cycles:camera_cull_margin", "Camera Cull Margin",
+                  "Margin around the camera view, as a fraction of the frame.",
+                  range=(0, 5, True, True),
+                  disablewhen="{ cycles:use_simplify == 0 } { cycles:use_camera_cull == 0 }"),
+                S("cycles:use_distance_cull", "Distance Culling",
+                  "Hide objects further from the camera than the distance (scene units), in final "
+                  "renders with Simplify, for objects with Use Distance Cull on. With Camera "
+                  "Culling too, only objects both outside the view and far away are culled.",
+                  disablewhen="{ cycles:use_simplify == 0 }"),
+                S("cycles:distance_cull_margin", "Cull Distance",
+                  "Cull objects further away from the camera than this distance (0 is off).",
+                  range=(0, 1000, True, False),
+                  disablewhen="{ cycles:use_simplify == 0 } { cycles:use_distance_cull == 0 }"),
+            ]),
+        ]),
+        P("Motion Blur", [
+            S("cycles:integrator:motion_blur", "Motion Blur",
+              "Render motion blur over the shutter of the camera (Shutter Open and Close on the "
+              "Camera LOP, in frames), from animated transforms, points and instances, velocities "
+              "and accelerations of points and instances, and velocity fields of volumes (vel, v "
+              "or velocity). The Vector pass is empty with motion blur, like in Blender. Not set: on "
+              "while the shutter is open, like Karma.",
+              viewport=True),
+            S("cycles:motion_steps", "Motion Steps",
+              "Accuracy of motion blur of transforms, points and instances: more steps use more "
+              "memory (2^steps + 1 motion samples over the shutter, like Blender's object "
+              "motion steps).",
+              range=(1, 7, True, True)),
+        ], toggle="cycles:integrator:motion_blur"),
+    ]),
+    T("Film", [
         S("cycles:film:exposure", "Exposure",
           "Image brightness scale.",
           range=(0, 10, True, False)),
@@ -809,8 +819,100 @@ LAYOUT = [
               range=(0, 1, True, True),
               disablewhen="{ cycles:background:transparent_glass == 0 }"),
         ], open=True, toggle="cycles:background:transparent"),
+        P("Outlines", [
+            S("cycles:outline:enable", "Outlines",
+              "Draw contour, crease and depth lines on every surface, like Karma's Outlines: stencil "
+              "rays traced around each shading point find the edges, so lines also show in "
+              "reflections and refractions. Per object, Karma's Render Geometry Settings outline "
+              "properties (radius, thresholds, line types) are read. Rays are traced on every "
+              "camera hit: expect longer renders. OSL on OptiX draws no lines."),
+            S("cycles:outline:apply", "Apply to Beauty",
+              "Draw the lines in the beauty image. Off writes them only to the outline AOV."),
+            S("cycles:outline:lines_aovs", "Line Types to AOVs",
+              "Also write the outline_contour, outline_crease and outline_depth AOVs (add render "
+              "vars of these names)."),
+            S("cycles:outline:radius", "Radius Scale",
+              "Scale of the line width: of each object's outline radius (Karma's object Radius, "
+              "0.002 by default, the tangent of the cone angle of the stencil rays).",
+              range=(0, 10, True, False)),
+            S("cycles:outline:depth_threshold", "Depth Threshold Scale",
+              "Scale of each object's depth threshold (0.5 by default): the relative change of "
+              "distance that makes a depth line.",
+              range=(0, 10, True, False)),
+            S("cycles:outline:depth_blend", "Depth Blend",
+              "0 keeps the line width the same on screen at any distance, 1 makes far lines "
+              "thinner.",
+              range=(0, 1, True, True)),
+            S("cycles:outline:mode", "Mode",
+              "Determined casts the stencil rays in a fixed pattern (less noise), Random rotates it "
+              "at each shading point."),
+            S("cycles:outline:primary", "Primary Rays",
+              "Find lines on surfaces seen by the camera."),
+            S("cycles:outline:primary_samples", "Primary Samples",
+              "Stencil rays of the first ring, for camera rays.",
+              range=(1, 64, True, True), disablewhen="{ cycles:outline:primary == 0 }"),
+            S("cycles:outline:primary_stencils", "Stencils",
+              "Rings of stencil rays: each further ring has twice as many rays. Used for the "
+              "secondary rays too.",
+              range=(1, 4, True, True)),
+            S("cycles:outline:secondary", "Secondary Rays",
+              "Find lines on surfaces seen in reflections and refractions."),
+            S("cycles:outline:secondary_samples", "Secondary Samples",
+              "Stencil rays of the first ring, for reflection and refraction rays.",
+              range=(1, 64, True, True), disablewhen="{ cycles:outline:secondary == 0 }"),
+            S("cycles:outline:intensity", "Intensity",
+              "Opacity of the lines.",
+              range=(0, 1, True, False)),
+            S("cycles:outline:fit_min", "Fit Min",
+              "Line value mapped to no line: raise it to drop faint lines.",
+              range=(0, 1, True, True)),
+            S("cycles:outline:fit_max", "Fit Max",
+              "Line value mapped to a full line.",
+              range=(0, 1, True, True)),
+        ], toggle="cycles:outline:enable"),
+        P("Override", [
+            S("cycles:material_override", "Material Override",
+              "Render every surface with one material, like Blender's View Layer Material Override: "
+              "clay for a grey diffuse surface that keeps each material's displacement and volume, "
+              "or the path of a material prim to use instead of each whole material. Emission is "
+              "overridden too. Lights, dome light world materials and materials without a surface "
+              "(volumes) keep theirs. Empty renders the materials.",
+              tags=PRIM_PATH_TAGS),
+            S("cycles:override_lighting", "Override Lighting",
+              "Override the lighting of the scene, like Karma: Off uses the lights of the stage. "
+              "Emissive Objects turns every light off (dome lights too), so only emissive objects "
+              "light the scene. Headlight turns the lights off and adds a distant light shining "
+              "along the camera. Dome Light turns the lights off and makes the world white."),
+            P("Viewport Studio Light", [
+                S("cycles:viewport_studio_light", "Studio Light",
+                  "World of the viewport's Dome Light Only and Physical Sky Only lighting (Houdini's "
+                  "viewport Lighting buttons), like Blender's viewport studio light with Scene World "
+                  "off: one of Blender's studio HDRIs, an image file, or a white world. The lights "
+                  "of the stage are off meanwhile. Viewport only; Override Lighting other than Off "
+                  "wins.",
+                  viewport=True),
+                S("cycles:viewport_studio_file", "File",
+                  "Environment image (latitude-longitude) of the File studio light. Houdini's .rat "
+                  "images work too, such as $HFS/houdini/pic/hdri/HDRIHaven_skylit_garage_2k.rat.",
+                  viewport=True, hidewhen="{ cycles:viewport_studio_light != file }"),
+                S("cycles:viewport_studio_strength", "Strength",
+                  "Strength of the studio light.",
+                  range=(0, 10, True, False), viewport=True,
+                  disablewhen="{ cycles:viewport_studio_light == white }"),
+                S("cycles:viewport_studio_rotation", "Rotation",
+                  "Rotation of the studio light around the up axis, in degrees.",
+                  range=(-180, 180, False, False), viewport=True,
+                  disablewhen="{ cycles:viewport_studio_light == white }"),
+                S("cycles:viewport_studio_opacity", "World Opacity",
+                  "How much of the studio light the camera sees (Blender's World Opacity): 0 "
+                  "leaves the background transparent, 1 shows the image. Lighting always uses the "
+                  "whole image.",
+                  range=(0, 1, True, True), viewport=True,
+                  disablewhen="{ cycles:viewport_studio_light == white }"),
+            ]),
+        ]),
     ]),
-    P("Passes", [
+    T("Passes", [
         S("cycles:film:pass_alpha_threshold", "Alpha Threshold",
           "Z, Index, normal, UV and vector passes are only affected by surfaces with alpha "
           "transparency equal to or higher than this threshold.",
@@ -844,99 +946,7 @@ LAYOUT = [
               viewport=True),
         ], toggle="cycles:viewport_light_mix"),
     ]),
-    P("Outlines", [
-        S("cycles:outline:enable", "Outlines",
-          "Draw contour, crease and depth lines on every surface, like Karma's Outlines: stencil "
-          "rays traced around each shading point find the edges, so lines also show in "
-          "reflections and refractions. Per object, Karma's Render Geometry Settings outline "
-          "properties (radius, thresholds, line types) are read. Rays are traced on every "
-          "camera hit: expect longer renders. OSL on OptiX draws no lines."),
-        S("cycles:outline:apply", "Apply to Beauty",
-          "Draw the lines in the beauty image. Off writes them only to the outline AOV."),
-        S("cycles:outline:lines_aovs", "Line Types to AOVs",
-          "Also write the outline_contour, outline_crease and outline_depth AOVs (add render "
-          "vars of these names)."),
-        S("cycles:outline:radius", "Radius Scale",
-          "Scale of the line width: of each object's outline radius (Karma's object Radius, "
-          "0.002 by default, the tangent of the cone angle of the stencil rays).",
-          range=(0, 10, True, False)),
-        S("cycles:outline:depth_threshold", "Depth Threshold Scale",
-          "Scale of each object's depth threshold (0.5 by default): the relative change of "
-          "distance that makes a depth line.",
-          range=(0, 10, True, False)),
-        S("cycles:outline:depth_blend", "Depth Blend",
-          "0 keeps the line width the same on screen at any distance, 1 makes far lines "
-          "thinner.",
-          range=(0, 1, True, True)),
-        S("cycles:outline:mode", "Mode",
-          "Determined casts the stencil rays in a fixed pattern (less noise), Random rotates it "
-          "at each shading point."),
-        S("cycles:outline:primary", "Primary Rays",
-          "Find lines on surfaces seen by the camera."),
-        S("cycles:outline:primary_samples", "Primary Samples",
-          "Stencil rays of the first ring, for camera rays.",
-          range=(1, 64, True, True), disablewhen="{ cycles:outline:primary == 0 }"),
-        S("cycles:outline:primary_stencils", "Stencils",
-          "Rings of stencil rays: each further ring has twice as many rays. Used for the "
-          "secondary rays too.",
-          range=(1, 4, True, True)),
-        S("cycles:outline:secondary", "Secondary Rays",
-          "Find lines on surfaces seen in reflections and refractions."),
-        S("cycles:outline:secondary_samples", "Secondary Samples",
-          "Stencil rays of the first ring, for reflection and refraction rays.",
-          range=(1, 64, True, True), disablewhen="{ cycles:outline:secondary == 0 }"),
-        S("cycles:outline:intensity", "Intensity",
-          "Opacity of the lines.",
-          range=(0, 1, True, False)),
-        S("cycles:outline:fit_min", "Fit Min",
-          "Line value mapped to no line: raise it to drop faint lines.",
-          range=(0, 1, True, True)),
-        S("cycles:outline:fit_max", "Fit Max",
-          "Line value mapped to a full line.",
-          range=(0, 1, True, True)),
-    ], toggle="cycles:outline:enable"),
-    P("Override", [
-        S("cycles:material_override", "Material Override",
-          "Render every surface with one material, like Blender's View Layer Material Override: "
-          "clay for a grey diffuse surface that keeps each material's displacement and volume, "
-          "or the path of a material prim to use instead of each whole material. Emission is "
-          "overridden too. Lights, dome light world materials and materials without a surface "
-          "(volumes) keep theirs. Empty renders the materials.",
-          tags=PRIM_PATH_TAGS),
-        S("cycles:override_lighting", "Override Lighting",
-          "Override the lighting of the scene, like Karma: Off uses the lights of the stage. "
-          "Emissive Objects turns every light off (dome lights too), so only emissive objects "
-          "light the scene. Headlight turns the lights off and adds a distant light shining "
-          "along the camera. Dome Light turns the lights off and makes the world white."),
-        P("Viewport Studio Light", [
-            S("cycles:viewport_studio_light", "Studio Light",
-              "World of the viewport's Dome Light Only and Physical Sky Only lighting (Houdini's "
-              "viewport Lighting buttons), like Blender's viewport studio light with Scene World "
-              "off: one of Blender's studio HDRIs, an image file, or a white world. The lights "
-              "of the stage are off meanwhile. Viewport only; Override Lighting other than Off "
-              "wins.",
-              viewport=True),
-            S("cycles:viewport_studio_file", "File",
-              "Environment image (latitude-longitude) of the File studio light. Houdini's .rat "
-              "images work too, such as $HFS/houdini/pic/hdri/HDRIHaven_skylit_garage_2k.rat.",
-              viewport=True, hidewhen="{ cycles:viewport_studio_light != file }"),
-            S("cycles:viewport_studio_strength", "Strength",
-              "Strength of the studio light.",
-              range=(0, 10, True, False), viewport=True,
-              disablewhen="{ cycles:viewport_studio_light == white }"),
-            S("cycles:viewport_studio_rotation", "Rotation",
-              "Rotation of the studio light around the up axis, in degrees.",
-              range=(-180, 180, False, False), viewport=True,
-              disablewhen="{ cycles:viewport_studio_light == white }"),
-            S("cycles:viewport_studio_opacity", "World Opacity",
-              "How much of the studio light the camera sees (Blender's World Opacity): 0 "
-              "leaves the background transparent, 1 shows the image. Lighting always uses the "
-              "whole image.",
-              range=(0, 1, True, True), viewport=True,
-              disablewhen="{ cycles:viewport_studio_light == white }"),
-        ]),
-    ]),
-    P("Performance", [
+    T("Performance", [
         P("Threads", [
             S("cycles:threads", "Threads",
               "Number of CPU threads to use. 0 uses all cores.",
@@ -1009,7 +1019,7 @@ LAYOUT = [
               "(or UDIM tile) does not exist, instead of rendering it magenta."),
         ], open=True),
     ]),
-    P("Bake", [
+    T("Bake", [
         S("cycles:bake_object", "Bake Object",
           "Mesh to bake, like Blender's Bake: the render is the mesh's UV map instead "
           "of the camera view, each pixel shading the point of the surface that covers it in "
@@ -1143,38 +1153,13 @@ GEOMETRY_SETTINGS = {
 
 # Layout of the per-object settings, following Blender's Cycles object panels.
 GEOMETRY_LAYOUT = [
-    P("Relations", [
-        S("primvars:cycles:object:pass_id", "Pass Index",
-          "Index number for the Object Index pass and the Object Index output of the Object "
-          "Info node.",
-          range=(0, 1000, True, False)),
-    ]),
-    P("Motion Blur", [
-        S("primvars:cycles:object:use_motion_blur", "Motion Blur",
-          "Use motion blur for this object, when the Motion Blur render setting is on."),
-        S("primvars:cycles:object:motion_steps", "Steps",
-          "Motion steps of this object: 2^steps + 1 motion samples over the shutter, for "
-          "curved motion. 0 uses the Motion Steps render setting.",
-          range=(0, 7, True, True)),
-        S("primvars:cycles:object:transform_samples", "Transform Samples",
-          "Number of samples of the transform over the shutter, like Karma's Transform Time "
-          "Samples (karma:object:xformsamples, used when this is not set). 1 is no transform "
-          "blur, 0 uses the motion steps. Even numbers are rounded up to the next odd one, so "
-          "that one sample is at the frame.",
-          range=(0, 16, True, False)),
-        S("primvars:cycles:object:deform_samples", "Deformation Samples",
-          "Number of samples of the points over the shutter, like Karma's Geometry Time "
-          "Samples (karma:object:geosamples, used when this is not set). 1 is no deformation "
-          "blur, 0 uses the motion steps. Karma's Velocity Blur uses the motion steps, its "
-          "Acceleration Blur at least 2 samples.",
-          range=(0, 16, True, False)),
-        S("primvars:cycles:object:samples_from_stage", "Samples from Stage",
-          "Take the number of transform and deformation samples from the time samples of the "
-          "stage inside the shutter, like Karma's Motion Samples from Stage "
-          "(karma:object:samplesfromstage, used when this is not set). Off by default, unlike "
-          "in Karma."),
-    ], toggle="primvars:cycles:object:use_motion_blur"),
-    P("Visibility", [
+    T("Visibility", [
+        P("Relations", [
+            S("primvars:cycles:object:pass_id", "Pass Index",
+              "Index number for the Object Index pass and the Object Index output of the Object "
+              "Info node.",
+              range=(0, 1000, True, False)),
+        ]),
         P("Ray Visibility", [
             S("primvars:cycles:object:visible_camera", "Camera",
               "Object visibility for camera rays."),
@@ -1219,8 +1204,8 @@ GEOMETRY_LAYOUT = [
               "AO distance used for the Fast GI approximation (0 means use the world setting).",
               range=(0, 10, True, False)),
         ]),
-    ], open=True),
-    P("Shading", [
+    ]),
+    T("Shading", [
         P("Shadow Terminator", [
             S("primvars:cycles:object:shadow_terminator_geometry_offset", "Geometry Offset",
               "Offset rays from the surface to reduce shadow terminator artifact on low poly "
@@ -1244,18 +1229,43 @@ GEOMETRY_LAYOUT = [
               "Light group the object's emission belongs to (render it with a light group pass "
               "on the Cycles Render Settings LOP)."),
         ], open=True),
+        P("Subdivision", [
+            S("primvars:cycles:object:use_adaptive_subdivision", "Adaptive Subdivision",
+              "Subdivide subdivision surfaces (Catmull-Clark or Bilinear subdivision scheme) to the "
+              "dicing rate of the render settings in pixels of the render camera, up to Max "
+              "Subdivisions, also without a refinement level. Off, they are subdivided up to their "
+              "refinement level."),
+            S("primvars:cycles:object:dicing_rate", "Dicing Scale",
+              "Multiplier for the dicing rate of the render settings.",
+              range=(0.1, 1000, True, False)),
+        ], toggle="primvars:cycles:object:use_adaptive_subdivision"),
+        P("Motion Blur", [
+            S("primvars:cycles:object:use_motion_blur", "Motion Blur",
+              "Use motion blur for this object, when the Motion Blur render setting is on."),
+            S("primvars:cycles:object:motion_steps", "Steps",
+              "Motion steps of this object: 2^steps + 1 motion samples over the shutter, for "
+              "curved motion. 0 uses the Motion Steps render setting.",
+              range=(0, 7, True, True)),
+            S("primvars:cycles:object:transform_samples", "Transform Samples",
+              "Number of samples of the transform over the shutter, like Karma's Transform Time "
+              "Samples (karma:object:xformsamples, used when this is not set). 1 is no transform "
+              "blur, 0 uses the motion steps. Even numbers are rounded up to the next odd one, so "
+              "that one sample is at the frame.",
+              range=(0, 16, True, False)),
+            S("primvars:cycles:object:deform_samples", "Deformation Samples",
+              "Number of samples of the points over the shutter, like Karma's Geometry Time "
+              "Samples (karma:object:geosamples, used when this is not set). 1 is no deformation "
+              "blur, 0 uses the motion steps. Karma's Velocity Blur uses the motion steps, its "
+              "Acceleration Blur at least 2 samples.",
+              range=(0, 16, True, False)),
+            S("primvars:cycles:object:samples_from_stage", "Samples from Stage",
+              "Take the number of transform and deformation samples from the time samples of the "
+              "stage inside the shutter, like Karma's Motion Samples from Stage "
+              "(karma:object:samplesfromstage, used when this is not set). Off by default, unlike "
+              "in Karma."),
+        ], toggle="primvars:cycles:object:use_motion_blur"),
     ]),
-    P("Subdivision", [
-        S("primvars:cycles:object:use_adaptive_subdivision", "Adaptive Subdivision",
-          "Subdivide subdivision surfaces (Catmull-Clark or Bilinear subdivision scheme) to the "
-          "dicing rate of the render settings in pixels of the render camera, up to Max "
-          "Subdivisions, also without a refinement level. Off, they are subdivided up to their "
-          "refinement level."),
-        S("primvars:cycles:object:dicing_rate", "Dicing Scale",
-          "Multiplier for the dicing rate of the render settings.",
-          range=(0.1, 1000, True, False)),
-    ], toggle="primvars:cycles:object:use_adaptive_subdivision"),
-    P("Volume", [
+    T("Volume", [
         S("primvars:cycles:object:volume_step_size", "Step Size",
           "Distance between volume samples in the volume's Space, with Biased volume "
           "rendering. 0 computes it from the voxel size.",
@@ -1278,19 +1288,19 @@ GEOMETRY_LAYOUT = [
         S("primvars:cycles:object:volume_velocity_unit", "Velocity Unit",
           "Unit of the velocity field: Second (as Houdini writes them) blurs by the velocity over "
           "the shutter time, Frame blurs by the velocity over the whole shutter, like Blender."),
-    ]),
-    P("Gaussian Splats", [
-        S("primvars:cycles:gsplat:relight", "Relight",
-          "Light the splats with the scene's lights: their color (the spherical harmonics DC "
-          "term, or the display color) becomes the albedo of a diffuse surface. Scans keep "
-          "their captured shading on top. Turn on Shadow in Ray Visibility for shadows from the "
-          "splats (SOP Import turns it off). A bound material wins. Relit splats are hit at "
-          "random per sample, not depth peeled."),
-        S("primvars:cycles:gsplat:emission", "Captured Light",
-          "Share of the captured radiance (view dependent) kept as emission on relit splats: "
-          "0 is lit by the scene only, 1 adds the full captured look.",
-          range=(0, 1, True, False),
-          disablewhen="{ primvars:cycles:gsplat:relight == 0 }"),
+        P("Gaussian Splats", [
+            S("primvars:cycles:gsplat:relight", "Relight",
+              "Light the splats with the scene's lights: their color (the spherical harmonics DC "
+              "term, or the display color) becomes the albedo of a diffuse surface. Scans keep "
+              "their captured shading on top. Turn on Shadow in Ray Visibility for shadows from the "
+              "splats (SOP Import turns it off). A bound material wins. Relit splats are hit at "
+              "random per sample, not depth peeled."),
+            S("primvars:cycles:gsplat:emission", "Captured Light",
+              "Share of the captured radiance (view dependent) kept as emission on relit splats: "
+              "0 is lit by the scene only, 1 adds the full captured look.",
+              range=(0, 1, True, False),
+              disablewhen="{ primvars:cycles:gsplat:relight == 0 }"),
+        ]),
     ]),
 ]
 
@@ -1378,7 +1388,7 @@ def not_panorama(*types):
 
 # Layout of the per-camera settings, following Blender's camera properties.
 CAMERA_LAYOUT = [
-    P("Lens", [
+    T("Lens", [
         S("primvars:cycles:camera:panorama_type", "Panorama Type",
           "Render a panoramic image with this projection instead of the camera's perspective "
           "or orthographic projection. Fisheye lens types use the camera's aperture as the "
@@ -1429,73 +1439,75 @@ CAMERA_LAYOUT = [
           "Maximum height of the central cylindrical panorama.",
           range=(-10, 10, False, False),
           hidewhen=not_panorama("panorama_central_cylindrical")),
-    ], open=True),
-    P("Depth of Field", [
-        P("Aperture", [
-            S("primvars:cycles:camera:blades", "Blades",
-              "Number of blades in the aperture for polygonal bokeh (at least 3, 0 for a round "
-              "bokeh). The aperture size comes from the camera's F-Stop.",
-              range=(0, 16, True, False)),
-            S("primvars:cycles:camera:blades_rotation", "Rotation",
-              "Rotation of the blades in the aperture, in degrees.",
-              range=(-180, 180, True, True)),
-            S("primvars:cycles:camera:aperture_ratio", "Ratio",
-              "Distortion to simulate an anamorphic lens bokeh.",
-              range=(0.01, 2, True, False)),
+        P("Depth of Field", [
+            P("Aperture", [
+                S("primvars:cycles:camera:blades", "Blades",
+                  "Number of blades in the aperture for polygonal bokeh (at least 3, 0 for a round "
+                  "bokeh). The aperture size comes from the camera's F-Stop.",
+                  range=(0, 16, True, False)),
+                S("primvars:cycles:camera:blades_rotation", "Rotation",
+                  "Rotation of the blades in the aperture, in degrees.",
+                  range=(-180, 180, True, True)),
+                S("primvars:cycles:camera:aperture_ratio", "Ratio",
+                  "Distortion to simulate an anamorphic lens bokeh.",
+                  range=(0.01, 2, True, False)),
+            ], open=True),
         ], open=True),
-    ], open=True),
-    P("Motion Blur", [
-        P("Rolling Shutter", [
-            S("primvars:cycles:camera:rolling_shutter_type", "Rolling Shutter",
-              "Type of rolling shutter effect matching CMOS-based cameras, with motion blur."),
-            S("primvars:cycles:camera:rolling_shutter_duration", "Rolling Shutter Duration",
-              "Scanline \"exposure\" time for the rolling shutter effect: 0 scans the image "
-              "over the whole shutter, 1 exposes all scanlines over the whole shutter.",
-              range=(0, 1, True, True),
-              disablewhen="{ primvars:cycles:camera:rolling_shutter_type == none }"),
+    ]),
+    T("Motion Blur & Stereo", [
+        P("Motion Blur", [
+            P("Rolling Shutter", [
+                S("primvars:cycles:camera:rolling_shutter_type", "Rolling Shutter",
+                  "Type of rolling shutter effect matching CMOS-based cameras, with motion blur."),
+                S("primvars:cycles:camera:rolling_shutter_duration", "Rolling Shutter Duration",
+                  "Scanline \"exposure\" time for the rolling shutter effect: 0 scans the image "
+                  "over the whole shutter, 1 exposes all scanlines over the whole shutter.",
+                  range=(0, 1, True, True),
+                  disablewhen="{ primvars:cycles:camera:rolling_shutter_type == none }"),
+            ], open=True),
+            S("primvars:cycles:camera:shutter_curve", "Shutter Curve",
+              "Weight of the motion blur samples over the shutter, from Shutter Open (left) to "
+              "Shutter Close (right), like Blender's Shutter Curve. Constant by default.",
+              tags=(("rampfloatdefault", "1pos ( 0 ) 1value ( 1 ) 1interp ( linear ) "
+                     "2pos ( 1 ) 2value ( 1 ) 2interp ( linear )"),
+                    ("rampshowcontrolsdefault", "0"))),
         ], open=True),
-        S("primvars:cycles:camera:shutter_curve", "Shutter Curve",
-          "Weight of the motion blur samples over the shutter, from Shutter Open (left) to "
-          "Shutter Close (right), like Blender's Shutter Curve. Constant by default.",
-          tags=(("rampfloatdefault", "1pos ( 0 ) 1value ( 1 ) 1interp ( linear ) "
-                 "2pos ( 1 ) 2value ( 1 ) 2interp ( linear )"),
-                ("rampshowcontrolsdefault", "0"))),
-    ], open=True),
-    P("Stereoscopy", [
-        S("primvars:cycles:camera:stereo_eye", "Spherical Stereo Eye",
-          "Render one eye of a VR panorama with Blender's Spherical Stereo: each pixel's ray "
-          "starts from an eye turned around the middle of the eyes. Render the left and the "
-          "right eye in two renders. Only Panorama Types (not perspective cameras or custom "
-          "lenses): perspective stereo is two cameras (Houdini's stereo camera rigs), like "
-          "Blender's non-spherical stereo."),
-        S("primvars:cycles:camera:interocular_distance", "Interocular Distance",
-          "Distance between the eyes, in scene units (0.065 is 6.5 cm in meters).",
-          range=(0, 1, True, False),
-          disablewhen="{ primvars:cycles:camera:stereo_eye == none }"),
-        S("primvars:cycles:camera:convergence_mode", "Mode",
-          "Convergence of the eyes: Off-Axis and Toe-in turn them towards the Convergence "
-          "Distance (the same for spherical stereo), Parallel keeps them parallel.",
-          disablewhen="{ primvars:cycles:camera:stereo_eye == none }"),
-        S("primvars:cycles:camera:convergence_distance", "Convergence Plane Distance",
-          "Distance at which the eyes converge (zero parallax), in scene units.",
-          range=(0.00001, 100, True, False),
-          disablewhen="{ primvars:cycles:camera:stereo_eye == none } "
-                      "{ primvars:cycles:camera:convergence_mode == parallel }"),
-        S("primvars:cycles:camera:use_pole_merge", "Use Pole Merge",
-          "Fade the eye distance to 0 towards the poles (the camera's up and down), to avoid "
-          "the stereo artifacts there.",
-          disablewhen="{ primvars:cycles:camera:stereo_eye == none }"),
-        S("primvars:cycles:camera:pole_merge_angle_from", "Pole Merge Start Angle",
-          "Angle above or below the horizon at which the eye distance starts to fade, in "
-          "degrees.",
-          range=(0, 90, True, True),
-          disablewhen="{ primvars:cycles:camera:stereo_eye == none } "
-                      "{ primvars:cycles:camera:use_pole_merge == 0 }"),
-        S("primvars:cycles:camera:pole_merge_angle_to", "Pole Merge End Angle",
-          "Angle above or below the horizon at which the eye distance is 0, in degrees.",
-          range=(0, 90, True, True),
-          disablewhen="{ primvars:cycles:camera:stereo_eye == none } "
-                      "{ primvars:cycles:camera:use_pole_merge == 0 }"),
+        P("Stereoscopy", [
+            S("primvars:cycles:camera:stereo_eye", "Spherical Stereo Eye",
+              "Render one eye of a VR panorama with Blender's Spherical Stereo: each pixel's ray "
+              "starts from an eye turned around the middle of the eyes. Render the left and the "
+              "right eye in two renders. Only Panorama Types (not perspective cameras or custom "
+              "lenses): perspective stereo is two cameras (Houdini's stereo camera rigs), like "
+              "Blender's non-spherical stereo."),
+            S("primvars:cycles:camera:interocular_distance", "Interocular Distance",
+              "Distance between the eyes, in scene units (0.065 is 6.5 cm in meters).",
+              range=(0, 1, True, False),
+              disablewhen="{ primvars:cycles:camera:stereo_eye == none }"),
+            S("primvars:cycles:camera:convergence_mode", "Mode",
+              "Convergence of the eyes: Off-Axis and Toe-in turn them towards the Convergence "
+              "Distance (the same for spherical stereo), Parallel keeps them parallel.",
+              disablewhen="{ primvars:cycles:camera:stereo_eye == none }"),
+            S("primvars:cycles:camera:convergence_distance", "Convergence Plane Distance",
+              "Distance at which the eyes converge (zero parallax), in scene units.",
+              range=(0.00001, 100, True, False),
+              disablewhen="{ primvars:cycles:camera:stereo_eye == none } "
+                          "{ primvars:cycles:camera:convergence_mode == parallel }"),
+            S("primvars:cycles:camera:use_pole_merge", "Use Pole Merge",
+              "Fade the eye distance to 0 towards the poles (the camera's up and down), to avoid "
+              "the stereo artifacts there.",
+              disablewhen="{ primvars:cycles:camera:stereo_eye == none }"),
+            S("primvars:cycles:camera:pole_merge_angle_from", "Pole Merge Start Angle",
+              "Angle above or below the horizon at which the eye distance starts to fade, in "
+              "degrees.",
+              range=(0, 90, True, True),
+              disablewhen="{ primvars:cycles:camera:stereo_eye == none } "
+                          "{ primvars:cycles:camera:use_pole_merge == 0 }"),
+            S("primvars:cycles:camera:pole_merge_angle_to", "Pole Merge End Angle",
+              "Angle above or below the horizon at which the eye distance is 0, in degrees.",
+              range=(0, 90, True, True),
+              disablewhen="{ primvars:cycles:camera:stereo_eye == none } "
+                          "{ primvars:cycles:camera:use_pole_merge == 0 }"),
+        ]),
     ]),
 ]
 
@@ -1683,14 +1695,16 @@ class Writer:
     def write_panel(self, panel, depth, parent_conditions):
         indent = "    " * depth
         name = panel["panel"]
+        # Sibling "group" blocks form one tab strip.
+        tab = panel.get("tab") and self.mode != "viewport"
         self.lines += [
             "",
-            indent + "groupcollapsible {",
+            indent + ("group {" if tab else "groupcollapsible {"),
             indent + "    name    %s" % quote(
-                "cycles_" + name.lower().replace(" ", "_").replace("-", "_") + "_%d" % depth),
+                "cycles_" + re.sub("[^a-z0-9]+", "_", name.lower()) + "_%d" % depth),
             indent + "    label   %s" % quote(name),
         ]
-        if panel["open"]:
+        if panel["open"] and not tab:
             self.lines.append(indent + '    grouptag { "group_default" "1" }')
         # Everything in a panel with a header toggle is disabled when the toggle is off.
         conditions = list(parent_conditions)
