@@ -437,41 +437,66 @@ also with a dome light. Files rendered with `husk` keep the camera distance in s
 
 ## Viewport light mix
 
-Balance the light groups while the viewport renders, without restarting it, like V-Ray's or
-Corona's LightMix. In the viewer's **Display Options > Cycles > AOVs > Viewport Light Mix** (also
-the **Light Mix** button of the viewport toolbar):
+Balance the light groups while the viewport renders, like V-Ray's or Corona's LightMix. In the
+viewer's **Display Options > Cycles > AOVs > Viewport Light Mix** (also the **Light Mix** button of
+the viewport toolbar), or in the [Cycles Light Mixer](#cycles-light-mixer-panel) pane tab:
 
 - **Light Mix** turns it on. The viewport then also renders every light group of the scene (one
   noisy pass per group, at most 16) and shows the beauty plus *(weight - 1)* times each group, so
   all weights 1 is the beauty. Turning it on or off restarts the render once.
 - **Weights** scales the groups, as `<group>=<weight>` separated by spaces, for example
-  `key=1.5 fill=0.4 Environment=0.8`. Groups not listed keep weight 1. Changing the weights does
-  not restart the render, also once it has finished. Names the scene has no group of, and entries
-  that are not `<group>=<number>`, are warned about in the console.
+  `key=1.5 fill=0.4 Environment=0.8`. Groups not listed keep weight 1. A change shows at once,
+  also once the render has finished, by remixing the last render. Half a second after the last
+  change the lights render with the weights (one restart), so the image is clean again, denoised
+  too. Groups that also hold objects (emissive objects, `Rest`) stay remixed: an object's emission
+  has no strength to scale. Raising a group from 0 shows after that restart (a group at 0 has no
+  light to remix). Names the scene has no group of, and entries that are not
+  `<group>=<number>`, are warned about in the console.
 
 Notes:
 
 - Only light in a group is scaled: lights and objects without a Light Group (or Karma LPE tag)
   stay as they are. The mix does not make groups by itself: turn on **Light Group per Light** on
   the Cycles Render Settings LOP (see [Light Groups](#light-groups)) to give every light a group.
-- With **Denoise** on, the beauty is denoised but the light groups are not, so a weight other than
-  1 adds that group's noise back into the image (a weight of 2 adds the group's noise once more).
-  Turn denoising off while mixing, or bake the mix and render it denoised.
+- With **Denoise** on, the beauty is denoised but the light groups are not: while you edit, a
+  weight other than 1 adds that group's noise back into the image (a weight of 2 adds the group's
+  noise once more). The restart after the edits gives the lights the weights and a clean
+  denoised image; groups that hold objects keep their noise. Bake the mix for final renders.
 - The groups are read back from the render on every viewport update (twice a second with more
   than 4 groups), which costs CPU time and about 4 floats per pixel per group of memory (about
   140 MB for 4 groups at 2048 x 1080).
 - Viewport only. The settings are also on the Render Settings LOP's Cycles tab and the Cycles
   Render Settings LOP, where they only affect the viewport; `husk` ignores them.
+- Set `HD_CYCLES_DEBUG_RESTART=1` to print every render restart: one per edit burst.
 - *Untested in the Houdini viewer.*
+
+### Cycles Light Mixer panel
+
+The **Cycles Light Mixer** pane tab (**New Pane Tab Type > Cycles Light Mixer**) lists the light
+groups of the stage the Solaris viewport shows, again whenever the stage changes (or with
+**Refresh**). Each group has a weight slider (0 to 4, the number field goes higher), **M**
+(mute: weight 0) and **S** (solo: only the soloed groups light the image). **Light Mix** turns
+the mix on, **Reset** sets every weight back to 1.
+
+Houdini cannot set display options from Python, so the panel sets the mix of the Cycles viewport
+renders directly. The display options keep their own values: changing **Light Mix** or
+**Weights** there replaces what the panel set, until the next edit in the panel. The panel needs
+a Cycles viewport render in the session (it never loads the plugin itself). Groups whose names
+hold spaces, commas or `=` cannot be weighted and are greyed out. *Untested in the Houdini
+viewer.*
+
+### Bake Light Mix
 
 **Bake Light Mix** (Cycles > Lighting, in the Tab menu of LOPs and the viewer) writes the weights
 onto the lights: it asks for the weights (paste them from the display options; they are prefilled
 when a render settings prim authors them) and adds a Python LOP below the selected LOP that adds
 *log2(weight)* to the **Exposure** of every light of each weighted group, dome lights included.
-Exposure scales the light exactly for every light type and keeps the authored intensity. The
-weights stay on the LOP (**Light Mix Weights**) for later edits. Groups that also hold objects
-(emissive objects, `Rest`) and weights of 0 or less cannot be baked and are named in a warning.
-Then set the viewport weights back to 1 (clear **Weights**): the lights carry them now.
+Exposure scales the light exactly for every light type and keeps the authored intensity. A
+weight of 0 deactivates the lights of its group (no exposure gives 0). The weights stay on the
+LOP (**Light Mix Weights**) for later edits; bypass or delete the LOP to undo the bake. Groups
+that also hold objects (emissive objects, `Rest`), negative weights and groups with lights inside
+instanceable prims cannot be baked and are named in a warning. Then set the viewport weights back
+to 1 (clear **Weights**): the lights carry them now.
 
 ## Slap comps
 
