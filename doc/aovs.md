@@ -47,7 +47,10 @@ The Z, Index, Normal, UV and Vector passes only see surfaces whose alpha is at l
 
 These are Blender's light passes, with Blender's EXR names. As in Blender, the Direct and Indirect
 passes hold the light without the surface color; multiply them with the Color pass to rebuild the
-contribution.
+contribution. husk converts every color render var to the output color space on its own, so
+(Direct + Indirect) x Color adds up exactly only in scene linear: to recombine the passes from the
+file, author the light and color render vars as `float3` (not `color3f`). A `CL` (visible lights)
+render var takes the lights the camera sees directly out of Emission.
 
 The Volume toggles Scatter, Transmit and Majorant (`VolumeScatter`, `VolumeTransmit`,
 `VolumeMajorant`; Cycles passes `volume_scatter`, `volume_transmit`, `volume_majorant`) are
