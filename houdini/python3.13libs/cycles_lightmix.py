@@ -3,12 +3,13 @@
 The Cycles viewport light mix (display options > Cycles > Passes > Viewport Light Mix) shows the
 beauty plus (weight - 1) times each light group, without restarting the render. Baking adds
 log2(weight) to the exposure of every light of a weighted group, which scales its light by the
-weight for any light type and keeps the authored intensity. A Python LOP does it, so the bake is
-part of the network and its weights stay editable (its Light Mix Weights parameter).
+weight for any light type and keeps the authored intensity. A weight of 0 deactivates the lights
+of its group (no exposure gives 0). A Python LOP does it, so the bake is part of the network and
+its weights stay editable (its Light Mix Weights parameter); bypassing or deleting it undoes it.
 
 Groups that also hold objects (emissive objects, the "Rest" group of Light Group per Light) cannot
-be baked onto lights, nor weights of 0 or less (no exposure gives 0): they are skipped with a
-warning. Used by the Bake Light Mix shelf tool (toolbar/cycles.shelf).
+be baked onto lights, nor negative weights: they are skipped with a warning. Used by the Bake
+Light Mix shelf tool (toolbar/cycles.shelf).
 """
 
 import math
@@ -80,8 +81,9 @@ def stage_groups(stage):
 
 
 def bake_stage(stage, weights):
-    """Add log2(weight) to the exposure of the lights of each weighted group.
-    Returns ({group: [baked light paths]}, {group: why it was skipped})."""
+    """Add log2(weight) to the exposure of the lights of each weighted group, deactivate the
+    lights of groups weighted 0. Returns ({group: [baked light paths]}, {group: why it was
+    skipped})."""
     lights, objects = stage_groups(stage)
     baked, skipped = {}, {}
     for group, weight in sorted(weights.items()):
@@ -89,8 +91,8 @@ def bake_stage(stage, weights):
             continue
         if group in objects:
             skipped[group] = "it also holds objects, which have no exposure"
-        elif weight <= 0.0:
-            skipped[group] = "a weight of 0 or less is no exposure; deactivate its lights instead"
+        elif weight < 0.0:
+            skipped[group] = "a negative weight is no light; 0 turns its lights off"
         elif group not in lights:
             skipped[group] = "no light of the stage is in it"
         # Instance proxies can't be edited: bake all of the group or none of it
@@ -99,6 +101,14 @@ def bake_stage(stage, weights):
             skipped[group] = "%d of its lights are inside instanceable prims: %s" % (
                 len(proxies), " ".join(proxies))
         if group in skipped:
+            continue
+        if weight == 0.0:
+            # No exposure gives 0: the lights go, like the viewport mix shows it
+            for prim in lights[group]:
+                path = str(prim.GetPath())
+                if prim.IsValid():  # not under a light deactivated before it
+                    prim.SetActive(False)
+                baked.setdefault(group, []).append(path)
             continue
         stops = math.log2(weight)
         for prim in lights[group]:
@@ -141,7 +151,8 @@ def create_bake_lop(kwargs):
     default = weights_from_stage(source.stage()) if source else ""
     button, text = hou.ui.readInput(
         "Light mix weights to bake into the lights' exposure, as in Display Options > Cycles > "
-        "Passes > Viewport Light Mix > Weights (for example key=1.5 fill=0.4):",
+        "Passes > Viewport Light Mix > Weights (for example key=1.5 fill=0.4). A weight of 0 "
+        "deactivates the lights of its group:",
         buttons=("Bake", "Cancel"), default_choice=0, close_choice=1,
         title="Bake Light Mix", initial_contents=default)
     if button != 0:
