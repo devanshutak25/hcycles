@@ -126,7 +126,8 @@ The **Vector** pass (Passes > Data > Vector on the Cycles Render Settings LOP, r
 gives Blender-style motion vectors for motion blur in compositing:
 
 - It is only written when **Motion Blur is off**. With motion blur on, the pass is empty, like in
-  Blender (a warning is printed).
+  Blender (the warning appears only in the Houdini console: husk does not print it and it is not in
+  the render stats).
 - It holds the screen-space motion in pixels to the previous frame (first two channels) and to the
   next frame (last two channels), so it needs a 4-channel format; the LOP authors it as `float4`.
 - It needs the scene at the previous and next frame. Animated geometry needs time samples there:
