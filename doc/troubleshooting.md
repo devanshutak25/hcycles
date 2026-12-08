@@ -152,6 +152,16 @@ Cycles reads Karma's common render, object and light settings when the Cycles on
 authored (see [render-settings.md](render-settings.md#karma-render-settings)). An authored Cycles
 setting wins over the Karma one, also from an older Cycles Render Settings LOP in the network.
 
+### A hython script exits with code 139
+
+End hython scripts normally or with `hou.exit()`. `os._exit()` exits with 139 (a crash in
+Houdini's teardown) also in plain Houdini without Cycles.
+
+### husk exits with 0xC0000409 after "Saved Image"
+
+With `-j 1` or `-j 2`, husk may exit with 0xC0000409 on some scenes after it printed "Saved Image".
+The image is written completely. The crash is in USD's exit handlers and happens with Karma too.
+
 ## Known issues
 
 These are the open limits of the current version that affect users.
