@@ -65,7 +65,7 @@ Linux and macOS builds have not been tested on Houdini 22.
 ## Look changes
 
 A scene can render differently from older builds of this fork, from cjhosken/hdCycles, or from Blender. Only the
-changes visible in renders are listed; the full changelog comes with the release.
+changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGELOG.md).
 
 **Compared with older builds and cjhosken/hdCycles:**
 - Blender's defaults: Automatic sampling pattern (blue noise), the approximate shadow catcher in the beauty (the
@@ -128,8 +128,9 @@ likely to matter:
 
 ## Roadmap
 
-Planned before version 1.0: AMD (HIP) and Intel (oneAPI) GPUs.
-After 1.0: Linux and macOS builds, OSL ray tracing on OptiX, and a caustics solver.
+Planned before version 1.0: AMD (HIP) and Intel (oneAPI) GPUs, and selection wireframes over the viewport image.
+After 1.0: Linux and macOS builds, OSL ray tracing on OptiX, a caustics solver, and Karma's Cull Backface /
+Cull Frontface.
 
 ## Building
 
