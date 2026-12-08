@@ -183,6 +183,9 @@ Karma's **Single Sided** off (`inputs:karma:light:singlesided`, rect and disk li
 Geometry Casts Shadow** on (`inputs:karma:light:lightgeocastsshadow`) have no Cycles equivalent:
 area lights stay one-sided and lights never block light. The light's render stats show a warning.
 
+Karma's **Contributes to Caustics** off (`inputs:karma:light:contributescaustics` = 0) has no Cycles
+equivalent either: the light still lights caustic paths, and its render stats show a warning.
+
 ### Light Group
 
 | Setting | USD attribute | Default | Description |
