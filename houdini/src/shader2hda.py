@@ -265,8 +265,65 @@ def create_shader_signature(node_data, shader_name, label, params):
     )
 
 
-def apply_layout(hda_def, label, panels, params):
-    """Put panel parameters in collapsible folders, set visibility conditions and help."""
+# Nodes with many Blender panels get tabs, grouped like Houdini's MaterialX OpenPBR / Standard
+# Surface VOPs (Base, Specular, Transmission, Subsurface, Coat, ..., Geometry). A tab is (label,
+# panels shown flat, panels shown as collapsible sections); None = the sockets without a panel.
+# "moves" puts parameters in another panel than Blender's (after that panel's own parameters).
+TABS = {
+    "principled_bsdf": {
+        "tabs": [("Base", [None, "Diffuse"], ["Emission"]),
+                 ("Specular", ["Specular"], ["Thin Film"]),
+                 ("Transmission", ["Transmission"], []),
+                 ("Subsurface", ["Subsurface"], []),
+                 ("Coat", ["Coat"], ["Sheen"]),
+                 ("Geometry", ["Geometry"], [])],
+        "moves": {"alpha": "Geometry", "thin_wall": "Geometry", "normal": "Geometry",
+                  "tangent": "Geometry", "coat_normal": "Geometry"},
+    },
+    "open_pbr_bsdf": {
+        "tabs": [("Base", ["Base"], ["Emission"]),
+                 ("Specular", ["Specular"], ["Thin Film"]),
+                 ("Transmission", ["Transmission"], []),
+                 ("Subsurface", ["Subsurface"], []),
+                 ("Coat", ["Coat"], ["Fuzz"]),
+                 ("Geometry", ["Geometry"], [])],
+        # Cycles sockets that Blender's node does not show.
+        "moves": {"specular_haze": "Specular", "specular_haze_spread": "Specular",
+                  "specular_retroreflectivity": "Specular", "emission_weight": "Emission"},
+    },
+}
+
+
+def tab_folders(node_name, params, templates):
+    """Tab folders of a node in TABS, from the parameters and their templates by name."""
+    spec = TABS[node_name]
+    by_panel = {}
+    for param in sorted(params, key=lambda p: p["parm_ui"] in spec["moves"]):
+        if param["parm_ui"] in templates:
+            panel = spec["moves"].get(param["parm_ui"], param["panel"])
+            by_panel.setdefault(panel, []).append(templates[param["parm_ui"]])
+    tabs = []
+    for label, flat, sections in spec["tabs"]:
+        tab = hou.FolderParmTemplate("folder_" + sanitize_parm_name(label).lower(), label,
+                                     folder_type=hou.folderType.Tabs)
+        for panel in flat:
+            for pt in by_panel.pop(panel, []):
+                tab.addParmTemplate(pt)
+        for panel in sections:
+            folder = hou.FolderParmTemplate(
+                "folder_" + sanitize_parm_name(panel).lower(), panel,
+                folder_type=hou.folderType.Collapsible)
+            for pt in by_panel.pop(panel, []):
+                folder.addParmTemplate(pt)
+            tab.addParmTemplate(folder)
+        tabs.append(tab)
+    if by_panel:
+        raise RuntimeError("%s: panels %s are in no tab" % (node_name, sorted(map(str, by_panel))))
+    return tabs
+
+
+def apply_layout(hda_def, node_name, label, panels, params):
+    """Put panel parameters in collapsible folders or tabs, set visibility conditions and help."""
     group = hda_def.parmTemplateGroup()
     parm_names = {p["socket"]["name"]: p["parm_ui"] for p in params}
     layout = hou.ParmTemplateGroup()
@@ -277,6 +334,7 @@ def apply_layout(hda_def, label, panels, params):
         top = hou.FolderParmTemplate("folder_main", label, folder_type=hou.folderType.Simple)
     folders = {}
     placed = set()
+    templates = {}
     for param in params:
         pt = group.find(param["parm_ui"])
         if pt is None:
@@ -289,6 +347,9 @@ def apply_layout(hda_def, label, panels, params):
         if param["help"]:
             pt.setHelp(param["help"])
         placed.add(pt.name())
+        templates[pt.name()] = pt
+        if node_name in TABS:
+            continue
         if param["panel"]:
             folder = folders.get(param["panel"])
             if folder is None:
@@ -301,7 +362,10 @@ def apply_layout(hda_def, label, panels, params):
             top.addParmTemplate(pt)
         else:
             layout.append(pt)
-    if top and top.parmTemplates():
+    if node_name in TABS:
+        for tab in tab_folders(node_name, params, templates):
+            layout.append(tab)
+    elif top and top.parmTemplates():
         layout.append(top)
     for panel in panels:
         if panel in folders:
@@ -421,7 +485,7 @@ def create_hda(node_data, install_dir, layouts, problems):
     hda_def = hda_defs[0]
     hda_def.setIcon("$CYCLES_ICON")
     if layouts:
-        apply_layout(hda_def, label, panels, params)
+        apply_layout(hda_def, node_name, label, panels, params)
     ramps = [p["parm_ui"] for p in params if p.get("ramp")]
     angles = [p["parm_ui"] for p in params if p.get("degrees")]
     if ramps or angles:
