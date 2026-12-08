@@ -181,6 +181,48 @@ Limits of the expressions:
   expressions and the beauty while rendering restarts the render with the new one. On the GPU, the
   first expression shown can reload the render kernels once.
 
+### Custom LPEs
+
+**Custom LPEs** (a collapsible folder at the top of Light Path Expressions) adds render vars with
+any light path expression, one per row: on / off, **Name**, **Expression**, **Type** (Color, Color
+with Alpha, Float) and **Split per LPE Tag**. They come after Karma's toggles; a row whose name a
+toggle already took is skipped with a warning.
+
+- **Name** and **Expression** have menus of every preset row. Picking a name also sets its
+  expression, type and split; picking an expression sets only the expression.
+- **Expression** is checked as you edit it (status bar) and when the node cooks (node warning) by
+  the delegate's own parser and compiler, the ones the render uses: an expression it cannot render
+  ("parse error: ...", "it can never match a light path", an unknown prefix) would be black.
+- **Split per LPE Tag** uses the tags of the Split per LPE Tag folder (the same Omit LPE Tags and
+  limit): `<name>_<tag>` with `[LO]` (or a last `L`) as `<L.'tag'>`, and with `[LO]` also
+  `<name>_emission` with `O`. These add up to the row when every visible light has a tag (as in
+  Karma, light without a tag is in none of them).
+- **Preset Pack** + **Add** appends a pack's rows (names the list has are skipped). **Save as
+  Pack...** writes the enabled rows to `$HOUDINI_USER_PREF_DIR/lpe_presets/<name>.json`.
+
+Packs are JSON files in the `lpe_presets` folder of any `HOUDINI_PATH` entry; a pack found earlier
+on the path replaces a later one of the same name, so a studio can replace a shipped pack:
+
+```json
+{"name": "My Pack", "description": "...",
+ "lpes": [{"name": "diffuse_direct", "expr": "C<RD>[LO]", "type": "color3f", "split": false}]}
+```
+
+| Pack | Rows |
+|---|---|
+| Lighting Breakdown | Arnold's names: `diffuse_`, `specular_` (without the coat), `coat_`, `transmission_`, `sss_`, `volume_` + `direct` / `indirect`, `emission` (`CO`), `background` (`CL`: the dome and the lights seen directly) |
+| Lighting Breakdown per Light Tag | `diffuse`, `specular`, `coat`, `transmission`, `sss`, `volume` split per light tag, `emission`, `background` |
+| RenderMan Names | `directDiffuse`, `indirectDiffuse`, `directSpecular`, `indirectSpecular`, `subsurface`, `transmissive`, `directVolume`, `indirectVolume`, `emissive` |
+| Redshift Names | `DiffuseLighting`, `GI`, `SpecularLighting`, `Reflections`, `Refractions`, `SSS`, `VolumeLighting`, `Emission`, `Background` |
+| V-Ray Names | `VRayLighting`, `VRayGlobalIllumination`, `VRaySpecular`, `VRayReflection`, `VRayRefraction`, `VRaySSS2`, `VRayAtmosphere`, `VRaySelfIllumination` |
+| Utility | `albedo_` per lobe, `direct`, `indirect`, `shadow`, `unshadowed`, `alpha_transmission` |
+
+Each pack but Utility adds up to the beauty (`C.*[LO]`): the first event after the camera is none
+(`CO`, `CL`), a reflection or transmission, diffuse or glossy (`<RD>`, `<RG>`, `<TD>`, `<TG>`; the
+coat is a glossy reflection, so `<RG.[^'coat']>` and `<RG.'coat'>` split it), or a volume (`V`).
+`<TD>` is subsurface scattering and translucency. Utility's `direct` + `indirect` add up to the
+beauty too.
+
 ### Cryptomatte
 
 | Parameter | Default | Description |
