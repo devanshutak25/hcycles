@@ -360,7 +360,7 @@ coefficients in 8 bits, clamped to [-1, 1]. Splats without a material use Cycles
 shader (the splat's view-dependent radiance as emission); a bound material replaces it.
 
 **Depth peeling:** with **Depth Peel Gaussian Splats** on (`cycles:integrator:use_gsplat_peeling`,
-Sampling > Advanced in the render settings; off by default) splats are composited in depth order,
+Sampling > Advanced in the render settings; on by default) splats are composited in depth order,
 front to back, in the sRGB encoded space their colors were captured in, like Karma XPU's default
 Depth Peeling and 3DGS itself: noise free at a few samples, with the darks and saturation of the
 capture. Off, each sample hits one splat at random and the splats blend in linear light (Karma's

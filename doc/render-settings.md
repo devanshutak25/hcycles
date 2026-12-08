@@ -258,7 +258,7 @@ The **Path Guiding** toggle in the panel header turns the panel on; the other se
 | Scrambling Distance | `cycles:integrator:scrambling_distance` | 1 | Reduce the randomization between pixels to improve GPU rendering performance, at the cost of possible rendering artifacts if set too low. Like in Blender, it only applies with the Classic (Tabulated Sobol) pattern, not with DLSS, and in the viewport only with Viewport Scrambling: otherwise Cycles renders with 1. |
 | Min Light Bounces | `cycles:integrator:min_bounce` | 0 | Minimum number of light bounces. Setting this higher reduces noise in the first bounces, but can also be less efficient for more complex geometry like hair. |
 | Min Transparent Bounces | `cycles:integrator:transparent_min_bounce` | 0 | Minimum number of transparent bounces. Setting this higher reduces noise in the first bounces, but can also be less efficient for more complex geometry like hair. |
-| Depth Peel Gaussian Splats | `cycles:integrator:use_gsplat_peeling` | Off | Composite Gaussian splats in depth order in their sRGB encoded space, like Karma XPU's default Depth Peeling: noise free, with the captured tone and saturation. Off, each sample hits one splat at random and blends in linear light, like Karma's Stochastic mode. See [objects.md](objects.md#gaussian-splats). |
+| Depth Peel Gaussian Splats | `cycles:integrator:use_gsplat_peeling` | On | Composite Gaussian splats in depth order in their sRGB encoded space, like Karma XPU's default Depth Peeling: noise free, with the captured tone and saturation. Off, each sample hits one splat at random and blends in linear light, like Karma's Stochastic mode. See [objects.md](objects.md#gaussian-splats). |
 
 ### Sampling > Advanced > Sample Subset
 
