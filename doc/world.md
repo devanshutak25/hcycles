@@ -232,6 +232,11 @@ section of the viewport's display options (Override > Viewport Studio Light):
 - **World Opacity**: how much the camera sees of the HDRI. 0 (the default, like Blender) leaves the
   background transparent; lighting always uses the whole image.
 
+The background of Dome Light Only and Physical Sky Only is transparent (with World Opacity 0) also
+when Film > Transparent is off on the render settings: they preview the lighting, like Karma's
+viewport. An Override Lighting Dome Light authored on the render settings (finals too) follows
+Film > Transparent: transparent unless it is turned off.
+
 An Override Lighting set to a mode other than Off on the render settings prim wins over the
 viewport buttons (Off, also Karma's, leaves them working). husk ignores the buttons. Changing a button or a studio light setting restarts the viewport render
 once. *Untested* in the Houdini viewer: the buttons arrive as the `lighting_mode` render setting.
