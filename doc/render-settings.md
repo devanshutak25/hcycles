@@ -49,7 +49,7 @@ leaving Transparent unset gives the automatic behavior described in the
 Settings inside a panel whose header toggle is off (for example the Denoise options when Denoise is
 off, or Motion Steps when Motion Blur is off) are disabled in the UI and are not authored.
 
-The **Checkpointing** folder saves the progress of a husk render, so a stopped job
+The **Checkpointing** folder (Advanced tab) saves the progress of a husk render, so a stopped job
 can continue, like Karma's. It has Karma's parameters, but checkpoints are off by default (on in
 Karma):
 
@@ -65,7 +65,7 @@ Karma Render Settings LOP's checkpoint product (type `karma:checkpoint`) is read
 Both types are disk product types in `UsdRenderers.json`, so husk hands them to Cycles instead of
 writing them. See [rendering.md](rendering.md#husk) for how resuming works and its limits.
 
-The **Deep Output** folder writes a deep OpenEXR of the beauty in husk renders, like Karma's Deep
+The **Deep Output** folder (Advanced tab) writes a deep OpenEXR of the beauty in husk renders, like Karma's Deep
 Camera Map. Each pixel keeps up to Deep Slots layers: every surface the camera sees, directly or
 through transparency, and every volume stretch between them, with its coverage, depth (a range
 for volumes: `Z` to `ZBack`) and the light it brings back. The file has the channels
@@ -109,8 +109,8 @@ LOP in your pipeline, or want to author only a few Cycles settings over existing
 
 ### Viewport display options
 
-The viewport's **Display Options** have a Cycles section with the settings that matter for
-interactive rendering: Device, Open Shading Language, the main sampling and denoise settings,
+The viewport's **Display Options** have a Cycles section, in the same tabs as the Render Settings
+LOP, with the settings that matter for interactive rendering: Device, Open Shading Language, the main sampling and denoise settings,
 the bounce limits, Curves Shape, Texture Size Limit, Motion Blur and Start at Low Resolution. The
 denoise toggle is also on the viewport toolbar. The viewport also reads the render settings prim of
 the stage (the Cycles Render Settings LOP sets itself as the default).
@@ -160,10 +160,12 @@ tools (for example a Python LOP or a USD file written by hand). Menu values are 
 Settings marked *Also in the viewport display options* appear in the viewport's Display Options as
 well.
 
-The panels are grouped in 8 tabs, with the sections below as collapsible panels inside them:
+The panels are grouped in 9 tabs, with the sections below as collapsible panels inside them:
 **Sampling** (Device, Render, Lights, Advanced, Path Guiding), **Denoise**, **Light Paths** (Max
-Bounces, Clamping, Caustics, Fast GI Approximation, Volumes, Curves), **Geometry** (Subdivision,
-Simplify, Motion Blur), **Film** (Film, Outlines, Override), **Passes**, **Performance** and **Bake**.
+Bounces, Clamping, Caustics, Fast GI Approximation), **Geometry** (Volumes, Curves, Subdivision,
+Simplify, Motion Blur), **Film**, **AOVs** (Passes), **Performance**, **Bake** and **Advanced**
+(Outlines, Override; on the Cycles Render Settings LOP also Deep Output and Checkpointing). The
+viewport display options use the same tabs for the settings they show.
 
 ### Device
 

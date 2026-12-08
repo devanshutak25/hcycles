@@ -11,7 +11,7 @@ render var with **Split Render Product by Render Var**.
 
 ## Passes on the Cycles Render Settings LOP
 
-The **Passes** folder of the Cycles Render Settings LOP has these sections. Each toggle adds one or
+The **AOVs** tab of the Cycles Render Settings LOP has these sections. Each toggle adds one or
 more render vars to the render product; the beauty (`color`, RGBA) is always rendered.
 
 ### Data
@@ -383,7 +383,7 @@ also with a dome light. Files rendered with `husk` keep the camera distance in s
 ## Viewport light mix
 
 Balance the light groups while the viewport renders, without restarting it, like V-Ray's or
-Corona's LightMix. In the viewer's **Display Options > Cycles > Passes > Viewport Light Mix** (also
+Corona's LightMix. In the viewer's **Display Options > Cycles > AOVs > Viewport Light Mix** (also
 the **Light Mix** button of the viewport toolbar):
 
 - **Light Mix** turns it on. The viewport then also renders every light group of the scene (one

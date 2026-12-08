@@ -279,7 +279,7 @@ The shape of an object's curves is the first of these that is set:
    (`primvars:cycles:object:curve_shape`, see [Shading > Curves](#shading--curves)).
 2. Karma's **Render Curves As** on the Render Geometry Settings LOP
    (`primvars:karma:object:curve_style`).
-3. The scene's shape: Render Settings > Light Paths > Curves > **Shape** (`cycles:curve_shape`), else Karma's
+3. The scene's shape: Render Settings > Geometry > Curves > **Shape** (`cycles:curve_shape`), else Karma's
    Render Curves As render setting (`karma:object:curve_style`, Karma Render Settings LOP).
 
 Karma's Render Curves As maps to the Cycles shapes like this:
