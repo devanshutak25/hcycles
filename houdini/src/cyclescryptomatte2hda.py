@@ -130,10 +130,16 @@ def check(copnet):
     constant = copnet.createNode("constant")
     set_menu(constant, "signature", "RGBA")
     source = copnet.createNode("pythonsnippet", "render_stats")
+    # The JSON is built inside the snippet: Houdini evaluates the code parameter and would strip
+    # the backslashes of the manifest's escaped quotes.
     source.parm("pythoncode").set(
+        "import json\n"
+        "stats = %r\n"
+        "stats['cryptomatte/3ae39a5/manifest'] = json.dumps(%r)\n"
         "layer = kwargs['src'].freeze()\n"
-        "layer.updateProperties({%r: %r, 'currentframe': 1})\n"
-        "return {'dst': layer}\n" % (STATS, json.dumps(stats)))
+        "layer.updateProperties({%r: json.dumps(stats), 'currentframe': 1})\n"
+        "return {'dst': layer}\n"
+        % (dict(stats, **{"cryptomatte/3ae39a5/manifest": ""}), names, STATS))
     for prefix in ("input", "output"):
         source.parm(prefix + "s").set(1)
         source.parm(prefix + "1_name").set("src" if prefix == "input" else "dst")
