@@ -939,7 +939,8 @@ def top_parameters(sockets, reference):
              "transmission, 0 volume and 8 transparent, Filter Glossy 1, Blackman-Harris pixel "
              "filter of width 1.5, transparent glass Roughness Threshold 0.1 and 3D Curves. "
              "Denoising stays on the GPU (Blender denoises final renders on the CPU). Revert to "
-             "Defaults returns to the Cycles defaults."))
+             "Defaults returns to the node defaults (the same, but 16 samples, Min Samples 4, "
+             "Denoise Start Sample 2, spatial splits and automatic texture cache)."))
 
     # The Cycles settings, in Blender's layout.
     ds = rendersettings2ds.Writer(sockets, "lop").generate()

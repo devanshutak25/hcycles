@@ -240,6 +240,18 @@ BLENDER_DEFAULTS = {
     "cycles:use_compact_bvh": False,
 }
 
+# hdCycles' own defaults (user, session 62, from their settings scene) for the parameters of the
+# Cycles Render Settings LOP and the viewport display options: both always pass every value, so
+# these are what an untouched node or viewport renders with. The Cycles tab of the stock Render
+# Settings LOP keeps the delegate defaults, which unauthored settings use.
+HDCYCLES_DEFAULTS = dict(BLENDER_DEFAULTS, **{
+    "cycles:samples": 16,
+    "cycles:integrator:adaptive_min_samples": 4,
+    "cycles:integrator:denoise_start_sample": 2,
+    "cycles:use_spatial_splits": True,
+    "cycles:auto_texture_cache": True,
+})
+
 # Menu labels and items for socket enums, where the title cased token is not good enough.
 # Items missing here are left out of the menu.
 MENU_ITEMS = {
@@ -1727,6 +1739,11 @@ class Writer:
                 self.write_parm(dict(setting, invisible=True), name, depth + 1, [])
         self.lines.append(indent + "}")
 
+    def default(self, name, socket):
+        if self.mode in ("lop", "viewport"):
+            return HDCYCLES_DEFAULTS.get(name, socket["default"])
+        return socket["default"]
+
     def write_parm(self, setting, section, depth, disable_conditions):
         socket = self.sockets.get(setting["name"])
         if socket is None:
@@ -1775,7 +1792,7 @@ class Writer:
         if parm_type != "ramp_flt":
             lines.append(indent + "    size    1")
         lines += [
-            indent + "    default { %s }" % format_value(socket["default"]),
+            indent + "    default { %s }" % format_value(self.default(name, socket)),
         ]
         if setting["range"]:
             low, high, low_strict, high_strict = setting["range"]
@@ -1846,6 +1863,11 @@ def generate(sockets, viewport):
 def check_blender_defaults(sockets):
     """Every Blender default must be a setting in the layout, menu values one of its items."""
     layout = {setting["name"]: setting for setting in settings()}
+    for name, value in HDCYCLES_DEFAULTS.items():
+        if name not in layout:
+            raise RuntimeError("hdCycles default %s is not in the layout" % name)
+        if sockets[name]["type"] == "menu" and value not in menu_items(layout[name], sockets[name]):
+            raise RuntimeError("hdCycles default %s = %r is not a menu item" % (name, value))
     for name, value in BLENDER_DEFAULTS.items():
         if name not in layout:
             raise RuntimeError("Blender default %s is not in the layout" % name)

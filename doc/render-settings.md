@@ -39,7 +39,14 @@ Light Threshold 0.01, bounces of 12 total, 4 diffuse, 4 glossy, 12 transmission,
 8 transparent, a Blackman-Harris pixel filter of width 1.5, a transparent glass Roughness Threshold
 of 0.1, 3D Curves with 2 Curve Subdivisions, and Use Compact BVH off. Denoising stays on the GPU, while Blender denoises final renders on the CPU.
 The button changes values, not defaults: **Revert to Defaults** on a parameter returns it to the
-Cycles default.
+node's default.
+
+**hdCycles defaults.** The node's defaults are not all Cycles': a new node starts from Blender's
+values above, except **16** Max Samples, Min Samples **4**, Denoise Start Sample **2**, Use Spatial
+Splits **on** and Auto Generate (texture cache) **on**. The viewport display options start from the
+same values for the settings they show (16 samples, denoising from sample 2, the bounces, 3D
+Curves). The Cycles tab of the stock Render Settings LOP, and settings that nothing authors, keep
+the Cycles defaults listed in the [reference](#reference).
 
 Because this node authors every setting, the **Transparent** toggle (Film > Transparent) is
 authored too: the background is opaque unless you turn it on. With the stock Render Settings LOP,
