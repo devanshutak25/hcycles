@@ -235,7 +235,7 @@ def parameters():
         "materialpath", "Material Path", 1, default_value=("/materials/$OS",),
         help="World material with the Sky Texture (and the fog)."))
 
-    sky = hou.FolderParmTemplate("sky_folder", "Sky", folder_type=hou.folderType.Simple)
+    sky = hou.FolderParmTemplate("sky_folder", "Sky", folder_type=hou.folderType.Tabs)
     sky.addParmTemplate(hou.MenuParmTemplate(
         "skytype", "Sky Type",
         ("multiple_scattering", "single_scattering", "hosek_wilkie", "preetham"),
@@ -272,7 +272,7 @@ def parameters():
         disable_when="{ skytype != hosek_wilkie }"))
     group.append(sky)
 
-    sun = hou.FolderParmTemplate("sun_folder", "Sun", folder_type=hou.folderType.Simple)
+    sun = hou.FolderParmTemplate("sun_folder", "Sun", folder_type=hou.folderType.Tabs)
     sun.addParmTemplate(hou.ToggleParmTemplate(
         "sundisc", "Sun Disc", default_value=True, disable_when=physical,
         help="Include the sun in the sky. It lights the scene (sampled directly by Cycles)."))
@@ -332,7 +332,7 @@ def parameters():
         disable_when=no_light, help="Color of the distant light."))
     group.append(sun)
 
-    fog = hou.FolderParmTemplate("fog_folder", "Fog", folder_type=hou.folderType.Simple)
+    fog = hou.FolderParmTemplate("fog_folder", "Fog", folder_type=hou.folderType.Tabs)
     fog.addParmTemplate(hou.ToggleParmTemplate(
         "fog", "Fog", default_value=False,
         help="Fill a box around the scene with a homogeneous scattering volume, lit by the sky "
