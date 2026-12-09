@@ -326,8 +326,7 @@ a final render of such a stage is lit by that headlight unless you pass `--headl
 **Viewport note:** with a dome light in the scene, Houdini's *Display Environment Maps* option
 (on by default) draws the dome's texture behind the render. Where the render is transparent, you
 see that texture instead of the render's alpha. Turn off Display Environment Maps in the viewport's
-display options to check the alpha. With a dome light the viewport image also comes through a
-slower path, so the low resolution start of each change is not shown.
+display options to check the alpha.
 
 ## World / environment shaders
 

@@ -373,8 +373,8 @@ camera, for camera projections and cards in Nuke), `clipNear` and `clipFar`, `fr
   geometry and visibility changes still rebuild it.
 - Lower **Max Samples** and the bounce limits in the viewport's display options for lookdev, or use
   **Fast GI Approximation**.
-- With a dome light, the viewport image takes a slower path and the low resolution start is not
-  shown.
+- **Pixel Size** (Performance > Viewport) renders the viewport with larger pixels (2x, 4x, 8x),
+  for faster feedback in heavy scenes; final renders always use full resolution pixels.
 
 **Final renders:**
 
