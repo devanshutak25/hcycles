@@ -23,3 +23,10 @@ add_subdirectory(cycles)
 
 # The manual, next to the plugin (also in the shareable zip).
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/doc/ DESTINATION doc)
+# Without DLSS (the shareable zip) the installed manual drops its DLSS parts: its name is an
+# NVIDIA mark. The GitHub docs keep them, between <!--dlss--> and <!--/dlss--> markers.
+get_directory_property(_cycles_definitions DIRECTORY cycles/src COMPILE_DEFINITIONS)
+if(NOT "WITH_DLSS" IN_LIST _cycles_definitions)
+  install(SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/cmake/strip_dlss_docs.cmake)
+endif()
+unset(_cycles_definitions)

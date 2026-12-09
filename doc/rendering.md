@@ -91,7 +91,7 @@ Rerun husk to resume; a re-exported or moved USD file and other husk arguments r
 after editing geometry, materials or lights, delete the old checkpoint file. With a fixed number of samples the resumed image matches an uninterrupted render;
 with adaptive sampling it matches within noise. Path guiding training, the render time and the
 time limit start again. Only final renders save checkpoints, never the viewport, and renders
-that Cycles splits into tiles (large images) or that use the denoiser's upscaling render from
+that Cycles splits into tiles (large images)<!--dlss--> or that use the denoiser's upscaling<!--/dlss--> render from
 the start. The Karma Render Settings LOP's checkpoint product (`karma:checkpoint`, on by default
 for the CPU engine) is read the same way, so a Karma scene rendered with Cycles in husk also
 writes checkpoint files. Both product types are declared in `UsdRenderers.json`, so husk hands
@@ -203,8 +203,8 @@ on).
 | Denoiser | Runs on | Notes |
 |---|---|---|
 | OpenImageDenoise (default) | GPU or CPU | High quality for final renders. **Quality** (High, Balanced, Fast) trades quality for speed. **Use GPU** runs it on the GPU when available |
-| OptiX | NVIDIA GPU | Fast, good for the viewport |
-| DLSS | NVIDIA RTX GPU, driver 620 or newer | DLSS Ray Reconstruction, viewport (final renders with **DLSS in Final Renders**) |
+| OptiX | NVIDIA GPU | Fast, good for the viewport |<!--dlss-->
+| DLSS | NVIDIA RTX GPU, driver 620 or newer | DLSS Ray Reconstruction, viewport (final renders with **DLSS in Final Renders**) |<!--/dlss-->
 
 The other denoise settings:
 
@@ -212,6 +212,7 @@ The other denoise settings:
   used. Keep Accurate unless the guiding passes are free of noise.
 - **Start Sample** is the sample at which the viewport starts denoising.
 
+<!--dlss-->
 **DLSS** denoises viewport renders, and final renders only with **DLSS in Final Renders** on (see
 [DLSS in final renders](#dlss-in-final-renders)). Other final renders, and viewports on GPUs or
 drivers without DLSS, use OpenImageDenoise (final) or the fastest available denoiser (viewport)
@@ -223,7 +224,9 @@ resolution (*untested* in the GUI). Final renders have their own **Final Upscale
 [DLSS upscaling in final renders](#dlss-upscaling-in-final-renders)). DLSS needs a build
 made with the DLSS SDK: the shareable zip is currently built without it, so there DLSS always
 falls back.
+<!--/dlss-->
 
+<!--dlss-->
 ### DLSS in final renders
 
 **DLSS in Final Renders** (shown for the DLSS denoiser, off by default) denoises husk renders (the
@@ -263,6 +266,7 @@ every frame with motion blur, are softer and show the aliasing of the lower reso
 (depth, IDs, user AOVs, light groups) are rendered at the lower resolution and scaled up (nearest
 pixel), and the render is not split into tiles. A scene with a shadow catcher renders at full
 resolution (Cycles cannot upscale the shadow catcher passes), still with the moving offset.
+<!--/dlss-->
 
 ### Temporal denoising
 

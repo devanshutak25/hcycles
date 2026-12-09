@@ -165,7 +165,7 @@ The image is written completely. The crash is in USD's exit handlers and happens
 
 A package of another renderer can change Cycles renders in husk and hython. The Redshift 2027 package, for
 example, loads Redshift into every husk run: very small values in Cycles EXRs then come out as 0, and its `bin`
-folder on PATH ships its own `tbb.dll` and NVIDIA DLSS DLLs, which Windows may load instead of the ones Cycles
+folder on PATH ships its own `tbb.dll`<!--dlss--> and NVIDIA DLSS DLLs<!--/dlss-->, which Windows may load instead of the ones Cycles
 expects. To check, start Houdini or husk with the variable `HOUDINI_PACKAGE_SKIPLIST` set to the package's
 name (for example `HOUDINI_PACKAGE_SKIPLIST=redshift`), and mention the result in a bug report.
 
@@ -237,10 +237,10 @@ These are the open limits of the current version that affect users.
 
 - Passes the viewport does not display refresh about 0.25 seconds after a change and then once per
   second.
-- With a dome light, transparent pixels show Houdini's environment map display.
+- With a dome light, transparent pixels show Houdini's environment map display.<!--dlss-->
 - DLSS needs an RTX GPU with driver 620 or newer and a build made with the DLSS SDK (the
   shareable zip is currently built without it). Viewport Upscale Mode is *untested* in the GUI; with it,
-  AOVs other than the color are scaled up from the lower resolution (nearest pixel).
+  AOVs other than the color are scaled up from the lower resolution (nearest pixel).<!--/dlss-->
 - Houdini 22 draws no mesh wireframes over any Hydra delegate's image, Cycles included: use the
   **Wire Overlay** Tab tool ([rendering.md](rendering.md#wire-overlay)).
 - Camera LOPs saved with earlier builds author `cycles:camera:*` attributes: changes to them need

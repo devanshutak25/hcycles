@@ -62,9 +62,9 @@ Cycles Script node.
 
 | Option | Purpose |
 |---|---|
-| `WITH_CYCLES_DLSS=ON`, `DLSS_SDK_ROOT` | DLSS viewport denoiser; needs the headers of the NVIDIA DLSS SDK 310.9.1 (only its `include` folder). The DLSS runtime comes with the NVIDIA driver (620 or newer) |
 | `WITH_CYCLES_DEVICE_ONEAPI=ON`, `WITH_CYCLES_ONEAPI_BINARIES=OFF`, `CYCLES_ONEAPI_SYCL_TARGETS=spir64` | Intel GPUs. Uses the DPC++ compiler and Level Zero of Blender's precompiled libraries (`dpcpp`, `level-zero`); without `ocloc` (not in those libraries) only the SPIR-V kernel is built, which the Intel driver compiles on the first render. The plugin then needs `sycl8.dll`, so such a build is shipped only as the separate oneAPI zip, never in the standard one |
-| `WITH_CYCLES_PATH_GUIDING`, `openpgl_DIR` | Path guiding. The precompiled OpenPGL is static and fails to link next to a static Embree; either turn path guiding off or build OpenPGL as a shared library against Houdini's TBB. On by default since the guiding bias fix (KNOWN_ISSUES #30); CPU renders only |
+| `WITH_CYCLES_PATH_GUIDING`, `openpgl_DIR` | Path guiding. The precompiled OpenPGL is static and fails to link next to a static Embree; either turn path guiding off or build OpenPGL as a shared library against Houdini's TBB. On by default since the guiding bias fix (KNOWN_ISSUES #30); CPU renders only |<!--dlss-->
+| `WITH_CYCLES_DLSS=ON`, `DLSS_SDK_ROOT` | DLSS viewport denoiser; needs the headers of the NVIDIA DLSS SDK 310.9.1 (only its `include` folder). The DLSS runtime comes with the NVIDIA driver (620 or newer) |<!--/dlss-->
 
 ### The install step needs Houdini
 

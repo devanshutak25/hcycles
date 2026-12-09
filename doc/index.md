@@ -16,7 +16,7 @@ or change it will find the internals in [developers.md](developers.md).
 |---|---|
 | Rendering | Solaris viewport (free view and through a camera), `husk`, USD Render ROP, TOPs (USD Render Scene, USD Render Files, ROP Fetch) |
 | Devices | NVIDIA GPUs through OptiX or CUDA, chosen automatically, and the CPU; a choice of GPUs and **Use CPU Too** for husk. Intel GPUs (oneAPI) with the separate oneAPI zip, untested; AMD (HIP) GPUs are not enabled yet |
-| Denoising | OpenImageDenoise (GPU or CPU) and the OptiX denoiser, also temporal for husk frame sequences; DLSS Ray Reconstruction for the viewport, and on request for final renders, in builds made with the DLSS SDK |
+| Denoising | OpenImageDenoise (GPU or CPU) and the OptiX denoiser, also temporal for husk frame sequences<!--dlss-->; DLSS Ray Reconstruction for the viewport, and on request for final renders, in builds made with the DLSS SDK<!--/dlss--> |
 | Shaders | All user-facing Cycles shader nodes (100 nodes, plus the delegate's Parallax Occlusion, Dome Texture and Outline) as VOP nodes inside a **USD Cycles Material Builder**, laid out like Blender's shader editor |
 | Other materials | Karma and MaterialX materials (Standard Surface, OpenPBR, glTF PBR, about 100 MaterialX nodes, MaterialX volumes) and UsdPreviewSurface are translated to Cycles; Houdini `.rat` and Copernicus (`op:`) textures |
 | OSL | Open Shading Language on the CPU and with OptiX, a **Cycles Script** node for `.osl`/`.oso` files, and Houdini's OSL Generic Shader Builder |
@@ -49,7 +49,7 @@ yet. They are expected to work as described; report what you find.
 | [volumes.md](volumes.md) | VDB and Houdini volumes, volume shaders and volume settings |
 | [aovs.md](aovs.md) | Render passes, light path expressions, Cryptomatte, light groups, shader and primvar AOVs |
 | [motion-blur.md](motion-blur.md) | Motion blur, shutter, motion steps, velocity blur and the Vector pass |
-| [rendering.md](rendering.md) | `husk`, TOPs, devices (OptiX, CUDA, CPU), crop windows, denoisers (OpenImageDenoise, OptiX, DLSS), texture cache, performance tips |
+| [rendering.md](rendering.md) | `husk`, TOPs, devices (OptiX, CUDA, CPU), crop windows, denoisers (OpenImageDenoise, OptiX<!--dlss-->, DLSS<!--/dlss-->), texture cache, performance tips |
 | [troubleshooting.md](troubleshooting.md) | Fixes for common problems and the known limitations of this version |
 | [developers.md](developers.md) | Building from source, source layout, generated UI, adding settings and nodes, tests |
 
