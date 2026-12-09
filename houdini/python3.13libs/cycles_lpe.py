@@ -1,13 +1,16 @@
-"""Custom light path expressions of the Cycles Render Settings LOP: preset packs and the check.
+"""Extra Render Vars of the Cycles Render Settings LOP: preset packs, menus, callbacks and the light
+path expression check.
 
 A pack is a JSON file in a `lpe_presets` folder of any HOUDINI_PATH entry:
 
     {"name": "Lighting Breakdown", "description": "...",
      "lpes": [{"name": "diffuse_direct", "expr": "C<RD>[LO]", "type": "color3f", "split": false}]}
 
-`type` (color3f, color4f or float) and `split` (Split per LPE Tag) are optional. A pack found
-earlier on HOUDINI_PATH replaces a later one of the same name, so a user or studio pack can replace
-a built-in one. Save as Pack writes `$HOUDINI_USER_PREF_DIR/lpe_presets/<name>.json`.
+`type` (color3f, color4f, float or float3) and `split` (Split per LPE Tag) are optional, and so is
+`source_type` (lpe, the default, aov, primvar or pass: `expr` is then the AOV, primvar or Cycles
+pass name). A pack found earlier on HOUDINI_PATH replaces a later one of the same name, so a user
+or studio pack can replace a built-in one. Save as Preset writes
+`$HOUDINI_USER_PREF_DIR/lpe_presets/<name>.json`.
 
 The check is the delegate's own (hydra/session.cpp HdCyclesCheckLpe, the parser and compiler the
 render uses), called through ctypes, so the LOP and the render never disagree.
@@ -21,10 +24,21 @@ import re
 import hou
 
 FOLDER = "lpe_presets"
-TYPES = ("color3f", "color4f", "float")
-# Parameters of a Custom LPEs row (multiparm instance index in place of #)
-ROW_PARMS = ("custom_lpe_enable#", "custom_lpe_name#", "custom_lpe_expr#", "custom_lpe_type#",
-             "custom_lpe_split#")
+TYPES = ("color3f", "color4f", "float", "float3")
+SOURCE_TYPES = ("lpe", "aov", "primvar", "pass")
+# Parameters of an Extra Render Vars row (multiparm instance index in place of #), Karma's names
+ROW_PARMS = ("enable#", "name#", "sourceType#", "sourceName#", "dataType#", "split#")
+# The Cycles passes of the Cycles Pass menu (scene/pass.cpp names) and their data type: Blender's
+# view layer passes, including the light passes the AOV toggles hold as light path expressions.
+PASSES = [(name, "color3f") for name in (
+    "diffuse_direct", "diffuse_indirect", "diffuse_color", "glossy_direct", "glossy_indirect",
+    "glossy_color", "transmission_direct", "transmission_indirect", "transmission_color",
+    "volume_direct", "volume_indirect", "emission", "background", "ao", "shadow_catcher",
+    "visible_lights", "denoising_albedo")] + [(name, "float") for name in (
+    "depth", "mist", "roughness", "object_id", "material_id", "denoising_depth", "sample_count",
+    "render_time", "ray_count", "indirect_ray_count", "volume_scatter", "volume_transmit",
+    "volume_majorant")] + [(name, "float3") for name in (
+    "position", "normal", "uv", "denoising_normal")]
 
 
 def packs():
@@ -58,8 +72,11 @@ def normalize_row(row):
     data_type = row.get("type", "color3f")
     if data_type not in TYPES:
         raise ValueError("type %s is not one of %s" % (data_type, ", ".join(TYPES)))
+    source_type = row.get("source_type", "lpe")
+    if source_type not in SOURCE_TYPES:
+        raise ValueError("source_type %s is not one of %s" % (source_type, ", ".join(SOURCE_TYPES)))
     return {"name": row["name"], "expr": row["expr"], "type": data_type,
-            "split": bool(row.get("split", False))}
+            "split": bool(row.get("split", False)), "source_type": source_type}
 
 
 def preset_rows():
@@ -76,22 +93,67 @@ def pack_menu():
     return menu
 
 
-def name_menu():
-    menu, seen = [], set()
-    for pack, row in preset_rows():
-        if row["name"] not in seen:
-            seen.add(row["name"])
-            menu += [row["name"], "%s    %s  (%s)" % (row["name"], row["expr"], pack)]
-    return menu
-
-
 def expr_menu():
     menu, seen = [], set()
     for pack, row in preset_rows():
-        if row["expr"] not in seen:
+        if row["source_type"] == "lpe" and row["expr"] not in seen:
             seen.add(row["expr"])
             menu += [row["expr"], "%s    %s  (%s)" % (row["expr"], row["name"], pack)]
     return menu
+
+
+# The input stage's prims, at most this many, for the Shader AOV and Primvar menus
+MENU_PRIMS = 20000
+
+
+def _input_prims(node):
+    from pxr import Usd
+    source = node.input(0) if node.inputs() else None
+    stage = source.stage() if source else None
+    if not stage:
+        return
+    for i, prim in enumerate(stage.Traverse(Usd.TraverseInstanceProxies())):
+        if i >= MENU_PRIMS:
+            return
+        yield prim
+
+
+def aov_names(node):
+    """The names of the AOV Output shader nodes on the input stage."""
+    names = set()
+    for prim in _input_prims(node):
+        if prim.GetTypeName() == "Shader":
+            info = prim.GetAttribute("info:id")
+            if info and info.Get() == "cycles_aov_output":
+                name = prim.GetAttribute("inputs:name")
+                if name and name.Get():
+                    names.add(name.Get())
+    return sorted(names)
+
+
+def primvar_names(node):
+    """The primvars of the input stage's geometry (not the renderer's own cycles: and karma: ones)."""
+    from pxr import UsdGeom
+    names = set()
+    for prim in _input_prims(node):
+        if prim.IsA(UsdGeom.Gprim):
+            for primvar in UsdGeom.PrimvarsAPI(prim).GetPrimvars():
+                name = primvar.GetPrimvarName()
+                if not name.startswith(("cycles:", "karma:")):
+                    names.add(name)
+    return sorted(names)
+
+
+def source_menu(kwargs):
+    """The Source menu of a row: what its Source Type offers."""
+    node, index = kwargs["node"], _index(kwargs)
+    source_type = node.parm("sourceType%d" % index).evalAsString()
+    if source_type == "lpe":
+        return expr_menu()
+    if source_type == "pass":
+        return [token for name, _ in PASSES for token in (name, name)]
+    names = aov_names(node) if source_type == "aov" else primvar_names(node)
+    return [token for name in names for token in (name, name)]
 
 
 # The check
@@ -133,28 +195,50 @@ def check(expr):
 
 # Rows of a node
 
+def _index(kwargs):
+    index = kwargs.get("script_multiparm_index")
+    if index is None:
+        index = kwargs["parm"].multiParmInstanceIndices()[0]
+    return int(index)
+
+
 def row_parms(node, index):
     return [node.parm(parm.replace("#", str(index))) for parm in ROW_PARMS]
 
 
 def rows(node):
-    """The Custom LPEs rows of a node: dicts of a pack row plus `enable`."""
+    """The Extra Render Vars rows of a node: dicts of a pack row plus `enable`."""
     result = []
-    for i in range(1, node.evalParm("custom_lpes") + 1):
-        enable, name, expr, data_type, split = row_parms(node, i)
+    for i in range(1, node.evalParm("extrarendervars") + 1):
+        enable, name, source_type, source, data_type, split = row_parms(node, i)
         result.append({"enable": bool(enable.eval()), "name": name.eval().strip(),
-                       "expr": expr.eval().strip(), "type": data_type.evalAsString(),
-                       "split": bool(split.eval())})
+                       "source_type": source_type.evalAsString(), "expr": source.eval().strip(),
+                       "type": data_type.evalAsString(), "split": bool(split.eval())})
     return result
 
 
 def set_row(node, index, row):
-    enable, name, expr, data_type, split = row_parms(node, index)
+    enable, name, source_type, source, data_type, split = row_parms(node, index)
     enable.set(True)
     name.set(row["name"])
-    expr.set(row["expr"])
+    source_type.set(row.get("source_type", "lpe"))
+    source.set(row["expr"])
     data_type.set(row["type"])
     split.set(row["split"])
+
+
+def row_status(node, parm):
+    """The Status line of a row (parameter expression): the delegate's check of its expression."""
+    index = parm.multiParmInstanceIndices()[0]
+    if node.parm("sourceType%d" % index).evalAsString() != "lpe":
+        return ""
+    expr = node.evalParm("sourceName%d" % index).strip()
+    if not expr:
+        return ""
+    error = check(expr)
+    if error is None:
+        return "Not checked: the Cycles delegate does not load"
+    return error or "OK"
 
 
 # Callbacks of the LOP
@@ -165,14 +249,16 @@ def _status(text, severity):
         hou.ui.setStatusMessage(text, severity)
 
 
-def add_pack(node):
-    """Append the rows of the chosen pack, but the names the list has already."""
-    pack = packs().get(node.parm("lpe_pack").evalAsString())
+def add_pack(node, replace=False):
+    """Append the rows of the chosen pack, but the names the list has already; or replace the list."""
+    pack = packs().get(node.parm("rendervar_preset").evalAsString())
     if not pack:
         return
+    count = node.parm("extrarendervars")
+    if replace:
+        count.set(0)
     have = {row["name"] for row in rows(node)}
     new = [row for row in pack["lpes"] if row["name"] not in have]
-    count = node.parm("custom_lpes")
     first = count.eval() + 1
     count.set(count.eval() + len(new))
     for i, row in enumerate(new):
@@ -183,61 +269,89 @@ def add_pack(node):
                 hou.severityType.Message)
 
 
-def on_name(kwargs):
-    """A preset name picked (or typed): its expression, type and split, unless the row has an
-    expression of its own (not a preset one)."""
-    node, index = kwargs["node"], kwargs["script_multiparm_index"]
-    _, name, expr, _, _ = row_parms(node, index)
-    presets = preset_rows()
-    if expr.eval().strip() and expr.eval().strip() not in {row["expr"] for _, row in presets}:
+def clear(node):
+    """Remove every row, after asking when there is a UI."""
+    count = node.parm("extrarendervars")
+    if count.eval() and hou.isUIAvailable() and hou.ui.displayMessage(
+            "Remove all %d extra render vars?" % count.eval(), buttons=("Clear", "Cancel"),
+            close_choice=1) != 0:
         return
-    for _, row in presets:
-        if row["name"] == name.eval().strip():
-            set_row(node, index, row)
-            on_expr(kwargs)
-            return
+    count.set(0)
 
 
-def on_expr(kwargs):
-    """Live check of the row's expression, in the status bar."""
-    node, index = kwargs["node"], kwargs["script_multiparm_index"]
-    _, name, expr, _, _ = row_parms(node, index)
-    text = expr.eval().strip()
+def _auto_name(source):
+    """A render var name from a source (a primvar, pass, AOV or expression)."""
+    return re.sub(r"\W+", "_", source).strip("_")
+
+
+def on_source_type(kwargs):
+    """The data type the new Source Type usually has."""
+    node, index = kwargs["node"], _index(kwargs)
+    source_type = node.parm("sourceType%d" % index).evalAsString()
+    node.parm("dataType%d" % index).set("float3" if source_type == "pass" and dict(PASSES).get(
+        node.evalParm("sourceName%d" % index).strip()) == "float3" else "color3f")
+
+
+def on_source(kwargs):
+    """A source picked (or typed): the name when empty, and the preset's (or pass's) data type and
+    split."""
+    node, index = kwargs["node"], _index(kwargs)
+    _, name, source_type, source, data_type, split = row_parms(node, index)
+    text = source.eval().strip()
     if not text:
         return
-    error = check(text)
-    if error:
-        _status("Custom LPE %s (%s) does not render as written: %s"
-                % (name.eval() or index, text, error), hou.severityType.Warning)
-    elif error == "":
-        _status("Custom LPE %s: %s is valid" % (name.eval() or index, text),
-                hou.severityType.Message)
+    kind = source_type.evalAsString()
+    if kind == "lpe":
+        for _, row in preset_rows():
+            if row["source_type"] == "lpe" and row["expr"] == text:
+                if not name.eval().strip():
+                    name.set(row["name"])
+                data_type.set(row["type"])
+                split.set(row["split"])
+                break
+    elif kind == "pass" and text in dict(PASSES):
+        data_type.set(dict(PASSES)[text])
+    if not name.eval().strip():
+        name.set(_auto_name(text))
 
 
 def save_pack(node):
     """Write the enabled rows as a pack in the user's preferences."""
     have = [row for row in rows(node) if row["enable"] and row["name"] and row["expr"]]
     if not have:
-        hou.ui.displayMessage("No enabled Custom LPE rows with a name and an expression.")
+        hou.ui.displayMessage("No enabled Extra Render Vars with a name and a source.")
         return
-    button, name = hou.ui.readInput("Pack name", buttons=("Save", "Cancel"),
-                                    close_choice=1, title="Save LPE Pack")
+    button, name = hou.ui.readInput("Preset name", buttons=("Save", "Cancel"),
+                                    close_choice=1, title="Save Extra Render Vars Preset")
     name = name.strip()
     if button != 0 or not name:
         return
-    folder = os.path.join(hou.homeHoudiniDirectory(), FOLDER)
-    path = os.path.join(folder, re.sub(r"[^\w\-]+", "_", name).strip("_").lower() + ".json")
+    path = pack_path(name)
     if os.path.exists(path) and hou.ui.displayMessage(
             "Replace %s?" % path, buttons=("Replace", "Cancel"), close_choice=1) != 0:
         return
-    os.makedirs(folder, exist_ok=True)
+    write_pack(node, name, have)
+    hou.ui.setStatusMessage("Preset %s saved to %s" % (name, path), hou.severityType.Message)
+
+
+def pack_path(name):
+    return os.path.join(hou.homeHoudiniDirectory(), FOLDER,
+                        re.sub(r"[^\w\-]+", "_", name).strip("_").lower() + ".json")
+
+
+def write_pack(node, name, have):
+    """Write rows (dicts of rows()) as the pack `name` in the user's preferences."""
+    path = pack_path(name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     pack = {"name": name, "description": "Saved from %s" % node.path(),
-            "lpes": [{key: row[key] for key in ("name", "expr", "type", "split")}
+            "lpes": [dict({key: row[key] for key in ("name", "expr", "type", "split")},
+                          **({"source_type": row["source_type"]}
+                             if row["source_type"] != "lpe" else {}))
                      for row in have]}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(pack, f, indent=2)
         f.write("\n")
-    hou.ui.setStatusMessage("LPE pack %s saved to %s" % (name, path), hou.severityType.Message)
+    return path
 
 
 def self_check():
@@ -252,7 +366,7 @@ def self_check():
         if len(set(names)) != len(names):
             problems.append("%s: duplicate names" % name)
         for row in pack["lpes"]:
-            error = check(row["expr"])
+            error = check(row["expr"]) if row["source_type"] == "lpe" else ""
             if error:
                 problems.append("%s: %s %s: %s" % (name, row["name"], row["expr"], error))
     return problems

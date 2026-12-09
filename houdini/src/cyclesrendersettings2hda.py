@@ -90,163 +90,140 @@ def ensure_cycles_parms(node, ds_dir):
         raise RuntimeError("Render Settings LOP has no Cycles parameters")
 
 
-# Render passes, laid out like Blender's view layer passes: (folder, [(row, [(parm, label,
-# [render var (name, source, source type, data type)])])]). Data and light passes have Blender's
-# names. Light path expressions have the names of Karma's AOVs and include the albedo, like
-# Karma's; Blender's light passes are divided by the color pass. Passes that hold data, not
-# colors, have float types: husk converts color types from the OCIO scene_linear role to the
-# output color space when saving (wrong for positions, IDs, ... unless scene_linear is the
-# output space).
-AOV_FOLDERS = [
-    ("Data", [
-        ("Include", [
-            ("aov_depth", "Z", [("Depth", "depth", "raw", "float")]),
-            ("aov_mist", "Mist", [("Mist", "mist", "raw", "float")]),
-            ("aov_position", "Position", [("Position", "position", "raw", "float3")]),
-            ("aov_normal", "Normal", [("Normal", "normal", "raw", "float3")]),
-            ("aov_vector", "Vector", [("Vector", "motion", "raw", "float4")]),
-            ("aov_uv", "UV", [("UV", "uv", "raw", "float3")]),
-            ("aov_denoising", "Denoising Data", [
-                ("Denoising Normal", "denoising_normal", "raw", "float3"),
-                ("Denoising Albedo", "denoising_albedo", "raw", "color3f"),
-                ("Denoising Depth", "denoising_depth", "raw", "float")]),
+# The AOV toggles, in Karma's sections (Karma Render Settings LOP, Image Output > AOVs) with Karma's
+# labels: (section, open by default, [(parm, label, [render var (name, source, source type, data
+# type)])]). A (label, [toggles]) entry is a collapsed subsection. Light path expressions have the
+# names of Karma's AOVs and include the albedo, like Karma's. Passes that hold data, not colors,
+# have float types: husk converts color types from the OCIO scene_linear role to the output color
+# space when saving (wrong for positions, IDs, ... unless scene_linear is the output space).
+# Blender's light passes are under Advanced > Cycles Passes (CYCLES_PASSES); its color passes are
+# the albedo AOVs (bit for bit), an Extra Render Var with Source Type Cycles Pass renders any pass.
+def lpe(parm, label, name, expr):
+    return ("aov_lpe_" + parm, label, [(name, expr, "lpe", "color3f")])
+
+
+AOV_SECTIONS = [
+    ("Beauty", True, [
+        lpe("beautyunshadowed", "Beauty Unshadowed", "beautyunshadowed", "unoccluded;C.*[LO]"),
+        lpe("shadow", "Shadow", "shadow", "shadow;C.*[LO]"),
+    ]),
+    ("Diffuse", True, [
+        lpe("combineddiffuse", "Combined Diffuse", "combineddiffuse", "C<RD>.*L"),
+        lpe("directdiffuse", "Direct Diffuse", "directdiffuse", "C<RD>L"),
+        lpe("indirectdiffuse", "Indirect Diffuse", "indirectdiffuse", "C<RD>.+L"),
+        ("Unshadowed", [
+            lpe("combineddiffuseunshadowed", "Combined Diffuse Unshadowed",
+                "combineddiffuseunshadowed", "unoccluded;C<RD>.*L"),
+            lpe("directdiffuseunshadowed", "Direct Diffuse Unshadowed",
+                "directdiffuseunshadowed", "unoccluded;C<RD>L"),
+            lpe("indirectdiffuseunshadowed", "Indirect Diffuse Unshadowed",
+                "indirectdiffuseunshadowed", "unoccluded;C<RD>.+L"),
         ]),
-        ("Indexes", [
-            ("aov_object_index", "Object Index", [("IndexOB", "object_id", "raw", "float")]),
-            ("aov_material_index", "Material Index",
-             [("IndexMA", "material_id", "raw", "float")]),
-        ]),
-        ("Debug", [
-            ("aov_sample_count", "Sample Count",
-             [("Debug Sample Count", "sample_count", "raw", "float")]),
-            # CPU only, like Blender's (milliseconds per pixel)
-            ("aov_render_time", "Render Time",
-             [("Debug Render Time", "render_time", "raw", "float")]),
-            # Rays traced per pixel, summed over the samples (CPU and GPU)
-            ("aov_ray_count", "Ray Count", [("Debug Ray Count", "ray_count", "raw", "float")]),
-            ("aov_indirect_ray_count", "Indirect Ray Count",
-             [("Debug Indirect Ray Count", "indirect_ray_count", "raw", "float")]),
+        ("Shadow", [
+            lpe("combineddiffuseshadow", "Combined Diffuse Shadow", "combineddiffuseshadow",
+                "shadow;C<RD>.*L"),
+            lpe("directdiffuseshadow", "Direct Diffuse Shadow", "directdiffuseshadow",
+                "shadow;C<RD>L"),
+            lpe("indirectdiffuseshadow", "Indirect Diffuse Shadow", "indirectdiffuseshadow",
+                "shadow;C<RD>.+L"),
         ]),
     ]),
-    ("Light", [
-        ("Diffuse", [
-            ("aov_diffuse_direct", "Direct", [("DiffDir", "diffuse_direct", "raw", "color3f")]),
-            ("aov_diffuse_indirect", "Indirect",
-             [("DiffInd", "diffuse_indirect", "raw", "color3f")]),
-            ("aov_diffuse_color", "Color", [("DiffCol", "diffuse_color", "raw", "color3f")]),
-        ]),
-        ("Glossy", [
-            ("aov_glossy_direct", "Direct", [("GlossDir", "glossy_direct", "raw", "color3f")]),
-            ("aov_glossy_indirect", "Indirect",
-             [("GlossInd", "glossy_indirect", "raw", "color3f")]),
-            ("aov_glossy_color", "Color", [("GlossCol", "glossy_color", "raw", "color3f")]),
-        ]),
-        ("Transmission", [
-            ("aov_transmission_direct", "Direct",
-             [("TransDir", "transmission_direct", "raw", "color3f")]),
-            ("aov_transmission_indirect", "Indirect",
-             [("TransInd", "transmission_indirect", "raw", "color3f")]),
-            ("aov_transmission_color", "Color",
-             [("TransCol", "transmission_color", "raw", "color3f")]),
-        ]),
-        ("Volume", [
-            ("aov_volume_direct", "Direct", [("VolumeDir", "volume_direct", "raw", "color3f")]),
-            ("aov_volume_indirect", "Indirect",
-             [("VolumeInd", "volume_indirect", "raw", "color3f")]),
-            # Blender's debug passes of volume path guiding and null scattering
-            ("aov_volume_scatter", "Scatter",
-             [("VolumeScatter", "volume_scatter", "raw", "float")]),
-            ("aov_volume_transmit", "Transmit",
-             [("VolumeTransmit", "volume_transmit", "raw", "float")]),
-            ("aov_volume_majorant", "Majorant",
-             [("VolumeMajorant", "volume_majorant", "raw", "float")]),
-        ]),
-        ("Other", [
-            ("aov_emission", "Emission", [("Emit", "emission", "raw", "color3f")]),
-            ("aov_environment", "Environment", [("Env", "background", "raw", "color3f")]),
-            ("aov_ao", "Ambient Occlusion", [("AO", "ao", "raw", "color3f")]),
-            ("aov_shadow_catcher", "Shadow Catcher",
-             [("Shadow Catcher", "shadow_catcher", "raw", "color3f")]),
-        ]),
+    ("Glossy Reflection", True, [
+        lpe("combinedglossyreflection", "Combined Glossy Reflection", "combinedglossyreflection",
+            "C<RG>.*L"),
+        lpe("directglossyreflection", "Direct Glossy Reflection", "directglossyreflection",
+            "C<RG>L"),
+        lpe("indirectglossyreflection", "Indirect Glossy Reflection", "indirectglossyreflection",
+            "C<RG>.+L"),
     ]),
-    ("Light Path Expressions", [
-        ("Beauty", [
-            ("aov_lpe_beautyunshadowed", "Unshadowed",
-             [("beautyunshadowed", "unoccluded;C.*[LO]", "lpe", "color3f")]),
-            ("aov_lpe_shadow", "Shadow", [("shadow", "shadow;C.*[LO]", "lpe", "color3f")]),
-        ]),
-        ("Diffuse", [
-            ("aov_lpe_combineddiffuse", "Combined",
-             [("combineddiffuse", "C<RD>.*L", "lpe", "color3f")]),
-            ("aov_lpe_directdiffuse", "Direct", [("directdiffuse", "C<RD>L", "lpe", "color3f")]),
-            ("aov_lpe_indirectdiffuse", "Indirect",
-             [("indirectdiffuse", "C<RD>.+L", "lpe", "color3f")]),
-        ]),
-        ("Diffuse Unshadowed", [
-            ("aov_lpe_combineddiffuseunshadowed", "Combined",
-             [("combineddiffuseunshadowed", "unoccluded;C<RD>.*L", "lpe", "color3f")]),
-            ("aov_lpe_directdiffuseunshadowed", "Direct",
-             [("directdiffuseunshadowed", "unoccluded;C<RD>L", "lpe", "color3f")]),
-            ("aov_lpe_indirectdiffuseunshadowed", "Indirect",
-             [("indirectdiffuseunshadowed", "unoccluded;C<RD>.+L", "lpe", "color3f")]),
-        ]),
-        ("Diffuse Shadow", [
-            ("aov_lpe_combineddiffuseshadow", "Combined",
-             [("combineddiffuseshadow", "shadow;C<RD>.*L", "lpe", "color3f")]),
-            ("aov_lpe_directdiffuseshadow", "Direct",
-             [("directdiffuseshadow", "shadow;C<RD>L", "lpe", "color3f")]),
-            ("aov_lpe_indirectdiffuseshadow", "Indirect",
-             [("indirectdiffuseshadow", "shadow;C<RD>.+L", "lpe", "color3f")]),
-        ]),
-        ("Glossy Reflection", [
-            ("aov_lpe_combinedglossyreflection", "Combined",
-             [("combinedglossyreflection", "C<RG>.*L", "lpe", "color3f")]),
-            ("aov_lpe_directglossyreflection", "Direct",
-             [("directglossyreflection", "C<RG>L", "lpe", "color3f")]),
-            ("aov_lpe_indirectglossyreflection", "Indirect",
-             [("indirectglossyreflection", "C<RG>.+L", "lpe", "color3f")]),
-            ("aov_lpe_albedoglossyreflection", "Albedo",
-             [("albedoglossyreflection", "C<RG>A", "lpe", "color3f")]),
-        ]),
-        ("Glossy Transmission", [
-            ("aov_lpe_glossytransmission", "Combined",
-             [("glossytransmission", "C<TG>.*L", "lpe", "color3f")]),
-            ("aov_lpe_albedoglossytransmission", "Albedo",
-             [("albedoglossytransmission", "C<TG>A", "lpe", "color3f")]),
-            ("aov_lpe_alphatransmission", "Alpha",
-             [("alphatransmission", "!C<TG>*B", "lpe", "color3f")]),
-        ]),
-        ("Volume", [
-            ("aov_lpe_combinedvolume", "Combined", [("combinedvolume", "CV.*L", "lpe", "color3f")]),
-            ("aov_lpe_directvolume", "Direct", [("directvolume", "CVL", "lpe", "color3f")]),
-            ("aov_lpe_indirectvolume", "Indirect",
-             [("indirectvolume", "CV.+L", "lpe", "color3f")]),
-        ]),
-        ("Emission", [
-            ("aov_lpe_combinedemission", "Combined",
-             [("combinedemission", "C.*O", "lpe", "color3f")]),
-            ("aov_lpe_directemission", "Direct", [("directemission", "CO", "lpe", "color3f")]),
-            ("aov_lpe_indirectemission", "Indirect",
-             [("indirectemission", "C.+O", "lpe", "color3f")]),
-        ]),
-        ("Albedo", [
-            ("aov_lpe_albedo", "Diffuse", [("albedo", "CDA", "lpe", "color3f")]),
-            ("aov_lpe_albedotransmitteddiffuse", "Transmitted Diffuse",
-             [("albedotransmitteddiffuse", "C<TG>*DA", "lpe", "color3f")]),
-        ]),
-        ("Other", [
-            ("aov_lpe_visiblelights", "Visible Lights",
-             [("visiblelights", "CL", "lpe", "color3f")]),
-            ("aov_lpe_sss", "SSS", [("sss", "C<TD>.*L", "lpe", "color3f")]),
-            ("aov_lpe_coat", "Coat", [("coat", "C<...'coat'>.*L", "lpe", "color3f")]),
-            ("aov_lpe_holdout", "Holdout", [("holdout", "holdout;C.*[LO]", "lpe", "color3f")]),
-        ]),
+    ("Glossy Transmission", True, [
+        lpe("glossytransmission", "Glossy Transmission", "glossytransmission", "C<TG>.*L"),
+        lpe("alphatransmission", "Alpha Transmission", "alphatransmission", "!C<TG>*B"),
+    ]),
+    ("Volume", True, [
+        lpe("combinedvolume", "Combined Volume", "combinedvolume", "CV.*L"),
+        lpe("directvolume", "Direct Volume", "directvolume", "CVL"),
+        lpe("indirectvolume", "Indirect Volume", "indirectvolume", "CV.+L"),
+    ]),
+    ("Emission", True, [
+        lpe("combinedemission", "Combined Emission", "combinedemission", "C.*O"),
+        lpe("directemission", "Direct Emission", "directemission", "CO"),
+        lpe("indirectemission", "Indirect Emission", "indirectemission", "C.+O"),
+    ]),
+    ("Albedo", True, [
+        lpe("albedo", "Albedo", "albedo", "CDA"),
+        lpe("albedoglossyreflection", "Albedo Glossy Reflection", "albedoglossyreflection",
+            "C<RG>A"),
+        lpe("albedoglossytransmission", "Albedo Glossy Transmission", "albedoglossytransmission",
+            "C<TG>A"),
+        lpe("albedotransmitteddiffuse", "Albedo Transmitted Diffuse", "albedotransmitteddiffuse",
+            "C<TG>*DA"),
+    ]),
+    ("Other", True, [
+        lpe("visiblelights", "Visible Lights", "visiblelights", "CL"),
+        lpe("sss", "SSS", "sss", "C<TD>.*L"),
+        lpe("coat", "Coat", "coat", "C<...'coat'>.*L"),
+        lpe("holdout", "Holdout", "holdout", "holdout;C.*[LO]"),
+        ("aov_environment", "Environment", [("Env", "background", "raw", "color3f")]),
+        ("aov_ao", "Ambient Occlusion", [("AO", "ao", "raw", "color3f")]),
+        ("aov_shadow_catcher", "Shadow Catcher",
+         [("Shadow Catcher", "shadow_catcher", "raw", "color3f")]),
+    ]),
+    ("Ray / Data", True, [
+        ("aov_depth", "Depth", [("Depth", "depth", "raw", "float")]),
+        ("aov_position", "Position", [("Position", "position", "raw", "float3")]),
+        ("aov_normal", "Normal", [("Normal", "normal", "raw", "float3")]),
+        ("aov_uv", "UV", [("UV", "uv", "raw", "float3")]),
+        ("aov_vector", "Motion Vector", [("Vector", "motion", "raw", "float4")]),
+        ("aov_mist", "Mist", [("Mist", "mist", "raw", "float")]),
+        ("aov_object_index", "Object ID", [("IndexOB", "object_id", "raw", "float")]),
+        ("aov_material_index", "Material ID", [("IndexMA", "material_id", "raw", "float")]),
+        ("aov_denoising", "Denoising Data", [
+            ("Denoising Normal", "denoising_normal", "raw", "float3"),
+            ("Denoising Albedo", "denoising_albedo", "raw", "color3f"),
+            ("Denoising Depth", "denoising_depth", "raw", "float")]),
     ]),
 ]
 
-# Row label parameters are named after the row's first toggle. Rows whose first toggle changed
-# keep the name older nodes saved, so their scenes load without unknown parameters.
-ROW_LABEL_PARMS = {"aov_lpe_combinedemission": "aov_label_aov_lpe_directemission"}
+# Blender's light passes, under Advanced > Cycles Passes: not the light of the LPE AOVs above
+# (session 70 check, doc/aovs.md): divided by the color, with diffuse transmission in Diffuse and the
+# emissive objects (O) in every row, which Karma's AOVs leave out.
+CYCLES_PASSES = [
+    ("aov_diffuse_direct", "Diffuse Direct", [("DiffDir", "diffuse_direct", "raw", "color3f")]),
+    ("aov_diffuse_indirect", "Diffuse Indirect",
+     [("DiffInd", "diffuse_indirect", "raw", "color3f")]),
+    ("aov_glossy_direct", "Glossy Direct", [("GlossDir", "glossy_direct", "raw", "color3f")]),
+    ("aov_glossy_indirect", "Glossy Indirect",
+     [("GlossInd", "glossy_indirect", "raw", "color3f")]),
+    ("aov_transmission_direct", "Transmission Direct",
+     [("TransDir", "transmission_direct", "raw", "color3f")]),
+    ("aov_transmission_indirect", "Transmission Indirect",
+     [("TransInd", "transmission_indirect", "raw", "color3f")]),
+    ("aov_volume_direct", "Volume Direct", [("VolumeDir", "volume_direct", "raw", "color3f")]),
+    ("aov_volume_indirect", "Volume Indirect",
+     [("VolumeInd", "volume_indirect", "raw", "color3f")]),
+    ("aov_emission", "Emission", [("Emit", "emission", "raw", "color3f")]),
+]
+
+# Blender's debug passes, under Advanced > Debug AOVs: rendered only with its section toggle on.
+DEBUG_TOGGLE = "aov_debug"
+DEBUG_AOVS = [
+    ("aov_sample_count", "Sample Count",
+     [("Debug Sample Count", "sample_count", "raw", "float")]),
+    # CPU only, like Blender's (milliseconds per pixel)
+    ("aov_render_time", "Render Time", [("Debug Render Time", "render_time", "raw", "float")]),
+    # Rays traced per pixel, summed over the samples (CPU and GPU)
+    ("aov_ray_count", "Ray Count", [("Debug Ray Count", "ray_count", "raw", "float")]),
+    ("aov_indirect_ray_count", "Indirect Ray Count",
+     [("Debug Indirect Ray Count", "indirect_ray_count", "raw", "float")]),
+    # Volume path guiding and null scattering
+    ("aov_volume_scatter", "Volume Scatter",
+     [("VolumeScatter", "volume_scatter", "raw", "float")]),
+    ("aov_volume_transmit", "Volume Transmit",
+     [("VolumeTransmit", "volume_transmit", "raw", "float")]),
+    ("aov_volume_majorant", "Volume Majorant",
+     [("VolumeMajorant", "volume_majorant", "raw", "float")]),
+]
 
 # Karma's LPE Light Mode of its AOVs (karmautils._AOVS) for Split per LPE Tag: 1 = a render var per
 # light tag, 2 = also one for the emissive objects. The others are not split.
@@ -258,6 +235,36 @@ LPE_SPLIT = {
     "indirectglossyreflection": 2, "glossytransmission": 2, "visiblelights": 1,
     "combinedvolume": 2, "directvolume": 2, "indirectvolume": 2, "coat": 2, "sss": 2,
 }
+
+
+def section_toggles(entries):
+    """The toggles of a section, with those of its subsections."""
+    for entry in entries:
+        if len(entry) == 2:
+            yield from entry[1]
+        else:
+            yield entry
+
+
+# Quick Select: the toggles each button turns on (all the other AOV toggles off). Beauty Breakdown
+# adds up to the beauty (light ends L, emissive objects O; coat is part of Glossy Reflection).
+QUICK_SELECT = [
+    ("none", "None", []),
+    ("breakdown", "Beauty Breakdown", [
+        "aov_lpe_directdiffuse", "aov_lpe_indirectdiffuse", "aov_lpe_directglossyreflection",
+        "aov_lpe_indirectglossyreflection", "aov_lpe_glossytransmission", "aov_lpe_sss",
+        "aov_lpe_combinedvolume", "aov_lpe_combinedemission", "aov_lpe_visiblelights"]),
+    ("utility", "Utility", [
+        "aov_depth", "aov_position", "aov_normal", "aov_uv", "aov_vector", "aov_object_index",
+        "aov_material_index", "aov_lpe_albedo", "aov_cryptomatte_object",
+        "aov_cryptomatte_material"]),
+]
+QUICK_SELECT.append(("common", "All Common", QUICK_SELECT[1][2] + QUICK_SELECT[2][2] + [
+    "aov_lpe_shadow", "aov_environment", "aov_ao"]))
+
+# More enabled AOVs than this: a note that the viewport renders every one (ROADMAP 93, 102)
+AOV_COUNT_WARNING = 24
+
 
 # Blender's bake types (Combined is the beauty): (menu token, label, render var (name, source,
 # source type, data type)) of the data types, and (token, label, (name, Cycles pass, LPE prefix))
@@ -308,12 +315,13 @@ def bake_parameters(bake_folder):
     bake_folder.setParmTemplates([menu] + toggles + list(bake_folder.parmTemplates()))
 
 
-# Python Script LOP inside the node: authors a render var for every enabled pass and shader AOV
-# and adds it to the render product.
+# Python Script LOP inside the node: authors a render var for every enabled AOV and Extra Render
+# Var and adds it to the render product.
 AOV_SCRIPT = """import hou
 from pxr import Sdf, Tf, Usd, UsdGeom, UsdLux, UsdRender
 
 PASSES = %r
+DEBUG, DEBUG_TOGGLE = %r
 CRYPTOMATTE = %r
 BAKE_DATA, BAKE_LIGHT = %r
 LPE_SPLIT = %r
@@ -353,16 +361,14 @@ def split_on(name):
     return (name != "beauty" and top.evalParm("lpe_split")) or top.evalParm(name + "perlpe")
 
 
-# The enabled Custom LPEs rows: (index, name, expression, data type, split)
-custom = [(i, top.evalParm("custom_lpe_name%%d" %% i).strip(),
-           top.evalParm("custom_lpe_expr%%d" %% i).strip(),
-           top.parm("custom_lpe_type%%d" %% i).evalAsString(),
-           top.evalParm("custom_lpe_split%%d" %% i))
-          for i in range(1, top.evalParm("custom_lpes") + 1)
-          if top.evalParm("custom_lpe_enable%%d" %% i)]
+# The enabled Extra Render Vars rows: (index, name, source type, source, data type, split)
+extra = [(i, top.evalParm("name%%d" %% i).strip(), top.parm("sourceType%%d" %% i).evalAsString(),
+          top.evalParm("sourceName%%d" %% i).strip(), top.parm("dataType%%d" %% i).evalAsString(),
+          top.evalParm("split%%d" %% i))
+         for i in range(1, top.evalParm("extrarendervars") + 1) if top.evalParm("enable%%d" %% i)]
 
 tags = []
-if any(split_on(name) for name in LPE_SPLIT) or any(row[4] for row in custom):
+if any(split_on(name) for name in LPE_SPLIT) or any(row[5] and row[2] == "lpe" for row in extra):
     found = set()
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
         if not (prim.IsA(UsdLux.BoundableLightBase) or prim.IsA(UsdLux.NonboundableLightBase)):
@@ -397,8 +403,9 @@ def split_var(name, source, data_type):
 
 
 split_var("beauty", "C.*[LO]", "color3f")
+debug = top.evalParm(DEBUG_TOGGLE)
 for parm, render_vars in PASSES:
-    if top.evalParm(parm):
+    if top.evalParm(parm) and (debug or parm not in DEBUG):
         for render_var in render_vars:
             add_var(*render_var)
             if render_var[2] == "lpe":
@@ -409,19 +416,6 @@ for parm, layer in CRYPTOMATTE:
     if top.evalParm(parm):
         for i in range((levels + 1) // 2):
             add_var("%%s%%02d" %% (layer, i), "%%s%%02d" %% (layer, i), "raw", "float4")
-
-for i in range(1, top.evalParm("shader_aovs") + 1):
-    name = top.evalParm("shader_aov_name%%d" %% i)
-    if name:
-        color = top.parm("shader_aov_type%%d" %% i).evalAsString() == "color"
-        add_var(name, name, "raw", "color3f" if color else "float")
-
-# Primvars, written to their AOV by every shader
-for i in range(1, top.evalParm("primvar_aovs") + 1):
-    name = top.evalParm("primvar_aov_name%%d" %% i)
-    if name:
-        color = top.parm("primvar_aov_type%%d" %% i).evalAsString() == "color"
-        add_var(name, name, "primvar", "color3f" if color else "float")
 
 # Light groups, with Blender's pass names
 groups = [top.evalParm("lightgroup_name%%d" %% i)
@@ -492,10 +486,11 @@ elif bake_type in BAKE_LIGHT:
     else:
         warnings.append("Bake type " + bake_type + " needs Direct, Indirect or Color")
 
-# Custom LPEs, checked by the delegate's own parser (cycles_lpe.py), last: a row or a split render
-# var whose name (or prim name) an earlier render var took is skipped, the earlier one stays
-# (KNOWN_ISSUES #131). Split per LPE Tag as Karma's: the light event [LO] (or a last L) per tag,
-# and [LO] also as O for the emissive objects.
+# Extra Render Vars, last: a row or a split render var whose name (or prim name) an earlier render
+# var took is skipped, the earlier one stays (KNOWN_ISSUES #131). Light path expressions are checked
+# by the delegate's own parser (cycles_lpe.py); Split per LPE Tag as Karma's: the light event [LO]
+# (or a last L) per tag, and [LO] also as O for the emissive objects. Shader AOVs (AOV Output
+# names) and Cycles passes are raw sources, primvars are written to their AOV by every shader.
 try:
     import cycles_lpe
 except ImportError:
@@ -506,31 +501,35 @@ def taken(name):
     return name in added or Tf.MakeValidIdentifier(name) in added
 
 
-for i, name, expr, data_type, split in custom:
-    if not name or not expr:
-        warnings.append("Custom LPE %%d needs a name and an expression" %% i)
+SOURCE_TYPES = {"lpe": "lpe", "aov": "raw", "primvar": "primvar", "pass": "raw"}
+for i, name, source_type, source, data_type, split in extra:
+    if not name or not source:
+        warnings.append("Extra render var %%d needs a name and a source" %% i)
         continue
     if taken(name):
-        warnings.append("Custom LPE %%s skipped: a render var of that name exists already" %% name)
+        warnings.append("Extra render var %%s skipped: a render var of that name exists already"
+                        %% name)
         continue
-    error = cycles_lpe.check(expr) if cycles_lpe else None
-    if error:
-        warnings.append("Custom LPE %%s (%%s) does not render as written: %%s"
-                        %% (name, expr, error))
-    add_var(name, expr, "lpe", data_type)
-    if not split or error:
+    error = None
+    if source_type == "lpe":
+        error = cycles_lpe.check(source) if cycles_lpe else None
+        if error:
+            warnings.append("Extra render var %%s (%%s) does not render as written: %%s"
+                            %% (name, source, error))
+    add_var(name, source, SOURCE_TYPES.get(source_type, "raw"), data_type)
+    if source_type != "lpe" or not split or error:
         continue
-    if "[LO]" in expr:
-        variants = [("emission", expr.replace("[LO]", "O"))]
-        variants += [(tag, expr.replace("[LO]", "<L.'%%s'>" %% tag)) for tag in tags]
-    elif expr.endswith("L"):
-        variants = [(tag, expr[:-1] + "<L.'%%s'>" %% tag) for tag in tags]
+    if "[LO]" in source:
+        variants = [("emission", source.replace("[LO]", "O"))]
+        variants += [(tag, source.replace("[LO]", "<L.'%%s'>" %% tag)) for tag in tags]
+    elif source.endswith("L"):
+        variants = [(tag, source[:-1] + "<L.'%%s'>" %% tag) for tag in tags]
     else:
-        warnings.append("Custom LPE %%s: Split per LPE Tag needs [LO] or a last L" %% name)
+        warnings.append("Extra render var %%s: Split per LPE Tag needs [LO] or a last L" %% name)
         variants = []
     for suffix, variant in variants:
         if taken(name + "_" + suffix):
-            warnings.append("Custom LPE %%s: split %%s_%%s skipped: a render var of that name "
+            warnings.append("Extra render var %%s: split %%s_%%s skipped: a render var of that name "
                             "exists already" %% (name, name, suffix))
             continue
         add_var(name + "_" + suffix, variant, "lpe", data_type)
@@ -641,6 +640,12 @@ if top.evalParm("outputdeep"):
 """
 
 
+# Extra Render Vars: Source Type (menu token, label) and Data Type (render var data type, label)
+SOURCE_TYPES = [("lpe", "Light Path Expression"), ("aov", "Shader AOV"), ("primvar", "Primvar"),
+                ("pass", "Cycles Pass")]
+DATA_TYPES = [("color3f", "Color"), ("color4f", "Color with Alpha"), ("float", "Float"),
+              ("float3", "Vector")]
+
 # Cryptomatte layers: (parm, layer name). Each render var holds two ranks of a layer.
 CRYPTOMATTE = [
     ("aov_cryptomatte_object", "CryptoObject"),
@@ -716,214 +721,298 @@ def advanced_parameters(advanced_folder):
         list(advanced_folder.parmTemplates()) + [deep, checkpointing])
 
 
+def collapsible(name, label, open_=False):
+    folder = hou.FolderParmTemplate(name, label, folder_type=hou.folderType.Collapsible)
+    if open_:
+        folder.setTags({"group_default": "1"})
+    return folder
+
+
+def aov_help(label, render_vars):
+    """Help of an AOV toggle: Karma's AOV (render var name and LPE) or the Cycles pass."""
+    texts = []
+    for name, source, source_type, _ in render_vars:
+        texts.append("the %s render var (%s %s)" % (
+            name, "light path expression" if source_type == "lpe" else "Cycles pass", source))
+    return "Render %s." % ", ".join(texts)
+
+
+def add_aov_toggle(folder, parm, label, render_vars, conditions=()):
+    """A toggle per row, like Karma's LOP; the AOVs Karma splits get its Split per LPE Tag toggle
+    (<aov>perlpe) in a second column, after a blank label."""
+    toggle = hou.ToggleParmTemplate(parm, label, default_value=False,
+                                    help=aov_help(label, render_vars))
+    name = render_vars[0][0]
+    split = render_vars[0][2] == "lpe" and name in LPE_SPLIT
+    for kind, condition in conditions:
+        toggle.setConditional(kind, condition)
+    toggle.setJoinWithNext(split)
+    folder.addParmTemplate(toggle)
+    if not split:
+        return
+    spacer = hou.LabelParmTemplate("aov_spacer_" + name, "Label", column_labels=("",),
+                                   is_label_hidden=True)
+    spacer.setJoinWithNext(True)
+    folder.addParmTemplate(spacer)
+    split_toggle = hou.ToggleParmTemplate(
+        name + "perlpe", "Split per LPE Tag", default_value=False,
+        help="Karma's Split per LPE Tag: one more render var per light tag (the Karma LPE Tag of "
+             "the visible lights above this node), %s_<tag> with <L.'tag'> for the light%s. "
+             "Advanced > LPE Tag Options sets the omitted tags and the limit." % (
+                 name, ", and %s_emission for the emissive objects" % name
+                 if LPE_SPLIT[name] > 1 else ""))
+    split_toggle.setConditional(hou.parmCondType.DisableWhen, "{ %s == 0 }" % parm)
+    folder.addParmTemplate(split_toggle)
+
+
 def cryptomatte_folder():
-    folder = hou.FolderParmTemplate("folder_aov_cryptomatte", "Cryptomatte",
-                                    folder_type=hou.folderType.Collapsible)
-    label = hou.LabelParmTemplate("aov_label_cryptomatte", "Include", column_labels=("",))
-    label.setJoinWithNext(True)
-    folder.addParmTemplate(label)
+    folder = collapsible("folder_aov_cryptomatte", "Cryptomatte")
     helps = {"CryptoObject": "objects (prim paths)", "CryptoMaterial": "materials (prim paths)",
              "CryptoAsset": "assets (parent prim paths)"}
-    for i, (parm, layer) in enumerate(CRYPTOMATTE):
-        toggle = hou.ToggleParmTemplate(
+    for parm, layer in CRYPTOMATTE:
+        folder.addParmTemplate(hou.ToggleParmTemplate(
             parm, layer.replace("Crypto", ""), default_value=False,
             help="Render a Cryptomatte for %s: %s00, %s01, ... render vars." % (
-                helps[layer], layer, layer))
-        toggle.setJoinWithNext(i < len(CRYPTOMATTE) - 1)
-        folder.addParmTemplate(toggle)
+                helps[layer], layer, layer)))
     folder.addParmTemplate(hou.IntParmTemplate(
         "aov_cryptomatte_levels", "Levels", 1, default_value=(6,), min=2, max=16,
         help="Number of unique objects, materials or assets per pixel, two per render var."))
     return folder
 
 
-def custom_lpe_folder():
-    """Custom LPEs: rows of render vars with any light path expression, filled from preset packs
-    (lpe_presets/*.json on HOUDINI_PATH) and checked by the delegate (python3.13libs/cycles_lpe.py)."""
+def extra_render_vars_folder():
+    """Extra Render Vars, like Karma's: a render var per row from a light path expression, a shader
+    AOV, a primvar or a Cycles pass. Preset packs (lpe_presets/*.json on HOUDINI_PATH) fill the
+    rows; expressions are checked by the delegate (python3.13libs/cycles_lpe.py)."""
     python = hou.scriptLanguage.Python
-    folder = hou.FolderParmTemplate("folder_aov_lpe_custom", "Custom LPEs",
-                                    folder_type=hou.folderType.Collapsible)
-    pack = hou.MenuParmTemplate(
-        "lpe_pack", "Preset Pack", (), (),
+    folder = collapsible("folder_aov_extra", "Extra Render Vars", True)
+    preset = hou.MenuParmTemplate(
+        "rendervar_preset", "Presets", (), (),
         item_generator_script="import cycles_lpe\nreturn cycles_lpe.pack_menu()",
         item_generator_script_language=python,
         help="Preset packs: JSON files in the lpe_presets folders of HOUDINI_PATH (the shipped "
              "ones, and yours in $HOUDINI_USER_PREF_DIR/lpe_presets). The Lighting Breakdown, "
              "RenderMan, Redshift and V-Ray packs add up to the beauty.")
-    pack.setJoinWithNext(True)
-    folder.addParmTemplate(pack)
-    add = hou.ButtonParmTemplate(
-        "lpe_pack_add", "Add",
-        script_callback="import cycles_lpe; cycles_lpe.add_pack(kwargs['node'])",
-        script_callback_language=python,
-        help="Append the pack's rows, but the names the list has already.")
-    add.setJoinWithNext(True)
-    folder.addParmTemplate(add)
-    folder.addParmTemplate(hou.ButtonParmTemplate(
-        "lpe_pack_save", "Save as Pack...",
-        script_callback="import cycles_lpe; cycles_lpe.save_pack(kwargs['node'])",
-        script_callback_language=python,
-        help="Save the enabled rows as a pack in $HOUDINI_USER_PREF_DIR/lpe_presets, listed in "
-             "Preset Pack from then on."))
+    preset.setJoinWithNext(True)
+    folder.addParmTemplate(preset)
+    buttons = [
+        ("add", "Add", "add_pack(kwargs['node'])",
+         "Append the preset's render vars, but the names the list has already."),
+        ("replace", "Replace", "add_pack(kwargs['node'], replace=True)",
+         "Replace the list with the preset's render vars."),
+        ("save", "Save as Preset...", "save_pack(kwargs['node'])",
+         "Save the enabled render vars as a preset in $HOUDINI_USER_PREF_DIR/lpe_presets, listed "
+         "in Presets from then on."),
+        ("clear", "Clear", "clear(kwargs['node'])", "Remove every render var of the list."),
+    ]
+    for i, (name, label, call, help) in enumerate(buttons):
+        button = hou.ButtonParmTemplate(
+            "rendervar_preset_" + name, label, script_callback="import cycles_lpe; cycles_lpe." + call,
+            script_callback_language=python, help=help)
+        button.setJoinWithNext(i < len(buttons) - 1)
+        folder.addParmTemplate(button)
 
-    rows = hou.FolderParmTemplate("custom_lpes", "Custom LPEs",
+    rows = hou.FolderParmTemplate("extrarendervars", "Render Vars",
                                   folder_type=hou.folderType.MultiparmBlock)
-    rows.setHelp("A render var per row, with its light path expression (Karma's syntax, see the "
-                 "AOVs documentation). Checked when edited (status bar) and at cook (node "
-                 "warning) by the delegate's own parser: an expression it cannot render is black.")
-    enable = hou.ToggleParmTemplate("custom_lpe_enable#", "", default_value=True)
+    rows.setHelp("A render var per row (Karma's Extra Render Vars, with the fields Cycles uses).")
+    enable = hou.ToggleParmTemplate("enable#", "Enable", default_value=True, is_label_hidden=True)
     enable.setJoinWithNext(True)
     rows.addParmTemplate(enable)
+    off = "{ enable# == 0 }"
     name = hou.StringParmTemplate(
-        "custom_lpe_name#", "Name", 1,
-        item_generator_script="import cycles_lpe\nreturn cycles_lpe.name_menu()",
-        item_generator_script_language=python, menu_type=hou.menuType.StringReplace,
-        script_callback="import cycles_lpe; cycles_lpe.on_name(kwargs)",
-        script_callback_language=python,
-        help="Render var (AOV) name. The menu lists the preset rows: picking one also sets its "
-             "expression, type and split.")
-    name.setConditional(hou.parmCondType.DisableWhen, "{ custom_lpe_enable# == 0 }")
+        "name#", "Name", 1,
+        help="Render var (AOV) name. Filled from the Source when empty. A name an AOV toggle "
+             "above (or an earlier row) has already is skipped, with a warning.")
+    name.setConditional(hou.parmCondType.DisableWhen, off)
     rows.addParmTemplate(name)
-    expr = hou.StringParmTemplate(
-        "custom_lpe_expr#", "Expression", 1,
-        item_generator_script="import cycles_lpe\nreturn cycles_lpe.expr_menu()",
-        item_generator_script_language=python, menu_type=hou.menuType.StringReplace,
-        script_callback="import cycles_lpe; cycles_lpe.on_expr(kwargs)",
+    source_type = hou.MenuParmTemplate(
+        "sourceType#", "Source Type", tuple(t for t, _ in SOURCE_TYPES),
+        tuple(label for _, label in SOURCE_TYPES),
+        script_callback="import cycles_lpe; cycles_lpe.on_source_type(kwargs)",
         script_callback_language=python,
-        help="Light path expression, for example C<RD>.*[LO] (diffuse), C<RG>L (direct glossy), "
-             "C<...'coat'>.*[LO] (coat), C.*<L.'key'> (lights tagged key), shadow;C.*[LO]. The "
-             "menu lists the preset expressions.")
-    expr.setConditional(hou.parmCondType.DisableWhen, "{ custom_lpe_enable# == 0 }")
-    rows.addParmTemplate(expr)
+        help="Light Path Expression: Karma's LPE syntax (see the AOVs documentation). Shader AOV: "
+             "the value of the AOV Output shader nodes of that name. Primvar: a primvar (Cd, a "
+             "custom attribute, ...), written by every material and the default shader. Cycles "
+             "Pass: a render pass of Cycles by name (diffuse_direct, mist, ...), Blender's view "
+             "layer passes.")
+    source_type.setConditional(hou.parmCondType.DisableWhen, off)
+    rows.addParmTemplate(source_type)
+    source = hou.StringParmTemplate(
+        "sourceName#", "Source", 1,
+        item_generator_script="import cycles_lpe\nreturn cycles_lpe.source_menu(kwargs)",
+        item_generator_script_language=python, menu_type=hou.menuType.StringReplace,
+        script_callback="import cycles_lpe; cycles_lpe.on_source(kwargs)",
+        script_callback_language=python,
+        help="What the render var holds. The menu follows the Source Type: the preset expressions "
+             "(picking one also sets the name, data type and split), the AOV Output names in "
+             "the input stage, its primvars, or the Cycles passes. Light path expressions, for "
+             "example C<RD>.*[LO] (diffuse), C<RG>L (direct glossy), C<...'coat'>.*[LO] (coat), "
+             "C.*<L.'key'> (lights tagged key), shadow;C.*[LO].")
+    source.setConditional(hou.parmCondType.DisableWhen, off)
+    rows.addParmTemplate(source)
     data_type = hou.MenuParmTemplate(
-        "custom_lpe_type#", "Type", ("color3f", "color4f", "float"),
-        ("Color", "Color with Alpha", "Float"),
-        help="Data type. Color with Alpha adds the beauty's coverage (inverted for ! "
-             "expressions).")
-    data_type.setJoinWithNext(True)
-    data_type.setConditional(hou.parmCondType.DisableWhen, "{ custom_lpe_enable# == 0 }")
+        "dataType#", "Data Type", tuple(t for t, _ in DATA_TYPES),
+        tuple(label for _, label in DATA_TYPES),
+        help="Color (husk converts it to the output color space), Color with Alpha (adds the "
+             "beauty's coverage, inverted for ! expressions), Float, or Vector (three floats, "
+             "never color converted: positions, normals, UVs).")
+    data_type.setConditional(hou.parmCondType.DisableWhen, off)
     rows.addParmTemplate(data_type)
+    not_lpe = "{ sourceType# != lpe }"
     split = hou.ToggleParmTemplate(
-        "custom_lpe_split#", "Split per LPE Tag", default_value=False,
-        help="One more render var per light tag (as Split per LPE Tag below: the same tags, "
-             "omitted tags and limit), <name>_<tag> with [LO] (or a last L) as <L.'tag'>, and "
+        "split#", "Split per LPE Tag", default_value=False,
+        help="One more render var per light tag (the tags, omitted tags and limit of Advanced > "
+             "LPE Tag Options), <name>_<tag> with [LO] (or a last L) as <L.'tag'>, and "
              "<name>_emission with O when the expression has [LO].")
-    split.setConditional(hou.parmCondType.DisableWhen, "{ custom_lpe_enable# == 0 }")
+    split.setConditional(hou.parmCondType.DisableWhen, off)
+    split.setConditional(hou.parmCondType.HideWhen, not_lpe)
     rows.addParmTemplate(split)
+    status = hou.StringParmTemplate(
+        "status#", "Status", 1, default_expression=(
+            "import cycles_lpe\nreturn cycles_lpe.row_status(hou.pwd(), hou.evaluatingParm())",),
+        default_expression_language=(python,),
+        help="The delegate's check of the expression (its own parser): OK, or why the render var "
+             "would be black. Read only.")
+    # Shown for expressions only, and never editable
+    status.setConditional(hou.parmCondType.DisableWhen, "{ sourceType# == lpe }")
+    status.setConditional(hou.parmCondType.HideWhen, not_lpe)
+    rows.addParmTemplate(status)
     folder.addParmTemplate(rows)
     return folder
 
 
-def lpe_split_folder():
-    """Split per LPE Tag, like Karma's LOP: a toggle per AOV Karma splits (<aov>perlpe), one for all
-    of them, the omitted tags and the tag limit."""
-    folder = hou.FolderParmTemplate("folder_aov_lpe_split", "Split per LPE Tag",
-                                    folder_type=hou.folderType.Collapsible)
-    folder.addParmTemplate(hou.ToggleParmTemplate(
+def advanced_aov_folder():
+    """Advanced: Karma's LPE tag options, Blender's debug passes and light passes."""
+    folder = collapsible("folder_aov_advanced", "Advanced")
+    tags = collapsible("folder_aov_lpe_tags", "LPE Tag Options")
+    tags.addParmTemplate(hou.ToggleParmTemplate(
         "lpe_split", "Split All per LPE Tag", default_value=False,
-        help="Split every enabled light path expression AOV below that Karma splits, as if its own "
-             "Split per LPE Tag toggle were on (not the beauty)."))
-    names = [name for name in LPE_SPLIT]
-    for i, name in enumerate(names):
-        toggle = hou.ToggleParmTemplate(
-            name + "perlpe", name, default_value=False,
-            help="Karma's Split per LPE Tag of the %s AOV: one more render var per light tag (the "
-                 "Karma LPE Tag of the visible lights above this node), <AOV>_<tag> with "
-                 "<L.'tag'> for the light%s. Needs the AOV's toggle on%s." % (
-                     name, ", and <AOV>_emission for the emissive objects"
-                     if LPE_SPLIT[name] > 1 else "",
-                     " (the beauty: always; Karma's C_<tag> and C_emission)"
-                     if name == "beauty" else ""))
-        toggle.setJoinWithNext(i % 3 != 2 and i < len(names) - 1)
-        folder.addParmTemplate(toggle)
-    folder.addParmTemplate(hou.IntParmTemplate(
+        help="Split every enabled AOV that has a Split per LPE Tag toggle, as if it were on "
+             "(not the beauty)."))
+    tags.addParmTemplate(hou.ToggleParmTemplate(
+        "beautyperlpe", "Split Beauty per LPE Tag", default_value=False,
+        help="Karma's Split per LPE Tag of the beauty: C_<tag> (C.*<L.'tag'>) per light tag and "
+             "C_emission (C.*O) for the emissive objects."))
+    tags.addParmTemplate(hou.IntParmTemplate(
         "lpeaovlimit", "LPE Tag AOV Limit", 1, default_value=(100,), min=0, max=256,
         min_is_strict=True,
         help="Split per LPE Tag uses the first this many light tags, by name, with a warning when "
              "there are more (0: all). Like Karma's LPE Tag AOV Limit."))
     omit = hou.ToggleParmTemplate("doomitlpes", "Omit LPE Tags", default_value=False,
+                                  is_label_hidden=True,
                                   help="Leave out the light tags matching the pattern.")
     omit.setJoinWithNext(True)
-    folder.addParmTemplate(omit)
+    tags.addParmTemplate(omit)
     pattern = hou.StringParmTemplate(
         "omitlpes", "Omit LPE Tags", 1, default_value=("Untagged_Lights",),
         help="Light tags (patterns, as Karma's Omit LPE Tags) Split per LPE Tag leaves out.")
     pattern.setConditional(hou.parmCondType.DisableWhen, "{ doomitlpes == 0 }")
-    folder.addParmTemplate(pattern)
+    tags.addParmTemplate(pattern)
+    folder.addParmTemplate(tags)
+
+    debug = collapsible("folder_aov_debug", "Debug AOVs")
+    debug.setTags({"sidefx::header_toggle": DEBUG_TOGGLE})
+    debug.addParmTemplate(hou.ToggleParmTemplate(
+        DEBUG_TOGGLE, "Debug AOVs", default_value=False,
+        help="Render the debug AOVs turned on below. Off: none of them, and they are hidden (they "
+             "keep their state)."))
+    for parm, label, render_vars in DEBUG_AOVS:
+        add_aov_toggle(debug, parm, label, render_vars,
+                       [(hou.parmCondType.HideWhen, "{ %s == 0 }" % DEBUG_TOGGLE)])
+    folder.addParmTemplate(debug)
+
+    passes = collapsible("folder_aov_cycles_passes", "Cycles Passes")
+    for toggle in CYCLES_PASSES:
+        add_aov_toggle(passes, *toggle)
+    folder.addParmTemplate(passes)
     return folder
 
 
 def aov_passes():
-    """(parm, render vars) of every pass toggle."""
-    return [(parm, render_vars) for _, rows in AOV_FOLDERS for _, toggles in rows
-            for parm, _, render_vars in toggles]
+    """(parm, render vars) of every AOV toggle."""
+    return [(parm, render_vars) for _, _, entries in AOV_SECTIONS
+            for parm, _, render_vars in section_toggles(entries)] + \
+        [(parm, render_vars) for parm, _, render_vars in DEBUG_AOVS + CYCLES_PASSES]
+
+
+def quick_select_toggles():
+    """Every toggle Quick Select sets."""
+    return [parm for parm, _ in aov_passes()] + [DEBUG_TOGGLE] + [p for p, _ in CRYPTOMATTE]
+
+
+def aov_count_expression():
+    """Python expression of the AOVs Enabled count: the toggles (debug ones with their section
+    toggle), Cryptomatte layers, enabled Extra Render Vars and light groups."""
+    main = [p for p in quick_select_toggles() if p != DEBUG_TOGGLE and
+            p not in {d for d, _, _ in DEBUG_AOVS}]
+    return ("n = hou.pwd()\n"
+            "count = sum(n.evalParm(p) for p in %r)\n"
+            "if n.evalParm(%r):\n"
+            "    count += sum(n.evalParm(p) for p in %r)\n"
+            "count += sum(n.evalParm('enable%%d' %% i) for i in range(1, n.evalParm('extrarendervars') + 1))\n"
+            "return count + n.evalParm('lightgroups')" % (
+                main, DEBUG_TOGGLE, [d for d, _, _ in DEBUG_AOVS]))
 
 
 def aov_parameters(passes_folder):
-    """Add the pass toggles and shader AOVs to the Passes folder."""
-    passes_folder.addParmTemplate(hou.ToggleParmTemplate(
+    """Add the AOV sections (Karma's layout) to the AOVs folder: the count and Quick Select at the
+    top, then the Cycles settings of the folder, the AOV toggles, Cryptomatte, Light Groups, Extra
+    Render Vars and Advanced."""
+    settings = list(passes_folder.parmTemplates())
+    count = hou.IntParmTemplate(
+        "aov_count", "AOVs Enabled", 1, default_expression=(aov_count_expression(),),
+        default_expression_language=(hou.scriptLanguage.Python,),
+        help="AOV toggles, Cryptomatte layers, Extra Render Vars and light groups turned on (not "
+             "the beauty, nor the split render vars). Each is a render pass: many of them slow "
+             "the viewport. Read only.")
+    count.setConditional(hou.parmCondType.DisableWhen, "{ aov_count >= 0 }")
+    count.setJoinWithNext(True)
+    warning = hou.LabelParmTemplate(
+        "aov_count_warning", "Label", column_labels=(
+            "More than %d: the viewport renders every AOV" % AOV_COUNT_WARNING,),
+        is_label_hidden=True)
+    warning.setConditional(hou.parmCondType.HideWhen, "{ aov_count <= %d }" % AOV_COUNT_WARNING)
+    templates = [count, warning]
+    quick = hou.LabelParmTemplate("aov_quick_select", "Quick Select", column_labels=("",))
+    quick.setJoinWithNext(True)
+    templates.append(quick)
+    every = quick_select_toggles()
+    labels = dict((p, label) for _, _, entries in AOV_SECTIONS
+                  for p, label, _ in section_toggles(entries))
+    labels.update((p, label) for p, label, _ in CYCLES_PASSES)
+    labels.update((p, "Cryptomatte " + layer[6:]) for p, layer in CRYPTOMATTE)
+    for i, (token, label, on) in enumerate(QUICK_SELECT):
+        button = hou.ButtonParmTemplate(
+            "aov_quick_" + token, label,
+            script_callback="node = kwargs['node']; on = %r; [node.parm(p).set(p in on) for p in "
+                            "%r]" % (on, every),
+            script_callback_language=hou.scriptLanguage.Python,
+            help="Replace the AOV selection (the toggles above and Debug AOVs; Extra Render Vars "
+                 "and light groups stay): %s." % (
+                     ", ".join(labels[p] for p in on) if on else "every toggle off"))
+        button.setJoinWithNext(i < len(QUICK_SELECT) - 1)
+        templates.append(button)
+    templates.append(hou.ToggleParmTemplate(
         "splitrendervars", "Split Render Product by Render Var", default_value=False,
         help="Write each render var to its own image, named after the Output Picture with "
              "_<AOV> added, instead of one image with all of them (like the Karma LOP)."))
-    for folder_label, rows in AOV_FOLDERS:
-        if folder_label == "Light Path Expressions":
-            passes_folder.addParmTemplate(cryptomatte_folder())
-        folder = hou.FolderParmTemplate(
-            "folder_aov_" + folder_label.lower().replace(" ", "_"), folder_label,
-            folder_type=hou.folderType.Collapsible)
-        if folder_label == "Light Path Expressions":
-            folder.addParmTemplate(hou.LabelParmTemplate(
-                "aov_lpe_note", "", column_labels=(
-                    "Karma's AOVs, with the albedo, rendered by the light path expression "
-                    "engine.",)))
-            folder.addParmTemplate(custom_lpe_folder())
-            folder.addParmTemplate(lpe_split_folder())
-        for row_label, toggles in rows:
-            label = hou.LabelParmTemplate(
-                ROW_LABEL_PARMS.get(toggles[0][0], "aov_label_" + toggles[0][0]), row_label,
-                column_labels=("",))
-            label.setJoinWithNext(True)
-            folder.addParmTemplate(label)
-            for i, (parm, toggle_label, render_vars) in enumerate(toggles):
-                names = ", ".join(v[0] for v in render_vars)
-                toggle = hou.ToggleParmTemplate(
-                    parm, toggle_label, default_value=False,
-                    help="Render the %s render var%s (%s)." % (
-                        names, "s" if len(render_vars) > 1 else "",
-                        ", ".join(v[1] for v in render_vars)))
-                toggle.setJoinWithNext(i < len(toggles) - 1)
-                folder.addParmTemplate(toggle)
-        passes_folder.addParmTemplate(folder)
+    templates += settings
+    for label, open_, entries in AOV_SECTIONS:
+        folder = collapsible("folder_aov_" + label.lower().replace(" / ", "_").replace(" ", "_"),
+                             label, open_)
+        for entry in entries:
+            if len(entry) == 2:
+                sub = collapsible("folder_aov_%s_%s" % (label.lower(), entry[0].lower()),
+                                  entry[0])
+                for toggle in entry[1]:
+                    add_aov_toggle(sub, *toggle)
+                folder.addParmTemplate(sub)
+            else:
+                add_aov_toggle(folder, *entry)
+        templates.append(folder)
+    templates.append(cryptomatte_folder())
 
-    shader = hou.FolderParmTemplate("folder_aov_shader", "Shader AOV",
-                                    folder_type=hou.folderType.Collapsible)
-    aovs = hou.FolderParmTemplate("shader_aovs", "AOVs",
-                                  folder_type=hou.folderType.MultiparmBlock)
-    aovs.setHelp("Render vars for AOV Output shader nodes, matched by name.")
-    name = hou.StringParmTemplate("shader_aov_name#", "Name", 1, default_value=("AOV",))
-    name.setJoinWithNext(True)
-    aovs.addParmTemplate(name)
-    aovs.addParmTemplate(hou.MenuParmTemplate(
-        "shader_aov_type#", "Type", ("color", "value"), ("Color", "Value")))
-    shader.addParmTemplate(aovs)
-    passes_folder.addParmTemplate(shader)
-
-    primvar = hou.FolderParmTemplate("folder_aov_primvar", "Primvar AOV",
-                                     folder_type=hou.folderType.Collapsible)
-    primvars = hou.FolderParmTemplate("primvar_aovs", "Primvars",
-                                      folder_type=hou.folderType.MultiparmBlock)
-    primvars.setHelp("A render var per primvar (Cd, a custom attribute, ...), written by every "
-                     "material and the default shader.")
-    name = hou.StringParmTemplate("primvar_aov_name#", "Primvar", 1, default_value=("Cd",))
-    name.setJoinWithNext(True)
-    primvars.addParmTemplate(name)
-    primvars.addParmTemplate(hou.MenuParmTemplate(
-        "primvar_aov_type#", "Type", ("color", "value"), ("Color", "Value")))
-    primvar.addParmTemplate(primvars)
-    passes_folder.addParmTemplate(primvar)
-
-    lightgroup = hou.FolderParmTemplate("folder_aov_lightgroup", "Light Groups",
-                                        folder_type=hou.folderType.Collapsible)
+    lightgroup = collapsible("folder_aov_lightgroup", "Light Groups")
     lightgroup.addParmTemplate(hou.ToggleParmTemplate(
         "lightgroups_auto", "Light Group per Light", default_value=False,
         help="Put every light without a Light Group in its own group, named after the light "
@@ -942,7 +1031,10 @@ def aov_parameters(passes_folder):
                    "the Light LOP and the Render Geometry Settings LOP).")
     groups.addParmTemplate(hou.StringParmTemplate("lightgroup_name#", "Name", 1))
     lightgroup.addParmTemplate(groups)
-    passes_folder.addParmTemplate(lightgroup)
+    templates.append(lightgroup)
+    templates.append(extra_render_vars_folder())
+    templates.append(advanced_aov_folder())
+    passes_folder.setParmTemplates(templates)
 
 
 def string_ref(parm_name):
@@ -969,7 +1061,8 @@ def build_contents(subnet, sockets, ds_dir):
 
     aovs = subnet.createNode("pythonscript", "aovs")
     aovs.setInput(0, var)
-    aovs.parm("python").set(AOV_SCRIPT % (aov_passes(), CRYPTOMATTE, bake_tables(), LPE_SPLIT))
+    aovs.parm("python").set(AOV_SCRIPT % (aov_passes(), ([p for p, _, _ in DEBUG_AOVS], DEBUG_TOGGLE),
+                                          CRYPTOMATTE, bake_tables(), LPE_SPLIT))
 
     settings = subnet.createNode("rendersettings", "settings")
     settings.setInput(0, aovs)
@@ -1183,40 +1276,59 @@ def main():
     default = stage_prims.GetMetadata("renderSettingsPrimPath")
     if default != settings_prim.GetPath().pathString:
         raise RuntimeError("Default render settings prim is %r" % default)
-    test.parm("aov_diffuse_direct").set(True)
+    def render_vars():
+        prims = test.stage()
+        product = prims.GetPrimAtPath("/Render/%s/Products/renderproduct" % test.name())
+        return [(str(t).rsplit("/", 1)[1], prims.GetPrimAtPath(t).GetAttribute(
+            "sourceName").Get(), prims.GetPrimAtPath(t).GetAttribute("sourceType").Get())
+            for t in product.GetRelationship("orderedVars").GetTargets()]
+
     test.parm("aov_lpe_combineddiffuse").set(True)
-    test.parm("shader_aovs").set(1)
-    test.parm("primvar_aovs").set(1)
+    test.parm("aov_depth").set(True)
     test.parm("lightgroups").set(1)
     test.parm("lightgroup_name1").set("key")
-    stage_prims = test.stage()
-    product = stage_prims.GetPrimAtPath("/Render/%s/Products/renderproduct" % test.name())
-    targets = [str(t).rsplit("/", 1)[1]
-               for t in product.GetRelationship("orderedVars").GetTargets()]
-    if targets != ["beauty", "DiffDir", "combineddiffuse", "AOV", "Cd", "Combined_key"]:
+    # Extra Render Vars of each source type come last; a row whose name a render var took is
+    # skipped (KNOWN_ISSUES #131)
+    rows = [("AOV", "aov", "AOV"), ("Cd", "primvar", "Cd"), ("Combined_key", "lpe", "C<RD>L"),
+            ("mine", "lpe", "C<RD>L"), ("DiffDir", "pass", "diffuse_direct")]
+    test.parm("extrarendervars").set(len(rows))
+    for i, (name, source_type, source) in enumerate(rows, 1):
+        test.parm("name%d" % i).set(name)
+        test.parm("sourceType%d" % i).set(source_type)
+        test.parm("sourceName%d" % i).set(source)
+    targets = render_vars()
+    if targets != [("beauty", "color", "raw"), ("combineddiffuse", "C<RD>.*L", "lpe"),
+                   ("Depth", "depth", "raw"), ("Combined_key", "lightgroup:key", "raw"),
+                   ("AOV", "AOV", "raw"), ("Cd", "Cd", "primvar"), ("mine", "C<RD>L", "lpe"),
+                   ("DiffDir", "diffuse_direct", "raw")]:
         raise RuntimeError("Unexpected render vars %r" % targets)
-    # Custom LPEs come last; a row whose name a render var took is skipped (KNOWN_ISSUES #131)
-    test.parm("custom_lpes").set(2)
-    for i, name in ((1, "Combined_key"), (2, "mine")):
-        test.parm("custom_lpe_name%d" % i).set(name)
-        test.parm("custom_lpe_expr%d" % i).set("C<RD>L")
-    stage_prims = test.stage()
-    product = stage_prims.GetPrimAtPath("/Render/%s/Products/renderproduct" % test.name())
-    targets = [str(t).rsplit("/", 1)[1]
-               for t in product.GetRelationship("orderedVars").GetTargets()]
-    source = stage_prims.GetPrimAtPath("/Render/%s/Vars/Combined_key" % test.name()).GetAttribute(
-        "sourceName").Get()
-    if targets[5:] != ["Combined_key", "mine"] or source != "lightgroup:key":
-        raise RuntimeError("Unexpected render vars with Custom LPEs %r (%s)" % (targets, source))
-    test.parm("custom_lpes").set(0)
+    if test.evalParm("aov_count") != 2 + 5 + 1:
+        raise RuntimeError("AOVs Enabled is %d" % test.evalParm("aov_count"))
+    test.parm("extrarendervars").set(0)
+    # Debug AOVs: only with the section toggle
+    test.parm("aov_sample_count").set(True)
+    if "Debug_Sample_Count" in [t[0] for t in render_vars()]:
+        raise RuntimeError("Debug AOV rendered with Debug AOVs off")
+    test.parm("aov_debug").set(True)
+    if "Debug_Sample_Count" not in [t[0] for t in render_vars()]:
+        raise RuntimeError("Debug AOV not rendered with Debug AOVs on")
+    # Quick Select replaces the selection
+    test.parm("aov_quick_utility").pressButton()
+    on = {p for p in quick_select_toggles() if test.evalParm(p)}
+    if on != set(QUICK_SELECT[2][2]):
+        raise RuntimeError("Quick Select Utility turned on %r" % sorted(on))
+    test.parm("aov_quick_none").pressButton()
+    if any(test.evalParm(p) for p in quick_select_toggles()):
+        raise RuntimeError("Quick Select None left toggles on")
+    test.parm("aov_lpe_combineddiffuse").set(True)
+    test.parm("aov_depth").set(True)
     test.parm("splitrendervars").set(True)
     stage_prims = test.stage()
     settings_prim = stage_prims.GetPrimAtPath("/Render/%s" % test.name())
     products = [str(t).rsplit("/", 1)[1]
                 for t in settings_prim.GetRelationship("products").GetTargets()]
-    if products != ["renderproduct_color", "renderproduct_DiffDir",
-                    "renderproduct_combineddiffuse", "renderproduct_AOV",
-                    "renderproduct_Cd", "renderproduct_Combined_key"]:
+    if products != ["renderproduct_color", "renderproduct_combineddiffuse",
+                    "renderproduct_Depth", "renderproduct_Combined_key"]:
         raise RuntimeError("Unexpected split render products %r" % products)
     # Checkpoint: one more product, not split
     test.parm("outputcheckpoint").set(True)
@@ -1225,7 +1337,7 @@ def main():
     targets = settings_prim.GetRelationship("products").GetTargets()
     checkpoint = stage_prims.GetPrimAtPath(targets[-1])
     file_name = checkpoint.GetAttribute("productName").Get(hou.frame())
-    if len(targets) != 7 or checkpoint.GetName() != "checkpoint" or \
+    if len(targets) != 5 or checkpoint.GetName() != "checkpoint" or \
             checkpoint.GetAttribute("productType").Get() != "cycles:checkpoint" or \
             checkpoint.GetAttribute("saveFrequency").Get() != 60 or \
             not checkpoint.GetAttribute("resume").Get() or \
@@ -1251,7 +1363,7 @@ def main():
     dome = stage_prims.GetPrimAtPath("/lights/dome").GetAttribute(
         "inputs:cycles:light:lightgroup").Get()
     rest = stage_prims.GetPrimAtPath("/geo").GetAttribute("primvars:cycles:object:lightgroup")
-    if targets[5:] != ["Combined_key", "Combined_Environment", "Combined_Rest"] or \
+    if targets[3:] != ["Combined_key", "Combined_Environment", "Combined_Rest"] or \
             dome != "Environment" or rest.Get() != "Rest":
         raise RuntimeError("Unexpected automatic light groups %r, %r" % (targets, dome))
     # Split per LPE Tag: Karma's render vars per light tag and for the emissive objects
@@ -1262,7 +1374,7 @@ def main():
     product = stage_prims.GetPrimAtPath("/Render/%s/Products/renderproduct" % test.name())
     split = [(str(t).rsplit("/", 1)[1], stage_prims.GetPrimAtPath(t).GetAttribute(
         "sourceName").Get()) for t in product.GetRelationship("orderedVars").GetTargets()]
-    if split[1:3] + split[4:7] != [
+    if split[1:6] != [
             ("beauty_emission", "C.*O"), ("beauty_key", "C.*<L.'key'>"),
             ("combineddiffuse", "C<RD>.*L"), ("combineddiffuse_emission", "C<RD>.*O"),
             ("combineddiffuse_key", "C<RD>.*<L.'key'>")]:

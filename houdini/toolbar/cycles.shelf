@@ -136,9 +136,11 @@ except hou.Error:
     pass
 node.parmTuple('resolution').set((2048, 2048))
 node.parm('picture').set('$HIP/render/bake_$OS.$F4.exr')
-for name in ('aov_diffuse_color', 'aov_normal'):
-    if node.parm(name):
-        node.parm(name).set(True)
+node.parm('aov_normal').set(True)
+# Blender's Diffuse Color pass, as an Extra Render Var of the Cycles pass
+node.parm('extrarendervars').set(1)
+for parm, value in (('name1', 'DiffCol'), ('sourceType1', 'pass'), ('sourceName1', 'diffuse_color')):
+    node.parm(parm).set(value)
 nodename = node.name()
 kwargs['inputnodename'] = nodename
 kwargs['inputs'] = [(nodename, 0)]
