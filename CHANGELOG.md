@@ -20,10 +20,12 @@ after the first documented builds (December 2026).
 - Principled BSDF **Transmission Roughness**, also used for MaterialX `standard_surface`, which now reads all of its
   inputs ([materials.md](doc/materials.md)).
 - **Layered BSDF** node: exact stochastic layering of a coat over a base, with Energy Compensation; MaterialX `layer`
-  nodes use it with `HD_CYCLES_MTLX_LAYER_EXACT=1`.
+  nodes use it with `HD_CYCLES_MTLX_LAYER_EXACT=1`. **Diffuse Roughness**: an Oren-Nayar diffuse base (*untested*).
 - **Ptex** textures in the Image Texture node, with SVM and OSL ([materials.md](doc/materials.md#ptex-textures)).
+  Triangle-type files (Loop-subdivided assets) on triangle meshes without subdivision (*untested*).
 - Houdini's **VEX Principled Shader** and **VEX Classic Shader** translated to the Principled BSDF, with
-  textures, coat, displacement and dispersion fitted to Karma's ([materials.md](doc/materials.md)).
+  textures, coat, displacement and dispersion fitted to Karma's ([materials.md](doc/materials.md)). Noise, input
+  and vector displacement (*untested*).
 - MaterialX: every Houdini 22 MaterialX node checked against Karma (MaterialX TestSuite included); many fixes, see
   Fixed. OpenPBR 1.2 inputs (specular haze, retroreflectivity, emission weight) behind `HD_CYCLES_MTLX_OPENPBR_12=1`.
   MaterialX Oren-Nayar `energy_compensation`, also with OSL shading.
@@ -59,6 +61,9 @@ after the first documented builds (December 2026).
   ([render-settings.md](doc/render-settings.md)).
 - Gaussian splats: depth peeling (in every pass, deep and Cryptomatte) and relighting with scene lights.
 - **OptiX temporal denoising** of husk frame sequences (Temporal, off by default).
+- The Vector pass (motion vectors) with motion blur on, from the motion over the shutter; DLSS in final renders
+  and OptiX temporal denoising keep their history with motion blur ([motion-blur.md](doc/motion-blur.md#the-vector-pass))
+  (*untested*).
 - **DLSS in Final Renders** (off by default), with **Final Upscale Mode**; tiled renders keep the DLSS history.
 - Faster AOV readback: several passes read in one sweep, page-locked GPU copies.
 
@@ -93,10 +98,13 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - MaterialX: an uncompensated Oren-Nayar diffuse is MaterialX's qualitative model, and `standard_surface` diffuse
   has no energy compensation, as in MaterialX.
 - Custom LPE render vars come last in the render product.
+- MaterialX `standard_surface` metal is the conductor of its MaterialX graph (`artistic_ior`), brighter towards
+  grazing angles like Karma's; `HD_CYCLES_MTLX_METAL_F82=1` restores the earlier look (*untested*).
 - Viewport sync deferral is off by default (`HD_CYCLES_DEFER_SYNC=1` turns it on).
 
 ### Fixed
 
+- Holes of subdivision meshes (USD hole indices) were rendered (*untested*).
 - Left-handed subdivision meshes rendered inside out; invalid mesh and curve data from the scene no longer crash
   or corrupt renders.
 - UsdUVTexture wrap modes, UDIM tile edges and connected scale / bias.
