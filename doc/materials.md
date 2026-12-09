@@ -654,6 +654,11 @@ it into a Cycles shader graph.
 - `standard_surface`: `diffuse_roughness` is the qualitative Oren-Nayar model without energy
   compensation, as in its MaterialX graph and Karma (the Principled BSDF's own diffuse roughness
   compensates and is brighter: about 1.4 times at roughness 1).
+  The metal (`metalness`) is a physical conductor whose complex index of refraction comes from
+  `base_color` x `base` and `specular_color` x `specular`, as the graph's `artistic_ior` (Gulbrandsen)
+  and Karma: brighter towards grazing angles than the Principled BSDF's own F82 tint metal (a
+  `base_color` of 0.05 reflects 0.18 instead of 0.08 at 60 degrees). `HD_CYCLES_MTLX_METAL_F82=1`
+  renders the F82 tint metal of earlier versions.
   `transmission_dispersion` is the Abbe number (0 is off; thin walls
   have no dispersion). `transmission_extra_roughness` is added to `specular_roughness` for the
   refraction only, through the Principled BSDF's Transmission Roughness (see
