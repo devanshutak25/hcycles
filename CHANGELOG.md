@@ -20,12 +20,13 @@ after the first documented builds (December 2026).
 - Principled BSDF **Transmission Roughness**, also used for MaterialX `standard_surface`, which now reads all of its
   inputs ([materials.md](doc/materials.md)).
 - **Layered BSDF** node: exact stochastic layering of a coat over a base, with Energy Compensation; MaterialX `layer`
-  nodes use it with `HD_CYCLES_MTLX_LAYER_EXACT=1`. **Diffuse Roughness**: an Oren-Nayar diffuse base (*untested*).
+  nodes use it with `HD_CYCLES_MTLX_LAYER_EXACT=1`. **Diffuse Roughness**: an Oren-Nayar diffuse base.
 - **Ptex** textures in the Image Texture node, with SVM and OSL ([materials.md](doc/materials.md#ptex-textures)).
-  Triangle-type files (Loop-subdivided assets) on triangle meshes without subdivision (*untested*).
+  Triangle-type files (Loop-subdivided assets) on triangle meshes, with or without bilinear or Catmull-Clark
+  subdivision.
 - Houdini's **VEX Principled Shader** and **VEX Classic Shader** translated to the Principled BSDF, with
   textures, coat, displacement and dispersion fitted to Karma's ([materials.md](doc/materials.md)). Noise, input
-  and vector displacement (*untested*).
+  and vector displacement.
 - MaterialX: every Houdini 22 MaterialX node checked against Karma (MaterialX TestSuite included); many fixes, see
   Fixed. OpenPBR 1.2 inputs (specular haze, retroreflectivity, emission weight) behind `HD_CYCLES_MTLX_OPENPBR_12=1`.
   MaterialX Oren-Nayar `energy_compensation`, also with OSL shading.
@@ -62,8 +63,7 @@ after the first documented builds (December 2026).
 - Gaussian splats: depth peeling (in every pass, deep and Cryptomatte) and relighting with scene lights.
 - **OptiX temporal denoising** of husk frame sequences (Temporal, off by default).
 - The Vector pass (motion vectors) with motion blur on, from the motion over the shutter; DLSS in final renders
-  and OptiX temporal denoising keep their history with motion blur ([motion-blur.md](doc/motion-blur.md#the-vector-pass))
-  (*untested*).
+  and OptiX temporal denoising keep their history with motion blur ([motion-blur.md](doc/motion-blur.md#the-vector-pass)).
 - **DLSS in Final Renders** (off by default), with **Final Upscale Mode**; tiled renders keep the DLSS history.
 - Faster AOV readback: several passes read in one sweep, page-locked GPU copies.
 
@@ -99,12 +99,22 @@ These change how existing scenes render (see also the README, [Look changes](REA
   has no energy compensation, as in MaterialX.
 - Custom LPE render vars come last in the render product.
 - MaterialX `standard_surface` metal is the conductor of its MaterialX graph (`artistic_ior`), brighter towards
-  grazing angles like Karma's; `HD_CYCLES_MTLX_METAL_F82=1` restores the earlier look (*untested*).
+  grazing angles like Karma's; `HD_CYCLES_MTLX_METAL_F82=1` restores the earlier look.
+- Polygon meshes without normals are smooth, with sharp edges where the faces turn more than Karma's Cusp Angle
+  (60 degrees by default), like Karma (boxes, prisms and planks were rounded); a Cusp Angle of 0 renders them
+  faceted ([objects.md](doc/objects.md)).
+- Deep EXR: lights and emission seen through nothing opaque are samples with a tiny opacity (1e-6), and samples
+  no longer overlap in depth, so Nuke flattens deep files to the beauty without DeepTidy
+  ([render-settings.md](doc/render-settings.md)).
 - Viewport sync deferral is off by default (`HD_CYCLES_DEFER_SYNC=1` turns it on).
 
 ### Fixed
 
-- Holes of subdivision meshes (USD hole indices) were rendered (*untested*).
+- Holes of subdivision meshes (USD hole indices) were rendered.
+- Normalized mesh lights with hole faces were an eighth too bright: their area now counts the holes, like Karma.
+- MaterialX `standard_surface`: `coat_color` tints the layers below the coat equally at every angle, as Karma
+  (coloured coats were up to 10 % darker at grazing angles).
+- Viewport: no more UI stalls of 0.1-0.5 s per update with many AOVs bound.
 - Left-handed subdivision meshes rendered inside out; invalid mesh and curve data from the scene no longer crash
   or corrupt renders.
 - UsdUVTexture wrap modes, UDIM tile edges and connected scale / bias.
