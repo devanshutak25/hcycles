@@ -7,7 +7,7 @@ shaders can read, instancing, implicit shapes, curves, points and subdivision.
 
 | USD prim | Cycles geometry |
 |---|---|
-| Mesh | Triangle mesh, with optional subdivision; face sets (geometry subsets) with their own materials. Normals: vertex and face-varying normals are used, uniform (per face) normals shade the faces flat, without normals the mesh is smooth. Subdivision scheme meshes (catmullClark, loop) ignore authored normals when they are refined, and use them at refine level 0 (e.g. husk `--complexity low`), like Karma |
+| Mesh | Triangle mesh, with optional subdivision; face sets (geometry subsets) with their own materials. Normals: vertex and face-varying normals are used, uniform (per face) normals shade the faces flat. Without normals a polygon mesh (`subdivisionScheme` `none`) is smooth with cusps, like Karma: edges whose faces turn more than the Cusp Angle (Karma setting below, 60 degrees by default) are sharp; a Cusp Angle of 0 renders it faceted, as USD specifies. A subdivision scheme mesh (catmullClark, bilinear, loop) without normals is smooth. Subdivision scheme meshes (catmullClark, loop) ignore authored normals when they are refined, and use them at refine level 0 (e.g. husk `--complexity low`), like Karma |
 | BasisCurves | Curves (hair), rendered as ribbons or 3D curves |
 | Points | Spheres, one per point, sized by `widths`; discs with Karma's Render Points As (see [Points](#points)) |
 | ParticleField3DGaussianSplat | Gaussian splats (see [Gaussian splats](#gaussian-splats)) |
@@ -182,6 +182,7 @@ setting of the same object is not authored:
 | Instance Time Samples | `primvars:karma:object:instance_samples` (on a point instancer) | Motion samples of the instances. *Untested* |
 | Render Curves As | `primvars:karma:object:curve_style` | Shape of the object's curves, see [Curves](#curves). |
 | Render Points As | `primvars:karma:object:point_style` | Shape of the object's points, see [Points](#points). |
+| Cusp Angle | `primvars:karma:object:cuspangle` | Polygon meshes without normals: edges whose faces turn more than this angle (degrees, default 60) are sharp, the rest is smooth; 0 = faceted. Per object only (not the render settings default) |
 | Width Scale | `primvars:karma:object:width_scale` | Multiplies the radii of curves and points (not Gaussian splats). |
 | Trace sets | `primvars:karma:object:custom_tracesets`, `primvars:karma:object:tracesets` | The trace sets the object belongs to (names separated by spaces, tabs or commas), for the trace set of Karma AO, Distance and Rounded Edge nodes (see [materials.md](materials.md#materialx-and-karma-materials)). Used on the CPU and on OptiX with SVM shading; other devices and OSL ignore them (see below). Instances take the prototype's sets. Karma's other form works too: a USD collection named `karma:traceset:<name>` on any prim (the Collection LOP's default prim is `/collections`; Collection Name `karma:traceset:roundedge` makes the set `roundedge`) puts the geometry in it into set `<name>`. As in Karma, the sets from collections replace the prim's own `karma:object:custom_tracesets`. |
 | SSS Trace Set | `primvars:karma:object:sss_traceset` | The trace set that subsurface scattering of the object traces against; the object itself is always included (self hits kept). CPU and OptiX only; elsewhere subsurface scattering traces the object itself. |
