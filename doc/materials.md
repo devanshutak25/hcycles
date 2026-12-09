@@ -179,7 +179,8 @@ other file. Delete that folder to free the space.
 
 - **Color space:** leave it on automatic to let Cycles detect it: 8-bit images are read as sRGB
   (also when the file says linear, like a TGA written with gamma 1.0, as in Karma), float images as
-  scene linear (or the color space stored in the file). Use a raw or non-color space for data textures (roughness, normal
+  scene linear (or the color space stored in the file), 16-bit images as the file says (linear
+  when written with gamma 1.0, else sRGB). Use a raw or non-color space for data textures (roughness, normal
   maps, masks). This also works with ACES OpenColorIO configurations.
 - **UDIMs:** file names with `<UDIM>` (`1001`, `1002`, ...) or `<UVTILE>` (`u1_v1`, `u2_v1`, ...)
   read all tiles found next to the file.
