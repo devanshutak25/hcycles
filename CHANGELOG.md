@@ -23,31 +23,30 @@ after the first documented builds (December 2026).
   nodes use it with `HD_CYCLES_MTLX_LAYER_EXACT=1`.
 - **Ptex** textures in the Image Texture node, with SVM and OSL ([materials.md](doc/materials.md#ptex-textures)).
 - Houdini's **VEX Principled Shader** and **VEX Classic Shader** translated to the Principled BSDF, with
-  textures, coat, displacement and dispersion ([materials.md](doc/materials.md)). Dispersion of both and the
-  Classic Shader's reflection models *untested*.
+  textures, coat, displacement and dispersion fitted to Karma's ([materials.md](doc/materials.md)).
 - MaterialX: every Houdini 22 MaterialX node checked against Karma (MaterialX TestSuite included); many fixes, see
   Fixed. OpenPBR 1.2 inputs (specular haze, retroreflectivity, emission weight) behind `HD_CYCLES_MTLX_OPENPBR_12=1`.
-  MaterialX Oren-Nayar `energy_compensation` (*untested*).
+  MaterialX Oren-Nayar `energy_compensation`, also with OSL shading.
 - Warnings for MaterialX inputs the translation ignores.
 
 **Karma compatibility**
 - **Light path expressions** in Karma's syntax through a Cycles LPE engine: events, labels, `B`, `A`, `!`,
   `holdout;` and `unoccluded;` prefixes, Karma's AOV presets, Split per LPE Tag, unshadowed and shadow AOVs
   ([aovs.md](doc/aovs.md#light-path-expressions)). LPE preset packs and **Custom LPEs** on the Cycles Render
-  Settings LOP (*untested*).
+  Settings LOP; rows whose name another render var took are skipped with a warning.
 - **Deep EXR** output like Karma's Deep Camera Map: volumes, object ids, holdouts, shadow catchers, world volumes,
   Gaussian splats ([render-settings.md](doc/render-settings.md)). Deep colours in the OCIO file rule space of the
-  output path, World Volume Depth (*untested*).
+  output path, World Volume Depth.
 - **Trace sets** (`karma:object:tracesets`) for AO, Bevel, Raycast and Karma's Rounded Edge, Curvature and Distance.
 - **Override Lighting** for lookdev (emissive only, headlight, white dome).
 - **Fake caustics** from Karma's material properties, per object and per instance.
 - **Thin wall at the transmission limit**, like Karma's Thinwall at Refract Limit.
 - **Checkpoints** to resume a stopped husk render.
-- **Outline** node and outlines from the render settings, like Karma's ray-traced lines. Karma's secondary
-  stencils, id threshold, debug AOVs and shader exports (*untested*).
+- **Outline** node and outlines from the render settings, like Karma's ray-traced lines: secondary stencils, id
+  threshold, debug AOVs like Karma's, outline ids from shader exports and textures (the node's **Id** input).
 - Light filters: barndoor and blocker, also on dome, distant and cylinder lights; light filter linking.
 - Render Curves As Oriented Ribbons and Render Points As Discs / Oriented Discs; per-object Karma Render Curves
-  As / Render Points As settings (*untested*).
+  As / Render Points As settings.
 - Karma's CPU Time and Indirect Ray Count AOVs; Cycles Ray Count passes.
 - husk EXR metadata and the husk render report like Karma's (camera matrices, clipping, memory, time, render stats).
 - Warnings for Karma object, light and render settings that Cycles cannot follow.
@@ -60,7 +59,7 @@ after the first documented builds (December 2026).
   ([render-settings.md](doc/render-settings.md)).
 - Gaussian splats: depth peeling (in every pass, deep and Cryptomatte) and relighting with scene lights.
 - **OptiX temporal denoising** of husk frame sequences (Temporal, off by default).
-- **DLSS in Final Renders** (off by default), with **Final Upscale Mode** (*untested*).
+- **DLSS in Final Renders** (off by default), with **Final Upscale Mode**; tiled renders keep the DLSS history.
 - Faster AOV readback: several passes read in one sweep, page-locked GPU copies.
 
 **Viewport**
@@ -68,11 +67,15 @@ after the first documented builds (December 2026).
 - Viewport lighting buttons drive Override Lighting; Blender's studio HDRIs for Dome Light Only.
 - Interactive **light mix**: light group weights without restarting, the **Bake Light Mix** tool and the
   **Cycles Light Mixer** panel (*untested* in the Houdini viewer) ([aovs.md](doc/aovs.md#viewport-light-mix)).
+- **Wire Overlay** Tab tool: mesh wireframes (all meshes or the selection) over the render in the Solaris viewer
+  ([rendering.md](doc/rendering.md#wire-overlay)).
 
 **User interface and documentation**
 - Tabbed parameter panels: Cycles Render Settings LOP, object, camera and viewport settings, Principled BSDF,
   OpenPBR BSDF and Sun & Sky LOP.
-- **Cycles Cryptomatte Properties** COP: Cryptomatte manifests from husk EXRs for Copernicus (*untested*).
+- **Cycles Cryptomatte Properties** COP: Cryptomatte manifests from husk EXRs for Copernicus (Live Render
+  *untested*).
+- The Cycles Render Settings LOP warns about a camera that is missing from its input.
 - F1 help on every Cycles node, linking to this manual online; F1 pages for shaders loaded in the Cycles Script
   node; help on the Cycles shelf tools. The manual is installed with the plugin (`hdCycles\doc`).
 - Own icon instead of Blender's logo.
@@ -80,13 +83,16 @@ after the first documented builds (December 2026).
 ### Changed
 
 These change how existing scenes render (see also the README, [Look changes](README.md#look-changes)).
-- Depth Peel Gaussian Splats and Thin Wall at Transmission Limit are on by default (*untested*).
+- Depth Peel Gaussian Splats and Thin Wall at Transmission Limit are on by default.
 - Layered BSDF Coat Energy Compensation is on by default, and renamed Energy Compensation.
 - OSL `microfacet("ggx")` is multi-scatter GGX, matching OSL and MaterialX.
-- 8-bit files tagged linear are read as sRGB by the automatic color space (*untested*).
+- 8-bit files tagged linear are read as sRGB by the automatic color space; 16-bit files tagged linear stay linear.
 - No grey default world when emissive objects light the scene; the viewport's Dome Light Only has a transparent
-  background (*untested*).
-- Cryptomatte manifests leave out lights and unused shaders (*untested*).
+  background.
+- Cryptomatte manifests leave out lights and unused shaders.
+- MaterialX: an uncompensated Oren-Nayar diffuse is MaterialX's qualitative model, and `standard_surface` diffuse
+  has no energy compensation, as in MaterialX.
+- Custom LPE render vars come last in the render product.
 - Viewport sync deferral is off by default (`HD_CYCLES_DEFER_SYNC=1` turns it on).
 
 ### Fixed
@@ -105,5 +111,14 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - CPU renders with emissive meshes or the texture cache were not reproducible.
 - Embree crash when meshes were edited during a render; teardown hang with one TBB thread.
 - Invalid Cryptomatte manifest JSON when a layer has no names.
+- Final renders without a render camera were black: they use the first scene camera and warn.
+- Volumes bound to a material with only a surface shader were invisible: they use the default volume shader.
+- Karma light settings without the `inputs:` prefix (such as `karma:light:renderlightgeo`) were ignored.
+- Deep EXR colors were converted to the space of the OCIO Default rule.
+- VEX Principled Shader transmission color textures were too bright.
+- MaterialX `transformnormal` did not normalize.
+- From Blender's Cycles: missing updates in parallel geometry sync, stack limit with many AOVs, AOVs written twice
+  on a texture cache miss, volume sampling with some nodes, tangents from per-vertex UV maps, nodes inside a node
+  graph not found.
 
 [1.0.0]: https://github.com/devanshutak25/hcycles/releases/tag/hcycles-v1.0
