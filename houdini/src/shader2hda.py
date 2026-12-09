@@ -293,6 +293,18 @@ TABS = {
     },
 }
 
+# Collapsible panels open by default (often edited or the only inputs, as in Blender's Volume
+# Coefficients); every other panel starts closed.
+OPEN_PANELS = {"Emission", "Absorption", "Scatter"}
+
+
+def panel_folder(panel):
+    """Collapsible folder of a Blender panel, open by default when in OPEN_PANELS."""
+    return hou.FolderParmTemplate(
+        "folder_" + sanitize_parm_name(panel).lower(), panel,
+        folder_type=hou.folderType.Collapsible,
+        tags={"group_default": "1"} if panel in OPEN_PANELS else {})
+
 
 def tab_folders(node_name, params, templates):
     """Tab folders of a node in TABS, from the parameters and their templates by name."""
@@ -310,9 +322,7 @@ def tab_folders(node_name, params, templates):
             for pt in by_panel.pop(panel, []):
                 tab.addParmTemplate(pt)
         for panel in sections:
-            folder = hou.FolderParmTemplate(
-                "folder_" + sanitize_parm_name(panel).lower(), panel,
-                folder_type=hou.folderType.Collapsible)
+            folder = panel_folder(panel)
             for pt in by_panel.pop(panel, []):
                 folder.addParmTemplate(pt)
             tab.addParmTemplate(folder)
@@ -353,9 +363,7 @@ def apply_layout(hda_def, node_name, label, panels, params):
         if param["panel"]:
             folder = folders.get(param["panel"])
             if folder is None:
-                folder = hou.FolderParmTemplate(
-                    "folder_" + sanitize_parm_name(param["panel"]).lower(),
-                    param["panel"], folder_type=hou.folderType.Collapsible)
+                folder = panel_folder(param["panel"])
                 folders[param["panel"]] = folder
             folder.addParmTemplate(pt)
         elif top:
