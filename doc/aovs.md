@@ -303,8 +303,8 @@ source name (source type `raw`, see [Authoring render vars yourself](#authoring-
 | `export_outline_color` | with Debug AOVs | The line color of the material (`export_outline_color`, else Outlines Color) |
 
 With Apply to Beauty off, the lines are only in these AOVs, so they can be composited later.
-Materials without outlines (world, lights, volume-only materials) write 0. OSL on OptiX writes 0
-(no lines there).
+Materials without outlines (world, lights, volume-only materials) write 0. OSL writes 0 (Cycles' OSL
+writes no AOV outputs; on the CPU the lines are still drawn in the beauty).
 
 ### Light Groups
 

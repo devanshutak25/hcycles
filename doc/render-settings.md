@@ -477,7 +477,8 @@ whatever their ids, so a constant id changes nothing (in Karma, objects that tou
 ids draw their contact lines a little lighter). Karma reads these exports from VEX shaders only,
 not from MaterialX `aov:` inputs; Cycles reads both. World,
 light and volume-only materials get no outline. OSL on OptiX draws no lines and the outline AOVs are 0
-(Raycast is not supported there); the render itself works. Changing a setting rebuilds the materials of the running render.
+(Raycast is not supported there); the render itself works. With OSL on the CPU the lines are drawn,
+but the outline AOVs are 0 (Cycles' OSL writes no AOV outputs). Changing a setting rebuilds the materials of the running render.
 
 ### Override
 
