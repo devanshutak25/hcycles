@@ -103,7 +103,6 @@ license error, run the Python Shell version inside Houdini instead.
   warning naming the render var and the reason (render stats, Houdini console, `husk` log), as
   do Karma AOVs without a Cycles pass (see [aovs.md](aovs.md#karmas-aovs)).
 - A shader AOV is black on materials without an AOV Output node of that name.
-- The Vector pass is empty with motion blur on.
 
 ### Nothing is motion blurred
 

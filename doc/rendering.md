@@ -235,7 +235,7 @@ motion vectors (Cycles exports the previous and next frame's positions for them)
 the first frame after a camera switch, after a skipped frame (frames 1, 2, 5: frame 5), after a
 and after a resolution change start without history. With motion blur (on by default in husk
 renders whose camera shutter is open, as in Karma) the motion vectors come from the motion over the
-shutter, scaled to one frame, so the history is kept too (*untested*). Turn on **Animated Seed**, so
+shutter, scaled to one frame, so the history is kept too. Turn on **Animated Seed**, so
 the noise changes from frame to frame.
 
 Without a GPU, driver or NGX runtime that supports DLSS Ray Reconstruction, the render uses
@@ -276,7 +276,7 @@ motion vectors (Cycles renders a hidden motion pass for it). This needs:
 - the frame number (`houdini:frame`, which Houdini and husk set).
 
 Otherwise a warning says why and each frame is denoised on its own. With motion blur the motion
-vectors come from the motion over the shutter, scaled to one frame (*untested*). The first frame of a sequence,
+vectors come from the motion over the shutter, scaled to one frame. The first frame of a sequence,
 the first frame after a camera switch, after a skipped frame (frames 1, 2, 5: frame 5) and after a
 resolution change have no previous frame and get the normal denoiser. Only the beauty is denoised
 temporally; light groups and light passes are denoised per frame. Large renders that Cycles splits

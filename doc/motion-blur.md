@@ -6,7 +6,8 @@ Blur setting (a Karma Render Settings LOP, or a Render Settings LOP that does no
 while the camera's shutter is open, like Karma, unless `disableMotionBlur` is on.
 
 So a camera with an open shutter (the Camera LOP's default is -0.25 to 0.25) now turns motion blur on,
-and the Vector pass is empty, unless the Cycles Motion Blur setting is authored off.
+and the Vector pass holds the motion over the shutter (see [The Vector pass](#the-vector-pass)), unless
+the Cycles Motion Blur setting is authored off.
 
 ## Turning it on
 
@@ -128,7 +129,7 @@ gives Blender-style motion vectors for motion blur in compositing:
 - With **Motion Blur off** it holds the motion to the previous and next frame. With motion blur on
   (Blender leaves the pass empty) it holds the motion over the shutter, scaled to one frame, in both
   halves: the motion of the shutter samples at constant speed, measured at the shutter's first and
-  last motion step (*untested*). Motion that changes speed between frames differs from the
+  last motion step. Motion that changes speed between frames differs from the
   motion-blur-off pass.
 - It holds the screen-space motion in pixels to the previous frame (first two channels) and to the
   next frame (last two channels), so it needs a 4-channel format; the LOP authors it as `float4`.
