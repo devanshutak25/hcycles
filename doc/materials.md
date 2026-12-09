@@ -630,7 +630,10 @@ it into a Cycles shader graph.
   (`specular_color`, F82) follows the OpenPBR spec, so the rim near grazing angles is less tinted
   than in Karma, which seems to use `specular_color` as the F82 color itself; and a thin-walled
   `subsurface_color` is not squared, as OpenPBR 1.1.2 specifies (Houdini 22.0's OpenPBR 1.1.1 graph
-  squares it, so Karma may render it darker; not verified). The environment variable
+  squares it, so Karma may render it darker; not verified); and `coat_color` tints the layers under
+  the coat by the length of the path through it, as the OpenPBR spec defines, so coloured coats are
+  darker towards grazing angles (about 7 % darker than Karma at 45-80 degrees), while the graph and
+  Karma tint by the same amount at every angle. The environment variable
   `HD_CYCLES_MTLX_OPENPBR_PRINCIPLED=1` maps OpenPBR to the Principled BSDF instead, for
   comparisons. That approximation roughens the base specular under the coat and reflects it
   against the coat IOR, but keeps `specular_ior` for the refraction; it ignores
