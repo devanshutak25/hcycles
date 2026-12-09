@@ -2,8 +2,8 @@
 
 Every image Cycles writes besides the beauty is a USD **render var**: a prim under the render
 settings that names its source (a Cycles pass, a light path expression, a primvar, ...). The
-**Cycles Render Settings LOP** creates these render vars for you from toggles laid out like
-Blender's View Layer Passes. You can also author render vars yourself, or render the AOVs of a
+**Cycles Render Settings LOP** creates these render vars for you from toggles laid out like the
+AOVs of Karma's Render Settings LOP. You can also author render vars yourself, or render the AOVs of a
 Karma Render Settings LOP with Cycles.
 
 All render vars of a render product go into one multi-layer EXR by default, or into one image per
@@ -11,69 +11,82 @@ render var with **Split Render Product by Render Var**.
 
 ## Passes on the Cycles Render Settings LOP
 
-The **AOVs** tab of the Cycles Render Settings LOP has these sections. Each toggle adds one or
-more render vars to the render product; the beauty (`color`, RGBA) is always rendered.
+The **AOVs** tab of the Cycles Render Settings LOP is laid out like the AOVs of Karma's Render
+Settings LOP: one AOV per row with Karma's label (the Cycles name is in the parameter help), in
+Karma's sections, and Karma's **Split per LPE Tag** toggle beside each AOV Karma splits. Each toggle
+adds one or more render vars to the render product; the beauty (`color`, RGBA) is always rendered.
 
-### Data
+At the top of the tab:
 
-| Toggle | Render var | Cycles pass | Contents |
+- **AOVs Enabled**: how many AOV toggles, Cryptomatte layers, Extra Render Vars and light groups
+  are on (not the beauty nor the split render vars). Each is a render pass the viewport renders
+  too; above 24 a note says so.
+- **Quick Select** replaces the selection of AOV toggles (sections, Cryptomatte, Advanced > Debug
+  AOVs and Cycles Passes; Extra Render Vars and light groups stay):
+
+  | Button | Turns on |
+  |---|---|
+  | None | nothing (every toggle off) |
+  | Beauty Breakdown | Direct / Indirect Diffuse, Direct / Indirect Glossy Reflection, Glossy Transmission, SSS, Combined Volume, Combined Emission, Visible Lights: together the beauty |
+  | Utility | Depth, Position, Normal, UV, Motion Vector, Object ID, Material ID, Albedo, Cryptomatte Object and Material |
+  | All Common | Beauty Breakdown + Utility + Shadow, Environment, Ambient Occlusion |
+
+- **Split Render Product by Render Var** (see [below](#split-render-product-by-render-var)), then
+  the film settings of the tab: Alpha Threshold, Mist Pass, Viewport Light Mix.
+
+### AOV sections
+
+| Section | Toggle | Render var | Source |
 |---|---|---|---|
-| Include > Z | `Depth` | `depth` | Distance from the camera, in stage units |
-| Include > Mist | `Mist` | `mist` | Mist factor 0..1, shaped by Passes > Mist Pass in the render settings |
-| Include > Position | `Position` | `position` | World position, in stage units |
-| Include > Normal | `Normal` | `normal` | World space shading normal |
-| Include > Vector | `Vector` | `motion` | Motion vectors in pixels, to the previous and next frame (see [motion-blur.md](motion-blur.md#the-vector-pass)). In the viewport, like Blender's, it is the interactive motion pass: the motion since the previous viewport update, so authored motion and velocities are ignored and a still scene reads 0 |
-| Include > UV | `UV` | `uv` | The default UV map |
-| Include > Denoising Data | `Denoising Normal`, `Denoising Albedo`, `Denoising Depth` | `denoising_normal`, `denoising_albedo`, `denoising_depth` | The guiding passes used by denoisers, for denoising in compositing |
-| Indexes > Object Index | `IndexOB` | `object_id` | The object's **Pass Index** (Render Geometry Settings LOP, see [objects.md](objects.md#relations)), 0 when not set |
-| Indexes > Material Index | `IndexMA` | `material_id` | The material's **Pass Index** (`config:cycles:pass_id`, see [materials.md](materials.md)), 0 when not set |
-| Debug > Sample Count | `Debug Sample Count` | `sample_count` | Samples taken per pixel as a fraction of the render's samples, 0..1 (useful with adaptive sampling) |
-| Debug > Render Time | `Debug Render Time` | `render_time` | Render time per pixel in milliseconds. CPU only, like Blender's: 0 where the GPU renders (Cycles warns once) |
-| Debug > Ray Count | `Debug Ray Count` | `ray_count` | Rays traced for the pixel: camera, bounce and transparent rays, and the shadow and AO rays of light sampling. A cost heatmap that works on the CPU and the GPU |
-| Debug > Indirect Ray Count | `Debug Indirect Ray Count` | `indirect_ray_count` | Bounce rays traced for the pixel: every ray after the camera ray and its transparent continuations, without shadow rays |
+| Beauty | Beauty Unshadowed, Shadow | `beautyunshadowed`, `shadow` | `unoccluded;C.*[LO]`, `shadow;C.*[LO]` |
+| Diffuse | Combined / Direct / Indirect Diffuse | `combineddiffuse`, `directdiffuse`, `indirectdiffuse` | `C<RD>.*L`, `C<RD>L`, `C<RD>.+L` |
+| Diffuse > Unshadowed | Combined / Direct / Indirect Diffuse Unshadowed | `combineddiffuseunshadowed`, `directdiffuseunshadowed`, `indirectdiffuseunshadowed` | `unoccluded;C<RD>.*L`, `unoccluded;C<RD>L`, `unoccluded;C<RD>.+L` |
+| Diffuse > Shadow | Combined / Direct / Indirect Diffuse Shadow | `combineddiffuseshadow`, `directdiffuseshadow`, `indirectdiffuseshadow` | `shadow;C<RD>.*L`, `shadow;C<RD>L`, `shadow;C<RD>.+L` |
+| Glossy Reflection | Combined / Direct / Indirect Glossy Reflection | `combinedglossyreflection`, `directglossyreflection`, `indirectglossyreflection` | `C<RG>.*L`, `C<RG>L`, `C<RG>.+L` |
+| Glossy Transmission | Glossy Transmission, Alpha Transmission | `glossytransmission`, `alphatransmission` | `C<TG>.*L`, `!C<TG>*B` |
+| Volume | Combined / Direct / Indirect Volume | `combinedvolume`, `directvolume`, `indirectvolume` | `CV.*L`, `CVL`, `CV.+L` |
+| Emission | Combined / Direct / Indirect Emission | `combinedemission`, `directemission`, `indirectemission` | `C.*O`, `CO`, `C.+O` |
+| Albedo | Albedo, Albedo Glossy Reflection, Albedo Glossy Transmission, Albedo Transmitted Diffuse | `albedo`, `albedoglossyreflection`, `albedoglossytransmission`, `albedotransmitteddiffuse` | `CDA`, `C<RG>A`, `C<TG>A`, `C<TG>*DA` |
+| Other | Visible Lights, SSS, Coat, Holdout | `visiblelights`, `sss`, `coat`, `holdout` | `CL`, `C<TD>.*L`, `C<...'coat'>.*L`, `holdout;C.*[LO]` |
+| Other | Environment | `Env` | Cycles pass `background`: the world background seen directly |
+| Other | Ambient Occlusion | `AO` | Cycles pass `ao` |
+| Other | Shadow Catcher | `Shadow Catcher` | Cycles pass `shadow_catcher`: shadows and reflections on shadow catcher objects (see [objects.md](objects.md)). Like in Blender, without this pass final renders composite the shadows into the beauty (approximate shadow catcher: into its alpha with a transparent background, over the background otherwise); with it the beauty leaves them out. The viewport always composites them. An authored `cycles:film:use_approximate_shadow_catcher` is ignored. A shadow catcher the camera does not see catches nothing: when it is the only one, the Shadow Catcher pass (and `shadow_catcher_matte`) stays 0, where Blender gives the matte the beauty |
 
-The render time and ray counts are sums over the pixel's samples, not averages (like Blender's
-render time pass): with adaptive sampling they show where the samples went. Divide by the
-samples of the pixel (Sample Count times the render's samples) for a value per sample, or use
-Karma's sources below, which are per sample. The ray
-counts leave out the steps of subsurface random walks, the AO, Bevel and Raycast
-shader nodes, shadow linking's extra light rays, and the repeated intersections of a shadow ray
-through many transparent surfaces.
+The names and expressions are the Karma Render Settings LOP's (`husd/karmautils.py`), and for
+Holdout, Alpha and the albedos, Karma's Additional Render Vars presets and its LPE documentation.
+The albedo AOVs are Blender's color passes: Albedo is Diffuse Color (`diffuse_color`), Albedo
+Glossy Reflection is Glossy Color and Albedo Glossy Transmission is Transmission Color, pixel for
+pixel (checked in session 70), so the LOP has no toggles for the color passes.
 
-The Z, Index, Normal, UV and Vector passes only see surfaces whose alpha is at least the
-**Alpha Threshold** (render settings, Passes panel, default 0.5).
-
-### Light
-
-These are Blender's light passes, with Blender's EXR names. As in Blender, the Direct and Indirect
-passes hold the light without the surface color; multiply them with the Color pass to rebuild the
-contribution. husk converts every color render var to the output color space on its own, so
-(Direct + Indirect) x Color adds up exactly only in scene linear: to recombine the passes from the
-file, author the light and color render vars as `float3` (not `color3f`). A `CL` (visible lights)
-render var takes the lights the camera sees directly out of Emission.
-
-The Volume toggles Scatter, Transmit and Majorant (`VolumeScatter`, `VolumeTransmit`,
-`VolumeMajorant`; Cycles passes `volume_scatter`, `volume_transmit`, `volume_majorant`) are
-Blender's debug passes of volume rendering (guiding scatter and transmit estimates, the majorant
-of null scattering), one float each.
-
-| Row | Direct | Indirect | Color |
+| Ray / Data toggle | Render var | Cycles pass | Contents |
 |---|---|---|---|
-| Diffuse | `DiffDir` (`diffuse_direct`) | `DiffInd` (`diffuse_indirect`) | `DiffCol` (`diffuse_color`) |
-| Glossy | `GlossDir` (`glossy_direct`) | `GlossInd` (`glossy_indirect`) | `GlossCol` (`glossy_color`) |
-| Transmission | `TransDir` (`transmission_direct`) | `TransInd` (`transmission_indirect`) | `TransCol` (`transmission_color`) |
-| Volume | `VolumeDir` (`volume_direct`) | `VolumeInd` (`volume_indirect`) | |
+| Depth | `Depth` | `depth` | Distance from the camera, in stage units |
+| Position | `Position` | `position` | World position, in stage units |
+| Normal | `Normal` | `normal` | World space shading normal |
+| UV | `UV` | `uv` | The default UV map |
+| Motion Vector | `Vector` | `motion` | Motion vectors in pixels, to the previous and next frame (see [motion-blur.md](motion-blur.md#the-vector-pass)). In the viewport, like Blender's, it is the interactive motion pass: the motion since the previous viewport update, so authored motion and velocities are ignored and a still scene reads 0 |
+| Mist | `Mist` | `mist` | Mist factor 0..1, shaped by Mist Pass on this tab |
+| Object ID | `IndexOB` | `object_id` | The object's **Pass Index** (Render Geometry Settings LOP, see [objects.md](objects.md#relations)), 0 when not set |
+| Material ID | `IndexMA` | `material_id` | The material's **Pass Index** (`config:cycles:pass_id`, see [materials.md](materials.md)), 0 when not set |
+| Denoising Data | `Denoising Normal`, `Denoising Albedo`, `Denoising Depth` | `denoising_normal`, `denoising_albedo`, `denoising_depth` | The guiding passes used by denoisers, for denoising in compositing |
 
-| Other | Render var | Cycles pass | Contents |
-|---|---|---|---|
-| Emission | `Emit` | `emission` | Light emitted by surfaces seen directly |
-| Environment | `Env` | `background` | The world background seen directly |
-| Ambient Occlusion | `AO` | `ao` | Ambient occlusion |
-| Shadow Catcher | `Shadow Catcher` | `shadow_catcher` | Shadows and reflections on shadow catcher objects (see [objects.md](objects.md)). Like in Blender, without this pass final renders composite the shadows into the beauty (approximate shadow catcher: into its alpha with a transparent background, over the background otherwise); with it the beauty leaves them out. The viewport always composites them. An authored `cycles:film:use_approximate_shadow_catcher` is ignored. A shadow catcher the camera does not see catches nothing: when it is the only one, the Shadow Catcher pass (and `shadow_catcher_matte`) stays 0, where Blender gives the matte the beauty |
+The Depth, ID, Normal, UV and Motion Vector passes only see surfaces whose alpha is at least the
+**Alpha Threshold** (this tab, default 0.5).
+
+**Split per LPE Tag** (beside an AOV, Karma's parameter name `<aov>perlpe`, for example
+`combineddiffuseperlpe`) works like Karma's: the AOV gets a render var per light tag,
+`<AOV>_<tag>`, with the light event `L` (or `[LO]`) replaced by `<L.'tag'>`, and for all but the
+Diffuse Shadow rows and Visible Lights also `<AOV>_emission`, with `O` for the light (the emissive
+objects). The tags are the Karma LPE Tags (`inputs:karma:light:lpetag`) of the visible lights above
+the node, sorted by name. **Advanced > LPE Tag Options** has **Split All per LPE Tag** (every
+enabled AOV with the toggle), **Split Beauty per LPE Tag** (`beautyperlpe`: Karma's `C_<tag>`,
+`C.*<L.'tag'>`, and `C_emission`, `C.*O`), **LPE Tag AOV Limit** (default 100, as Karma's; 0 = all:
+keeps the first tags and warns on the node about the rest, which Karma drops silently) and **Omit
+LPE Tags** (leaves out the tags matching the pattern).
 
 ### Light Path Expressions
 
-These toggles create render vars with the names and light path expressions of Karma's AOVs, so
+The light path AOVs of the sections above have the names and expressions of Karma's AOVs, so
 comps built for Karma find the images they expect. Cycles renders any light path expression
 (source type `lpe`, or an `lpe:` render var name) in Karma's syntax: the events `C`, `R`/`T` with
 `D`/`G`, `V`, `L` (lights, geometry lights, the dome), `O` (other emissive objects), `B` and `A`
@@ -82,40 +95,6 @@ lights and objects), the BSDF labels `coat` and `sss`, `.`, `*`, `+`, `[...]`, `
 the `unoccluded;`, `shadow;` and `holdout;` prefixes. Unlike Blender's light passes, these include
 the surface color (albedo), like Karma's. `C.*[LO]` is the beauty; `CL` and `CO` are Cycles
 passes, see below.
-
-| Row | Toggle | Render var | Expression |
-|---|---|---|---|
-| Beauty | Unshadowed / Shadow | `beautyunshadowed`, `shadow` | `unoccluded;C.*[LO]`, `shadow;C.*[LO]` |
-| Diffuse | Combined / Direct / Indirect | `combineddiffuse`, `directdiffuse`, `indirectdiffuse` | `C<RD>.*L`, `C<RD>L`, `C<RD>.+L` |
-| Diffuse Unshadowed | Combined / Direct / Indirect | `combineddiffuseunshadowed`, `directdiffuseunshadowed`, `indirectdiffuseunshadowed` | `unoccluded;C<RD>.*L`, `unoccluded;C<RD>L`, `unoccluded;C<RD>.+L` |
-| Diffuse Shadow | Combined / Direct / Indirect | `combineddiffuseshadow`, `directdiffuseshadow`, `indirectdiffuseshadow` | `shadow;C<RD>.*L`, `shadow;C<RD>L`, `shadow;C<RD>.+L` |
-| Glossy Reflection | Combined / Direct / Indirect | `combinedglossyreflection`, `directglossyreflection`, `indirectglossyreflection` | `C<RG>.*L`, `C<RG>L`, `C<RG>.+L` |
-| Glossy Reflection | Albedo | `albedoglossyreflection` | `C<RG>A` |
-| Glossy Transmission | Combined | `glossytransmission` | `C<TG>.*L` |
-| Glossy Transmission | Albedo | `albedoglossytransmission` | `C<TG>A` |
-| Glossy Transmission | Alpha | `alphatransmission` | `!C<TG>*B` |
-| Volume | Combined / Direct / Indirect | `combinedvolume`, `directvolume`, `indirectvolume` | `CV.*L`, `CVL`, `CV.+L` |
-| Emission | Combined / Direct / Indirect | `combinedemission`, `directemission`, `indirectemission` | `C.*O`, `CO`, `C.+O` |
-| Albedo | Diffuse / Transmitted Diffuse | `albedo`, `albedotransmitteddiffuse` | `CDA`, `C<TG>*DA` |
-| Other | Visible Lights | `visiblelights` | `CL` |
-| Other | SSS | `sss` | `C<TD>.*L` |
-| Other | Coat | `coat` | `C<...'coat'>.*L` |
-| Other | Holdout | `holdout` | `holdout;C.*[LO]` |
-
-The names and expressions are the Karma Render Settings LOP's (`husd/karmautils.py`), and for
-Holdout, Alpha and the albedos, Karma's Additional Render Vars presets and its LPE documentation.
-
-**Split per LPE Tag** (a collapsible folder in this section) works like Karma's: each AOV Karma
-splits has its own toggle with Karma's parameter name (`<aov>perlpe`, for example
-`combineddiffuseperlpe`; all above except the albedos, emission, Alpha and Holdout), and **Split
-All per LPE Tag** splits every enabled one. A split AOV gets a render var per light tag,
-`<AOV>_<tag>`, with the light event `L` (or `[LO]`) replaced by `<L.'tag'>`, and for all but the
-Diffuse Shadow row and Visible Lights also `<AOV>_emission`, with `O` for the light (the emissive
-objects). The beauty toggle (`beautyperlpe`) gives Karma's `C_<tag>` (`C.*<L.'tag'>`) and
-`C_emission` (`C.*O`). The tags are the Karma LPE Tags (`inputs:karma:light:lpetag`) of the
-visible lights above the node, sorted by name, without the ones matching **Omit LPE Tags** when it
-is on; **LPE Tag AOV Limit** (default 100, as Karma's; 0 = all) keeps the first ones and warns on
-the node about the rest (Karma drops them silently).
 
 `CO` is Karma's: the emission of objects seen directly, without the lights. Lights the camera sees
 (Render Light Geometry on), geometry lights (Geometry Light LOP) and a dome the camera sees are
@@ -181,39 +160,45 @@ Limits of the expressions:
   expressions and the beauty while rendering restarts the render with the new one. On the GPU, the
   first expression shown can reload the render kernels once.
 
-### Custom LPEs
+### Extra Render Vars
 
-**Custom LPEs** (a collapsible folder at the top of Light Path Expressions) adds render vars with
-any light path expression, one per row: on / off, **Name**, **Expression**, **Type** (Color, Color
-with Alpha, Float) and **Split per LPE Tag**. They come last, after every other render var of the
-node (Karma's toggles and their splits, Cryptomatte, shader and primvar AOVs, light groups, the bake
-render var): a row, or one of its split render vars, whose name (or prim name) another render var
-took is skipped with a node warning, and the other render var stays.
+**Extra Render Vars** (open by default) adds render vars of your own, one per row, like Karma's
+list of the same name, with the fields Cycles uses:
 
-- **Name** and **Expression** have menus of every preset row. Picking a name also sets its
-  expression, type and split; picking an expression sets only the expression.
-- **Expression** is checked as you edit it (status bar) and when the node cooks (node warning) by
-  the delegate's own parser and compiler, the ones the render uses: an expression it cannot render
-  ("parse error: ...", "it can never match a light path", an unknown prefix) would be black.
-  It also names two expressions that OSL's parser compiles, but not as they read: `|` joins only
-  the two elements next to it (`C[LO]|C.[LO]` is `C([LO]|C).[LO]`, black), and an expression that
-  starts with a group ends with it (`(C<RD>L)|(C<RG>L)` is `C<RD>L`). Write a choice of single
-  events in a group (`C(<RD>|<RG>)L`) or a repetition (`C.{0,1}[LO]`). The render warns about them
-  too.
-- **Split per LPE Tag** uses the tags of the Split per LPE Tag folder (the same Omit LPE Tags and
-  limit): `<name>_<tag>` with `[LO]` (or a last `L`) as `<L.'tag'>`, and with `[LO]` also
-  `<name>_emission` with `O`. These add up to the row when every visible light has a tag (as in
-  Karma, light without a tag is in none of them).
-- **Preset Pack** + **Add** appends a pack's rows (names the list has are skipped). **Save as
-  Pack...** writes the enabled rows to `$HOUDINI_USER_PREF_DIR/lpe_presets/<name>.json`.
+| Field | Description |
+|---|---|
+| (toggle) | The row is rendered only when on |
+| Name | Render var (AOV) name. Filled from the Source when empty |
+| Source Type | **Light Path Expression** (any expression in Karma's syntax, see [Light Path Expressions](#light-path-expressions)), **Shader AOV** (the value of the AOV Output shader nodes of that name, see [materials.md](materials.md#aov-output-node); materials without it write black or 0), **Primvar** (a primvar of the geometry, for example `Cd` or a custom attribute, written by every material and the default shader without changing any material; names as in shaders, see [objects.md](objects.md#primvars-in-shaders); adding, removing or changing one updates the render without a restart), or **Cycles Pass** (any pass by its Cycles name, for example `diffuse_color`, `glossy_color`, `roughness`, `denoising_albedo`) |
+| Source | What the render var holds. The menu follows the Source Type: the preset expressions (picking one also sets the name when empty, the data type and the split), the AOV Output names of the input stage, its primvars, or the Cycles passes (picking one sets its data type) |
+| Data Type | Color, Color with Alpha (adds the beauty's coverage, inverted for `!` expressions), Float, or Vector (three floats that are never color converted: positions, normals, UVs) |
+| Split per LPE Tag | Light path expressions only: `<name>_<tag>` with `[LO]` (or a last `L`) as `<L.'tag'>`, and with `[LO]` also `<name>_emission` with `O`, using the tags of Advanced > LPE Tag Options. These add up to the row when every visible light has a tag (as in Karma, light without a tag is in none of them) |
+| Status | Light path expressions only, read only: the check of the delegate's own parser and compiler (the ones the render uses): OK, or why the render var would be black ("parse error: ...", "it can never match a light path", an unknown prefix) |
+
+The rows come last, after every other render var of the node (the AOV toggles and their splits,
+Cryptomatte, light groups, the bake render var): a row, or one of its split render vars, whose name
+(or prim name) another render var took is skipped with a node warning, and the other render var
+stays. An expression the delegate cannot render is also a node warning when the node cooks. The
+check names two expressions that OSL's parser compiles, but not as they read: `|` joins only the two
+elements next to it (`C[LO]|C.[LO]` is `C([LO]|C).[LO]`, black), and an expression that starts with
+a group ends with it (`(C<RD>L)|(C<RG>L)` is `C<RD>L`). Write a choice of single events in a group
+(`C(<RD>|<RG>)L`) or a repetition (`C.{0,1}[LO]`). The render warns about them too.
+
+**Presets** + **Add** appends a preset's rows (names the list has are skipped), **Replace** makes the
+list the preset's rows, **Save as Preset...** writes the enabled rows to
+`$HOUDINI_USER_PREF_DIR/lpe_presets/<name>.json`, and **Clear** removes every row (after asking).
 
 Packs are JSON files in the `lpe_presets` folder of any `HOUDINI_PATH` entry; a pack found earlier
 on the path replaces a later one of the same name, so a studio can replace a shipped pack:
 
 ```json
 {"name": "My Pack", "description": "...",
- "lpes": [{"name": "diffuse_direct", "expr": "C<RD>[LO]", "type": "color3f", "split": false}]}
+ "lpes": [{"name": "diffuse_direct", "expr": "C<RD>[LO]", "type": "color3f", "split": false},
+          {"name": "mask_cd", "expr": "Cd", "source_type": "primvar"}]}
 ```
+
+`type` (`color3f`, `color4f`, `float`, `float3`), `split` and `source_type` (`lpe`, `aov`,
+`primvar`, `pass`; `expr` is then the AOV, primvar or pass name) are optional.
 
 | Pack | Rows |
 |---|---|
@@ -234,9 +219,9 @@ beauty too.
 
 | Parameter | Default | Description |
 |---|---|---|
-| Include > Object | Off | Cryptomatte of objects, named after their prim paths |
-| Include > Material | Off | Cryptomatte of materials, named after the material prim paths |
-| Include > Asset | Off | Cryptomatte of assets: the parent prim path of each object |
+| Object | Off | Cryptomatte of objects, named after their prim paths |
+| Material | Off | Cryptomatte of materials, named after the material prim paths |
+| Asset | Off | Cryptomatte of assets: the parent prim path of each object |
 | Levels | 6 | Number of objects, materials or assets per pixel that can be separated |
 
 Each render var holds two levels, so the default of 6 levels writes three render vars per layer:
@@ -275,44 +260,6 @@ float data types (not color types). This keeps `husk` from converting them from 
 `scene_linear` role to the output color space, which would break the IDs with ACEScg
 configurations.
 
-### Shader AOV
-
-The **AOVs** list writes the values of **AOV Output** shader nodes. Add an entry per AOV, with the
-same **Name** as the AOV Output node and its **Type** (Color or Value). Materials without that AOV
-write black (color) or 0 (value). See [materials.md](materials.md#aov-output-node).
-
-### Primvar AOV
-
-The **Primvars** list writes a primvar of the geometry to an image, without changing any material:
-every material and the default shader write it. Give the primvar name (for example `Cd` or a custom
-attribute) and its type (Color or Value). Primvar names follow the same rules as in shaders,
-including Houdini's names (see [objects.md](objects.md#primvars-in-shaders)). Adding, removing or
-changing primvar AOVs updates the render without a restart.
-
-A render var with source type `primvar` (or a source name starting with `primvars:`) does the same
-when you author render vars yourself.
-
-### Outlines
-
-With **Outlines** on (Cycles Render Settings LOP, see
-[render-settings.md](render-settings.md#outlines), or Karma's Outlines settings), every material
-writes the lines to shader AOVs. Add a render var for each one you want, with the AOV name as its
-source name (source type `raw`, see [Authoring render vars yourself](#authoring-render-vars-yourself)):
-
-| AOV | Written | Contents |
-|---|---|---|
-| `outline` | always with Outlines on | All lines after Intensity and Fit Min / Fit Max: as a color render var the line color times the line, as a float render var the line (0..1, like Karma's: 0.5 on a straight edge) |
-| `outline_contour` | with Line Types to AOVs | Contour lines (silhouettes and overlaps), 0..1 |
-| `outline_crease` | with Line Types to AOVs | Crease lines (hard edges), 0..1 |
-| `outline_depth` | with Line Types to AOVs | Depth lines (folds over a far surface), 0..1 |
-| `export_outline_id` | with Debug AOVs | The id of the shading point (the material's `export_outline_id`, else the object's automatic id: a random value per object, like Karma's) |
-| `export_outline_thickness` | with Debug AOVs | The material's `export_outline_thickness`, else the outline radius of the shading point (Karma's) |
-| `export_outline_color` | with Debug AOVs | The line color of the material (`export_outline_color`, else Outlines Color) |
-
-With Apply to Beauty off, the lines are only in these AOVs, so they can be composited later.
-Materials without outlines (world, lights, volume-only materials) write 0. OSL writes 0 (Cycles' OSL
-writes no AOV outputs; on the CPU the lines are still drawn in the beauty).
-
 ### Light Groups
 
 The **Light Groups** list renders one image per light group, with Blender's name
@@ -340,6 +287,72 @@ Light group images are written noisy unless **Denoise Light Groups** (toggle abo
 on: with Denoise on, each light group image is then denoised like the beauty (see
 [Denoising and passes](#denoising-and-passes)). Lights and objects without a Light Group use their
 Karma LPE tag as their light group (see [Karma's AOVs](#karmas-aovs)).
+
+### Advanced
+
+**LPE Tag Options**: see Split per LPE Tag under [AOV sections](#aov-sections).
+
+**Debug AOVs**: Blender's debug passes. The toggle in the section header renders them; off, none of
+them is rendered and they are hidden (they keep their state).
+
+| Toggle | Render var | Cycles pass | Contents |
+|---|---|---|---|
+| Sample Count | `Debug Sample Count` | `sample_count` | Samples taken per pixel as a fraction of the render's samples, 0..1 (useful with adaptive sampling) |
+| Render Time | `Debug Render Time` | `render_time` | Render time per pixel in milliseconds. CPU only, like Blender's: 0 where the GPU renders (Cycles warns once) |
+| Ray Count | `Debug Ray Count` | `ray_count` | Rays traced for the pixel: camera, bounce and transparent rays, and the shadow and AO rays of light sampling. A cost heatmap that works on the CPU and the GPU |
+| Indirect Ray Count | `Debug Indirect Ray Count` | `indirect_ray_count` | Bounce rays traced for the pixel: every ray after the camera ray and its transparent continuations, without shadow rays |
+| Volume Scatter, Volume Transmit, Volume Majorant | `VolumeScatter`, `VolumeTransmit`, `VolumeMajorant` | `volume_scatter`, `volume_transmit`, `volume_majorant` | Volume rendering: guiding scatter and transmit estimates, the majorant of null scattering, one float each |
+
+The render time and ray counts are sums over the pixel's samples, not averages (like Blender's
+render time pass): with adaptive sampling they show where the samples went. Divide by the
+samples of the pixel (Sample Count times the render's samples) for a value per sample, or use
+Karma's sources below, which are per sample. The ray
+counts leave out the steps of subsurface random walks, the AO, Bevel and Raycast
+shader nodes, shadow linking's extra light rays, and the repeated intersections of a shadow ray
+through many transparent surfaces.
+
+**Cycles Passes**: Blender's light passes, with Blender's EXR names. They are not the light of
+Karma's AOVs above (session 70 check, CPU and OptiX, one render with both):
+
+- As in Blender, the Direct and Indirect passes hold the light without the surface color; multiply
+  them with the color pass (an Extra Render Var with Cycles Pass `diffuse_color`, ..., or the
+  albedo AOV) to rebuild the contribution. husk converts every color render var to the output
+  color space on its own, so (Direct + Indirect) x Color adds up exactly only in scene linear: to
+  recombine the passes from the file, author the light and color render vars as Vector (`float3`).
+- Diffuse is Blender's: diffuse reflection and transmission (`C<.D>`, with translucency and
+  subsurface scattering), where Karma's Diffuse AOVs are reflection only (`C<RD>`).
+- Every row includes the light of emissive objects (`[LO]`); Karma's AOVs end at the lights (`L`).
+  Emission is the emission seen directly (`CO`), not Combined Emission (`C.*O`).
+
+| Toggle | Render var | Cycles pass |
+|---|---|---|
+| Diffuse Direct, Diffuse Indirect | `DiffDir`, `DiffInd` | `diffuse_direct`, `diffuse_indirect` |
+| Glossy Direct, Glossy Indirect | `GlossDir`, `GlossInd` | `glossy_direct`, `glossy_indirect` |
+| Transmission Direct, Transmission Indirect | `TransDir`, `TransInd` | `transmission_direct`, `transmission_indirect` |
+| Volume Direct, Volume Indirect | `VolumeDir`, `VolumeInd` | `volume_direct`, `volume_indirect` |
+| Emission | `Emit` | `emission`: light emitted by surfaces seen directly |
+
+### Outlines
+
+With **Outlines** on (Cycles Render Settings LOP, see
+[render-settings.md](render-settings.md#outlines), or Karma's Outlines settings), every material
+writes the lines to shader AOVs. Add an [Extra Render Var](#extra-render-vars) for each one you want, Source Type Shader AOV with
+the AOV name as its source (or author a render var with source type `raw`, see
+[Authoring render vars yourself](#authoring-render-vars-yourself)):
+
+| AOV | Written | Contents |
+|---|---|---|
+| `outline` | always with Outlines on | All lines after Intensity and Fit Min / Fit Max: as a color render var the line color times the line, as a float render var the line (0..1, like Karma's: 0.5 on a straight edge) |
+| `outline_contour` | with Line Types to AOVs | Contour lines (silhouettes and overlaps), 0..1 |
+| `outline_crease` | with Line Types to AOVs | Crease lines (hard edges), 0..1 |
+| `outline_depth` | with Line Types to AOVs | Depth lines (folds over a far surface), 0..1 |
+| `export_outline_id` | with Debug AOVs | The id of the shading point (the material's `export_outline_id`, else the object's automatic id: a random value per object, like Karma's) |
+| `export_outline_thickness` | with Debug AOVs | The material's `export_outline_thickness`, else the outline radius of the shading point (Karma's) |
+| `export_outline_color` | with Debug AOVs | The line color of the material (`export_outline_color`, else Outlines Color) |
+
+With Apply to Beauty off, the lines are only in these AOVs, so they can be composited later.
+Materials without outlines (world, lights, volume-only materials) write 0. OSL writes 0 (Cycles' OSL
+writes no AOV outputs; on the CPU the lines are still drawn in the beauty).
 
 ### Split Render Product by Render Var
 

@@ -123,7 +123,7 @@ time each scanline is exposed, as a fraction of the shutter (0.1 by default).
 
 ## The Vector pass
 
-The **Vector** pass (Passes > Data > Vector on the Cycles Render Settings LOP, render var `Vector`)
+The **Vector** pass (AOVs > Ray / Data > Motion Vector on the Cycles Render Settings LOP, render var `Vector`)
 gives Blender-style motion vectors for motion blur in compositing:
 
 - With **Motion Blur off** it holds the motion to the previous and next frame. With motion blur on

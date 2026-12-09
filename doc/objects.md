@@ -236,8 +236,8 @@ MaterialX geometry nodes (`geompropvalue`, `texcoord`, `geomcolor`) and OSL `get
 - Only primvars that a shader reads are sent to Cycles, so unused primvars cost no memory. When an
   edited material starts reading a new primvar, the geometry is updated without a restart.
 
-The **Primvar AOV** feature writes primvars to images without changing the materials, see
-[aovs.md](aovs.md#primvar-aov).
+An Extra Render Var with Source Type **Primvar** writes primvars to images without changing the
+materials, see [aovs.md](aovs.md#extra-render-vars).
 
 ## Instancing
 

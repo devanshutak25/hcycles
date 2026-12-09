@@ -339,7 +339,8 @@ same islands as Blender, but different values per island.
 ### AOV Output node
 
 The **AOV Output** node writes a value to a shader AOV, which you render with a render var of the
-same name (Passes > Shader AOV on the Cycles Render Settings LOP, see [aovs.md](aovs.md)). In
+same name (an Extra Render Var with Source Type Shader AOV on the Cycles Render Settings LOP, see
+[aovs.md](aovs.md#extra-render-vars)). In
 Houdini it is a pass-through node: connect your shader into its **shader** input and its output
 into the material output. Houdini only exports nodes connected to the output, and the delegate
 skips the pass-through when it builds the Cycles shader. You can chain several AOV Output nodes.
