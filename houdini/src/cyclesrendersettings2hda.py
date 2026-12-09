@@ -529,6 +529,15 @@ if filters:
     settings.CreateRelationship("husk:orderedImageFilters").SetTargets(
         [Sdf.Path(path) for path in filters])
 
+# A camera missing from the input (the default /cameras/camera1 on a scene with another camera),
+# like the warning of Karma's LOP: husk then gets no camera and the delegate renders through the
+# first camera of the scene by path. Searched only when missing (a traversal per cook).
+camera = top.evalParm("camera")
+if camera.startswith("/") and not UsdGeom.Camera(stage.GetPrimAtPath(camera)):
+    cameras = sorted(p.GetPath() for p in stage.Traverse() if p.IsA(UsdGeom.Camera))
+    warnings.append("Camera " + camera + " is not in the input: final renders use " +
+                    (str(cameras[0]) if cameras else "no camera (black)"))
+
 if warnings:
     try:
         hou.pwd().addWarning("\\n".join(warnings))
@@ -1122,6 +1131,9 @@ def main():
     definition.setParmTemplateGroup(top_parameters(sockets, reference))
     definition.setIcon("$CYCLES_ICON")
     definition.addSection("Tools.shelf", TOOL_XML)
+    # Show the warnings of the inner AOV script (camera, custom LPEs, light groups, bake) on the
+    # node, like Karma's LOP does with its message nodes; inner node messages stay hidden otherwise.
+    definition.addSection("MessageNodes", "aovs")
     definition.setVersion("2")
     definition.addSection("SyncNodeVersion", SYNC_NODE_VERSION % [
         setting["name"] for setting in rendersettings2ds.LEGACY_SETTINGS])
