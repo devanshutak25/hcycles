@@ -31,7 +31,7 @@ The top of the node has the parameters of the stock Render Settings LOP that a r
 | Render Settings Primitives | Paths of the render settings, products and vars prims, and **Set as Default Render Settings Prim** |
 | Output Picture | Image file to render to (default `$HIP/render/$HIPNAME.$OS.$F4.exr`) |
 | Image Filters | Image filter list prims (made by the Image Filter LOP) that `husk` applies to the rendered AOVs, like a slap comp |
-| Camera, Resolution Mode, Resolution, Pixel Aspect Ratio | The same parameters as on the stock Render Settings LOP |
+| Camera, Resolution Mode, Resolution, Pixel Aspect Ratio | The same parameters as on the stock Render Settings LOP. Camera defaults to `/cameras/camera1` like Karma's; when that prim is not in the node's input (a scene whose camera is elsewhere, e.g. `/World/Camera`), the node shows a warning naming the camera final renders use instead: the first camera of the scene by path |
 | Blender Defaults | Sets Blender's final-render defaults, see below |
 
 **Blender Defaults** sets 4096 samples, denoising on, the Blue-Noise (pure) sampling pattern,
