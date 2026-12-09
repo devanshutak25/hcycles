@@ -125,13 +125,16 @@ time each scanline is exposed, as a fraction of the shutter (0.1 by default).
 The **Vector** pass (Passes > Data > Vector on the Cycles Render Settings LOP, render var `Vector`)
 gives Blender-style motion vectors for motion blur in compositing:
 
-- It is only written when **Motion Blur is off**. With motion blur on, the pass is empty, like in
-  Blender (the warning appears only in the Houdini console: husk does not print it and it is not in
-  the render stats).
+- With **Motion Blur off** it holds the motion to the previous and next frame. With motion blur on
+  (Blender leaves the pass empty) it holds the motion over the shutter, scaled to one frame, in both
+  halves: the motion of the shutter samples at constant speed, measured at the shutter's first and
+  last motion step (*untested*). Motion that changes speed between frames differs from the
+  motion-blur-off pass.
 - It holds the screen-space motion in pixels to the previous frame (first two channels) and to the
   next frame (last two channels), so it needs a 4-channel format; the LOP authors it as `float4`.
-- It needs the scene at the previous and next frame. Animated geometry needs time samples there:
-  cache a frame range around the rendered frame (for example with a Cache LOP).
+- Motion blur off, it needs the scene at the previous and next frame. Animated geometry needs time
+  samples there: cache a frame range around the rendered frame (for example with a Cache LOP). With
+  motion blur, the shutter's motion samples are enough.
 - An animated focal length writes zoom vectors (*untested*).
 
 Adding or removing the Vector pass while rendering updates the render without a restart.

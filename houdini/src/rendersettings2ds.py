@@ -589,7 +589,7 @@ LAYOUT = [
         S("cycles:denoising_temporal", "Temporal",
           "Denoise frame sequences with OptiX's temporal denoiser, which uses the "
           "previous frame's denoised image and the motion vectors for less flicker. "
-          "Final renders with the OptiX denoiser only, without motion blur. The first "
+          "Final renders with the OptiX denoiser only. The first "
           "frame, a camera switch, a skipped frame and a new resolution are denoised "
           "on their own.",
           hidewhen="{ cycles:integrator:denoiser_type != optix }"),
@@ -597,9 +597,8 @@ LAYOUT = [
           "Denoise husk renders with DLSS Ray Reconstruction too, instead of "
           "OpenImageDenoise. Each frame is denoised once, at full resolution, from all its "
           "samples; in a frame sequence DLSS keeps the previous frame and follows the "
-          "motion vectors. The first frame, a camera switch, a skipped frame, a new "
-          "resolution and motion blur (on in husk when the camera shutter is open) start "
-          "without the previous frame. Without a "
+          "motion vectors. The first frame, a camera switch, a skipped frame and a new "
+          "resolution start without the previous frame. Without a "
           "DLSS-capable GPU and driver it falls back to OpenImageDenoise.",
           hidewhen="{ cycles:integrator:denoiser_type != dlss }"),
         S("cycles:denoising_dlss_final_upscale", "Final Upscale Mode",
@@ -815,8 +814,8 @@ LAYOUT = [
               "Render motion blur over the shutter of the camera (Shutter Open and Close on the "
               "Camera LOP, in frames), from animated transforms, points and instances, velocities "
               "and accelerations of points and instances, and velocity fields of volumes (vel, v "
-              "or velocity). The Vector pass is empty with motion blur, like in Blender. Not set: on "
-              "while the shutter is open, like Karma.",
+              "or velocity). With motion blur the Vector pass holds the motion over the shutter, "
+              "scaled to one frame. Not set: on while the shutter is open, like Karma.",
               viewport=True),
             S("cycles:motion_steps", "Motion Steps",
               "Accuracy of motion blur of transforms, points and instances: more steps use more "

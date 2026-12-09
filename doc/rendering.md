@@ -233,10 +233,10 @@ once at the end, at full resolution (unless **Final Upscale Mode** is set, below
 for all frames of a sequence, and DLSS keeps its history from one frame to the next, moved along the
 motion vectors (Cycles exports the previous and next frame's positions for them). The first frame,
 the first frame after a camera switch, after a skipped frame (frames 1, 2, 5: frame 5), after a
-resolution change, and every frame with motion blur (no motion vectors; a warning says so) start
-without history. Motion blur is on by default in husk renders whose camera shutter is open (as in
-Karma): turn **Motion Blur** off for the history. Turn on **Animated Seed**, so the noise changes from
-frame to frame.
+and after a resolution change start without history. With motion blur (on by default in husk
+renders whose camera shutter is open, as in Karma) the motion vectors come from the motion over the
+shutter, scaled to one frame, so the history is kept too (*untested*). Turn on **Animated Seed**, so
+the noise changes from frame to frame.
 
 Without a GPU, driver or NGX runtime that supports DLSS Ray Reconstruction, the render uses
 OpenImageDenoise and the log says why (`DLSS is not supported by this GPU or driver, denoising with
@@ -273,10 +273,10 @@ motion vectors (Cycles renders a hidden motion pass for it). This needs:
 
 - a final render (husk, the USD Render ROP) with the OptiX denoiser on an NVIDIA GPU (a CPU render denoises
   with OpenImageDenoise instead, so the setting does nothing there);
-- motion blur off (Cycles writes no motion vectors with motion blur);
 - the frame number (`houdini:frame`, which Houdini and husk set).
 
-Otherwise a warning says why and each frame is denoised on its own. The first frame of a sequence,
+Otherwise a warning says why and each frame is denoised on its own. With motion blur the motion
+vectors come from the motion over the shutter, scaled to one frame (*untested*). The first frame of a sequence,
 the first frame after a camera switch, after a skipped frame (frames 1, 2, 5: frame 5) and after a
 resolution change have no previous frame and get the normal denoiser. Only the beauty is denoised
 temporally; light groups and light passes are denoised per frame. Large renders that Cycles splits
