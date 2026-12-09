@@ -308,6 +308,7 @@ RANGE_OVERRIDES = {
                       "geometry_thin_walled": (0, 1, True, True)},
     # Not in Blender: the closure clamps the IOR to 1.05..4 and the scattering depth to 0..4.
     "layered_bsdf": {"base_roughness": (0.0, 1.0, True, True),
+                     "diffuse_roughness": (0.0, 1.0, True, True),
                      "coat_roughness": (0.0, 1.0, True, True),
                      "coat_ior": (1.0, 3.0, True, False),
                      "coat_scatter": (0.0, 4.0, True, True)},

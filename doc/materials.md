@@ -229,17 +229,18 @@ the Ptex sample files of ptex.us (teapot, pentagon, mixed quad/triangle mesh, ho
 ### Layered BSDF node
 
 The **Layered BSDF** node (`cycles_layered_bsdf`, Cycles > Shader, not in Blender) is a rough
-dielectric coat over a diffuse (Lambert) or metal base, with an absorbing and scattering layer in
+dielectric coat over a diffuse (Lambert or Oren-Nayar) or metal base, with an absorbing and scattering layer in
 between. The Principled BSDF weights the base by the light its coat lets through; this node follows
 the light bouncing between coat and base (a short random walk per evaluation), so a rough or
 tinted coat darkens and saturates the base like a real varnish. **Base Type** is Diffuse or Metal,
 **Base Color** the diffuse albedo or the metal's reflectance at normal incidence (Schlick),
-**Base Roughness** the metal's roughness, **Coat Tint** the transmittance of the layer at normal
+**Base Roughness** the metal's roughness, **Diffuse Roughness** the diffuse base's Oren-Nayar roughness
+(0, the default, is Lambert; the same model as the Diffuse BSDF's roughness), **Coat Tint** the transmittance of the layer at normal
 incidence and **Coat Scatter** its scattering depth (0 to 4). **Coat IOR** is clamped to 1.05 to 4,
 and a Coat Roughness below about 0.03 renders as 0.03. **Energy Compensation** (on by
-default) adds the light a rough coat surface, and a rough metal base, scatters more than once, so
+default) adds the light a rough coat surface, a rough metal base and a rough diffuse base scatter more than once, so
 a white base under any coat stays white in a white furnace (the metal base like Cycles' Metallic
-BSDF with Multiscatter GGX); off, rough coats and rough metal bases render darker (a white base
+BSDF with Multiscatter GGX, the diffuse base like the Diffuse BSDF's Oren-Nayar); off, rough coats and rough metal bases render darker, and a rough diffuse base uses MaterialX's uncompensated Oren-Nayar (a white base
 under a coat of roughness 0.7 reflects about 56 %). The stack is opaque. It renders with SVM and OSL, on the
 CPU and the GPU, and costs more than the Principled BSDF's coat.
 
@@ -768,7 +769,8 @@ it into a Cycles shader graph.
   multiscatter GGX can differ from the fit by a few % at high roughness (untested).
   With `HD_CYCLES_MTLX_LAYER_EXACT=1`, a `layer` of `dielectric_bsdf` R (white tint, no thin film,
   no retroreflection, no normal of its own) over `oren_nayar_diffuse_bsdf`, `burley_diffuse_bsdf`
-  (as Lambert) or `conductor_bsdf` (Schlick from the complex IOR) becomes one
+  (their `roughness` as the Diffuse Roughness: Oren-Nayar, energy compensated with the node's switch even when the
+  base's own `energy_compensation` is off) or `conductor_bsdf` (Schlick from the complex IOR) becomes one
   [Layered BSDF node](#layered-bsdf-node) with Energy Compensation, as MaterialX's
   `dielectric_bsdf` is energy compensated; a coat `weight` below 1 mixes in the base alone. Other
   stacks keep the weighting above.

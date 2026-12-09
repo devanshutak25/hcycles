@@ -534,6 +534,7 @@ Node type `cycles_layered_bsdf`. Outputs: BSDF.
 | Base Type | `base_type` | Diffuse | Diffuse, Metal | Menu |
 | Base Color | `base_color` | 0.8, 0.8, 0.8 |  | Color |
 | Base Roughness | `base_roughness` | 0.5 | 0 to 1 | Float |
+| Diffuse Roughness | `diffuse_roughness` | 0 | 0 to 1 | Float |
 | Coat Roughness | `coat_roughness` | 0.1 | 0 to 1 | Float |
 | Coat IOR | `coat_ior` | 1.5 | slider 1 to 3, minimum 1 | Float |
 | Coat Tint | `coat_tint` | 1, 1, 1 |  | Color |
