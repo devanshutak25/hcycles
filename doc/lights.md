@@ -186,6 +186,10 @@ area lights stay one-sided and lights never block light. The light's render stat
 Karma's **Contributes to Caustics** off (`inputs:karma:light:contributescaustics` = 0) has no Cycles
 equivalent either: the light still lights caustic paths, and its render stats show a warning.
 
+Like Karma, every `inputs:karma:light:*` setting is also read without the `inputs:` prefix
+(`karma:light:renderlightgeo`, ...), as authored by older Light LOPs and Houdini's own USD scene
+presets (`$HFS/houdini/usd/scenes`); that name wins when both are authored.
+
 ### Light Group
 
 | Setting | USD attribute | Default | Description |
