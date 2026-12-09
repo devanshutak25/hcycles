@@ -417,10 +417,12 @@ preview, as before, or the default material when Houdini writes none (Hair Shade
 | Textures (Use Texture) | Image Texture nodes that multiply their parameter: base color, roughness, metallic, IOR, reflectivity, anisotropy, anisotropy direction, coat, coat roughness, transparency, dispersion, subsurface, subsurface distance, subsurface color, sheen, emission color, opacity color; the Reflect Tint and Sheen Tint textures scale the tint amount. Color textures use their Tint Intensity (1 + (texture - 1) x intensity up to 1, texture x intensity above), mono textures their Channel (luminance, red, green or blue). Base color Use Texture Alpha multiplies the alpha. Color spaces `auto` and `linear`, wraps Repeat, Streak (extend) and Decal (black) |
 | UV Transform (Translate, Rotate, Scale) | A Mapping node (Texture) on the UVs of every texture, bump, normal and displacement map |
 | Bump & Normals, Base and Coat | Normal Map (tangent space, Effect Scale = Strength; the red channel is inverted to match Karma's tangent space unless Flip X is on, Flip Y inverts the green channel) or Bump (Effect Scale = Distance, Channel) on Normal; the coat uses the base map, or its own with Separate Coat Normals (Coat Normal) |
-| Displacement, Texture Displacement | The VEX displacement shader's texture displacement of type Displacement Along Normal: a Displacement node, height = Channel, midlevel = -Offset, scale = Effect Scale, world space, on the material's displacement output (displaced and bump mapped, like other non-Cycles materials) |
+| Displacement, Texture Displacement | The VEX displacement shader's texture displacement. Displacement Along Normal: a Displacement node, height = Channel, midlevel = -Offset, scale = Effect Scale, world space. Vector Displacement: a Vector Displacement node in the Vector Space (UV Tangent, Object, World), scale = Effect Scale, Channel Order XYZ or XZY (in UV tangent space X runs along the U tangent, Y along the V tangent and Z along the normal; X is inverted like the normal maps). On the material's displacement output (displaced and bump mapped, like other non-Cycles materials) |
+| Displacement, Noise Displacement | Along the normal, world space: the noise at the object space position x Frequency - Offset, Turbulence octaves with Roughness, times Amplitude, to the power of Attenuation. Perlin, Simplex, Original Perlin and Sparse Convolution use Cycles' fBM Noise Texture scaled to the VEX noise's range (0..1 for Perlin, centred for Simplex, -1..1 and -1.7..1.7 for the others); Alligator uses a fractal Voronoi F1 (1 - distance per octave). Cycles' noises are not VEX's: the frequency, octaves and range match, the pattern does not. The `rest` primvar is not used |
+| Displacement, Input Displacement | The authored Normal Displacement value along the normal and Vector Displacement value in its Vector Space (constant offsets). VOPs wired into these inputs are not followed |
+| Displacement, several enabled | Their offsets add up, as in the VOP |
 
-Not translated: noise and input displacement and the vector / normal texture displacement types (a
-warning), the normal map spaces other than tangent space, fake caustics, priority, the packed
+Not translated: VOPs wired into the input displacement, the normal map spaces other than tangent space, fake caustics, priority, the packed
 color / alpha and the per-lobe labels. The SSS Mode is not translated: Cycles' random walk matches
 Karma's **Random Walk** mode (the same albedo and distance remapping; within 0.76 to 0.96 of Karma
 on the test grid), while Karma's default **Full Subsurface Scattering** (an approximate profile) is
@@ -454,7 +456,7 @@ Base Color.
 | Opacity Scale, Color, Use Point Alpha, Opacity Falloff (Parallel, Perp, Rolloff) | Alpha (average of the opacity color, times `displayOpacity` with Use Point Alpha), times lerp(Perp, Parallel, \|N.I\|^(1 / Rolloff)) with Opacity Falloff |
 | Maps (Use Map) | Image Texture nodes that multiply their parameter: diffuse color (Use Texture Alpha multiplies the alpha), reflection color, mask and roughness, metallic, edge tint, coat color and roughness, refraction color, mask and roughness, subsurface color, emission color, opacity color. Tint Intensity and Channel as for the Principled Shader |
 | Bump & Normals, Base and Coat | As for the Principled Shader (tangent space normal maps, bump maps with Effect Scale and Channel) |
-| Displacement, Texture Displacement | As for the Principled Shader (Displacement Along Normal) |
+| Displacement, Texture and Noise Displacement | As for the Principled Shader (Displacement Along Normal, Vector Displacement, noise; the Classic Shader has no input displacement) |
 
 Not translated: Reflect Lights / Objects and separate object reflection parameters, surface priority, fake caustics, Rounded Edge, the Mantra
 point cloud subsurface settings and packed color / alpha. Cycles' metal has no diffuse under it and
