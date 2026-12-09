@@ -202,15 +202,20 @@ map is needed, every face of the mesh has its own texture in the file, found by 
 Ptex is part of the Houdini builds (`WITH_CYCLES_PTEX`, using Houdini's Ptex library). Tested with
 the Ptex sample files of ptex.us (teapot, pentagon, mixed quad/triangle mesh, holey cube, bunny).
 
-- **Quad-type files only.** Triangle-type Ptex files render the missing color, with a warning.
+- **Quad-type and triangle-type files.** Triangle-type files (for example from Loop-subdivided
+  assets, like the bunny sample) need a mesh of triangles **without** render-time subdivision (Loop
+  meshes render without it anyway); on subdivided meshes, and on quads and n-gons, they render the
+  missing color. Each triangle texture is resampled to a square texture with the file's
+  resolution, so it looks slightly softer than the file at close range.
 - **Same faces as painted:** the mesh needs the face order and corner order the file was painted
   on (hole faces count too). Left-handed meshes (`orientation = leftHanded`) read the file like
   right-handed ones.
-- **Meshes without subdivision:** quads work. Triangles and n-gons render the missing color, with
-  one warning per mesh in the render log ("non-quad faces ... need subdivision"): their Ptex
-  sub-faces come from the subdivision. Turn on render-time subdivision (bilinear or Catmull-Clark)
-  for such meshes. On quads, the texture is interpolated over the two triangles of each quad: exact
-  on parallelogram quads, slightly off on other quads.
+- **Meshes without subdivision:** quads work. With quad-type files, triangles and n-gons render
+  the missing color, with one warning per mesh in the render log ("non-quad faces ... need
+  subdivision"; meshes made only of triangles do not warn, they are taken for triangle-type
+  files): their Ptex sub-faces come from the subdivision. Turn on render-time subdivision
+  (bilinear or Catmull-Clark) for such meshes. On quads, the texture is interpolated over the two
+  triangles of each quad: exact on parallelogram quads, slightly off on other quads.
 - **Filtering:** **Linear**, **Closest**, and **Cubic** (**Smart** is cubic) like other images.
   Face edges blend with the neighboring faces, so seams do not show. Where the faces have different
   resolutions the edge is resampled linearly, which can differ slightly from Karma's Ptex filter.
