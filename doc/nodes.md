@@ -305,6 +305,7 @@ Node type `cycles_outline`. Outputs: Line, Contour, Crease, Depth.
 | Crease Threshold | `crease_threshold` | 0.1 | 0 to 2 | Float |
 | Depth Blend | `depth_blend` | 0 | 0 to 1 | Float |
 | Id Threshold | `id_threshold` | 0.001 | slider 0 to 1, minimum 0 | Float |
+| Id | `id` | 0 |  | Float |
 | Id Attribute | `id_attribute` | (empty) |  | String |
 | Samples | `samples` | 4 | 1 to 64 | Int |
 | Stencils | `stencils` | 1 | 1 to 4 | Int |
