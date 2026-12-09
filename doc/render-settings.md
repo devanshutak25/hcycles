@@ -108,14 +108,18 @@ relative Z Tolerance when no tolerance is authored, DCM Of Size 3 (`dcmofsize`) 
 opacity channels `RA GA BA` (equal to `A`), and the render setting Exclude Holdouts
 (`karma:global:dcm_excludeholdouts`) works as above; DCM Compression and DCM Render Vars are not
 used. Each volume stretch between two surfaces is cut into depth slices (one per 10 % of depth, at
-most half the Deep Slots), like Karma's. Lights the camera sees are samples at their depth with
-their light and no opacity; the background and distant lights are a sample at infinite depth
+most half the Deep Slots), like Karma's. Lights the camera sees, and emission seen through
+nothing opaque, are samples at their depth with their light and a tiny opacity (alpha 1e-6, so Nuke
+keeps them; the flattened alpha grows by at most 1e-6 per such sample, the flattened colour is
+unchanged); the background and distant lights are a sample at infinite depth
 (opaque with an opaque background, none with a transparent one). Shadow catcher objects are black
 samples at their depth; their coverage is the shadow the beauty's alpha holds (none when a Shadow
 Catcher AOV is bound, like Karma's alpha 0 Background holdouts). A world volume, or any volume with
 nothing behind it, is cut into slices down to World Volume Depth mean free paths (homogeneous
 volumes; heterogeneous ones are one sample at their start). Volume emission goes to the slice it comes from. Other render
 vars than the beauty are not written.
+Samples are tidy: sorted, and their depth ranges do not overlap (a volume slice ends where the next
+sample starts), so Nuke's volumetric operations need no DeepTidy.
 Deep colour is not denoised. The viewport writes no deep file.
 
 ### Cycles tab on the Render Settings LOP
