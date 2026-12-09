@@ -162,6 +162,14 @@ Houdini's teardown) also in plain Houdini without Cycles.
 With `-j 1` or `-j 2`, husk may exit with 0xC0000409 on some scenes after it printed "Saved Image".
 The image is written completely. The crash is in USD's exit handlers and happens with Karma too.
 
+### Renders differ with another renderer's package installed
+
+A package of another renderer can change Cycles renders in husk and hython. The Redshift 2027 package, for
+example, loads Redshift into every husk run: very small values in Cycles EXRs then come out as 0, and its `bin`
+folder on PATH ships its own `tbb.dll` and NVIDIA DLSS DLLs, which Windows may load instead of the ones Cycles
+expects. To check, start Houdini or husk with the variable `HOUDINI_PACKAGE_SKIPLIST` set to the package's
+name (for example `HOUDINI_PACKAGE_SKIPLIST=redshift`), and mention the result in a bug report.
+
 ## Known issues
 
 These are the open limits of the current version that affect users.
