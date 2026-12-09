@@ -180,6 +180,8 @@ These are the open limits of the current version that affect users.
   Intensity and Color are not applied; curves and points are not light sampled. Instanced lights
   are not motion blurred.
 - Dome lights with a Z pole axis (`poleAxis` of DomeLight_1) are not supported.
+- The viewport's Work Lights > Properties do not change the Cycles render: the lighting buttons
+  only pick the mode ([world.md](world.md#viewport-lighting-buttons-and-studio-lights)).
 - At most 64 light linking and 64 shadow linking sets; all points of a point instancer follow the
   point instancer's links (single points cannot be linked on their own).
 - Karma Physical Sky, Atmospheric mode: an approximation (sky near and opposite a low sun is

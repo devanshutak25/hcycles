@@ -240,6 +240,8 @@ Film > Transparent: transparent unless it is turned off.
 An Override Lighting set to a mode other than Off on the render settings prim wins over the
 viewport buttons (Off, also Karma's, leaves them working). husk ignores the buttons. Changing a button or a studio light setting restarts the viewport render
 once. *Untested* in the Houdini viewer: the buttons arrive as the `lighting_mode` render setting.
+The viewport's **Work Lights > Properties** (headlight intensity, ambient, softness, direction and
+the other pages) do not reach Cycles yet: the headlight is always the one above.
 
 ## Limits
 
