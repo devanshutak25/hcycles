@@ -515,7 +515,8 @@ for i, name, expr, data_type, split in custom:
         continue
     error = cycles_lpe.check(expr) if cycles_lpe else None
     if error:
-        warnings.append("Custom LPE %%s (%%s) renders black: %%s" %% (name, expr, error))
+        warnings.append("Custom LPE %%s (%%s) does not render as written: %%s"
+                        %% (name, expr, error))
     add_var(name, expr, "lpe", data_type)
     if not split or error:
         continue

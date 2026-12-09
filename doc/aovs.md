@@ -195,6 +195,11 @@ took is skipped with a node warning, and the other render var stays.
 - **Expression** is checked as you edit it (status bar) and when the node cooks (node warning) by
   the delegate's own parser and compiler, the ones the render uses: an expression it cannot render
   ("parse error: ...", "it can never match a light path", an unknown prefix) would be black.
+  It also names two expressions that OSL's parser compiles, but not as they read: `|` joins only
+  the two elements next to it (`C[LO]|C.[LO]` is `C([LO]|C).[LO]`, black), and an expression that
+  starts with a group ends with it (`(C<RD>L)|(C<RG>L)` is `C<RD>L`). Write a choice of single
+  events in a group (`C(<RD>|<RG>)L`) or a repetition (`C.{0,1}[LO]`). The render warns about them
+  too.
 - **Split per LPE Tag** uses the tags of the Split per LPE Tag folder (the same Omit LPE Tags and
   limit): `<name>_<tag>` with `[LO]` (or a last `L`) as `<L.'tag'>`, and with `[LO]` also
   `<name>_emission` with `O`. These add up to the row when every visible light has a tag (as in

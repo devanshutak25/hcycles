@@ -29,7 +29,7 @@
     },
     {
       "name": "direct",
-      "expr": "C[LO]|C.[LO]",
+      "expr": "C.{0,1}[LO]",
       "type": "color3f"
     },
     {

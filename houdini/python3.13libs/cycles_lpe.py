@@ -207,8 +207,8 @@ def on_expr(kwargs):
         return
     error = check(text)
     if error:
-        _status("Custom LPE %s (%s) renders black: %s" % (name.eval() or index, text, error),
-                hou.severityType.Warning)
+        _status("Custom LPE %s (%s) does not render as written: %s"
+                % (name.eval() or index, text, error), hou.severityType.Warning)
     elif error == "":
         _status("Custom LPE %s: %s is valid" % (name.eval() or index, text),
                 hou.severityType.Message)
