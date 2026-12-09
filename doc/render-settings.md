@@ -81,7 +81,8 @@ for volumes: `Z` to `ZBack`) and the light it brings back. The file has the chan
 object's Cryptomatte object id, 0 for volumes); flattening it gives the beauty without the
 background. Its colors are converted the way husk converts the beauty EXR: from scene linear to
 the color space of the OCIO file rule for the deep file's path (Linear Rec.709 for `.exr` files
-in Houdini's configurations, also when scene linear is ACEScg), or to the Output Color Space set
+in Houdini's configurations, also when scene linear is ACEScg; no conversion when only the
+Default rule matches, as in the cg configuration), or to the Output Color Space set
 on the deep product (`driver:parameters:husk:output_colorspace`) or on its first render var
 (`driver:parameters:aov:husk:output_colorspace`, which wins); Source Color Space
 (`source_colorspace`) is read the same way. The file is tagged with that space
