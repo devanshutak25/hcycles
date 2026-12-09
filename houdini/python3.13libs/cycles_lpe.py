@@ -159,6 +159,12 @@ def set_row(node, index, row):
 
 # Callbacks of the LOP
 
+def _status(text, severity):
+    """The status bar message, or nothing without a UI (hython, husk: add_pack from scripts)."""
+    if hou.isUIAvailable():
+        hou.ui.setStatusMessage(text, severity)
+
+
 def add_pack(node):
     """Append the rows of the chosen pack, but the names the list has already."""
     pack = packs().get(node.parm("lpe_pack").evalAsString())
@@ -173,8 +179,8 @@ def add_pack(node):
         set_row(node, first + i, row)
     skipped = len(pack["lpes"]) - len(new)
     if skipped:
-        hou.ui.setStatusMessage("%d of %s are in the list already" % (skipped, pack["name"]),
-                                hou.severityType.Message)
+        _status("%d of %s are in the list already" % (skipped, pack["name"]),
+                hou.severityType.Message)
 
 
 def on_name(kwargs):
@@ -201,11 +207,11 @@ def on_expr(kwargs):
         return
     error = check(text)
     if error:
-        hou.ui.setStatusMessage("Custom LPE %s (%s) renders black: %s"
-                                % (name.eval() or index, text, error), hou.severityType.Warning)
+        _status("Custom LPE %s (%s) renders black: %s" % (name.eval() or index, text, error),
+                hou.severityType.Warning)
     elif error == "":
-        hou.ui.setStatusMessage("Custom LPE %s: %s is valid" % (name.eval() or index, text),
-                                hou.severityType.Message)
+        _status("Custom LPE %s: %s is valid" % (name.eval() or index, text),
+                hou.severityType.Message)
 
 
 def save_pack(node):
