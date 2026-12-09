@@ -240,7 +240,8 @@ frame to frame.
 Without a GPU, driver or NGX runtime that supports DLSS Ray Reconstruction, the render uses
 OpenImageDenoise and the log says why (`DLSS is not supported by this GPU or driver, denoising with
 OpenImageDenoise instead`). Light groups and light passes stay noisy with DLSS, as in the viewport.
-Large renders that Cycles splits into tiles are denoised without history.
+Large renders that Cycles splits into tiles keep the history too: the full image is denoised once
+after its last tile.
 
 In our tests (16-frame camera orbit, 4 and 16 samples) DLSS flickered 8-13 % less than
 OpenImageDenoise once it had a few frames of history, with a slightly larger error against a
