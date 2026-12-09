@@ -676,7 +676,7 @@ LAYOUT = [
               "by default. Off ignores the Karma properties. Real caustics where Karma's Enable "
               "Caustics is on, and on Cast Shadow Caustics (MNEE) objects. Turn Refractive off "
               "to not count the light through glass twice on area and dome lights."),
-        ], open=True),
+        ]),
         P("Fast GI Approximation", [
             S("cycles:fast_gi", "Fast GI Approximation",
               "Approximate diffuse indirect light with background tinted ambient occlusion. This "
@@ -713,7 +713,7 @@ LAYOUT = [
               "long render times with big objects or small step sizes.",
               range=(2, 65536, True, False),
               hidewhen="{ cycles:integrator:volume_ray_marching == 0 }"),
-        ]),
+        ], open=True),
         P("Curves", [
             S("cycles:curve_shape", "Shape",
               "Form of curves. Rounded Ribbons render curves as flat ribbons with rounded normals, "
@@ -822,7 +822,7 @@ LAYOUT = [
               "memory (2^steps + 1 motion samples over the shutter, like Blender's object "
               "motion steps).",
               range=(1, 7, True, True)),
-        ], toggle="cycles:integrator:motion_blur"),
+        ], open=True, toggle="cycles:integrator:motion_blur"),
     ]),
     T("Film", [
         S("cycles:film:exposure", "Exposure",
@@ -835,7 +835,7 @@ LAYOUT = [
               "Pixel filter width.",
               range=(0.01, 10, True, False),
               hidewhen="{ cycles:film:filter_type == box }"),
-        ], open=True),
+        ]),
         P("Transparent", [
             S("cycles:background:transparent", "Transparent",
               "World background is transparent, for compositing the render over another "
@@ -890,7 +890,7 @@ LAYOUT = [
             S("cycles:threads", "Threads",
               "Number of CPU threads to use. 0 uses all cores.",
               range=(0, 64, True, False)),
-        ], open=True),
+        ]),
         P("Viewport", [
             S("cycles:use_resolution_divider", "Start at Low Resolution",
               "Render the first samples after a change at a lower resolution, for faster "
@@ -936,7 +936,7 @@ LAYOUT = [
               "Smallest number of instances of a prototype that uses an instance array.",
               range=(1, 100000, True, False),
               disablewhen="{ cycles:instance_arrays == 0 }"),
-        ], open=True),
+        ]),
         P("Texture Cache", [
             S("cycles:use_texture_cache", "Texture Cache",
               "Use tiled and mipmapped .tx files, loading only the tiles and mip levels the "
@@ -948,7 +948,7 @@ LAYOUT = [
             S("cycles:texture_cache_path", "Cache Directory",
               "Directory of the cache files, absolute or relative to each image. Empty uses a "
               "blender_tx folder next to each image. Changing it restarts the render."),
-        ], open=True, toggle="cycles:use_texture_cache"),
+        ], toggle="cycles:use_texture_cache"),
         P("Farm", [
             S("cycles:abort_no_gpu", "Abort Without GPU",
               "Fail the husk render when it would run on the CPU because no GPU device of the "
@@ -956,7 +956,7 @@ LAYOUT = [
             S("cycles:abort_missing_texture", "Abort on Missing Textures",
               "Fail the husk render when an image texture, environment or light texture file "
               "(or UDIM tile) does not exist, instead of rendering it magenta."),
-        ], open=True),
+        ]),
     ]),
     T("Bake", [
         S("cycles:bake_object", "Bake Object",
