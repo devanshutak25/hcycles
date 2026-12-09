@@ -673,7 +673,10 @@ it into a Cycles shader graph.
   have no dispersion). `transmission_extra_roughness` is added to `specular_roughness` for the
   refraction only, through the Principled BSDF's Transmission Roughness (see
   [The shader nodes](#the-shader-nodes)); the reflection keeps `specular_roughness`.
-  `coat_affect_color` darkens and saturates the diffuse and subsurface colors under the coat
+  `coat_color` tints everything under the coat by the same amount at every angle (`coat` blends
+  it in), as the graph and Karma; the Principled BSDF's own Coat Tint is the color at normal
+  incidence and darkens towards grazing angles (`open_pbr_surface` keeps that, as its
+  specification). `coat_affect_color` darkens and saturates the diffuse and subsurface colors under the coat
   (approximated for a metalness between 0 and 1), and `coat_affect_roughness` roughens the
   specular, metal and transmission under it. `coat_anisotropy` and `coat_rotation` are ignored
   with a warning (the Cycles coat is isotropic). `opacity` is used as its luminance, as in the
