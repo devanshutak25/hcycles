@@ -24,7 +24,8 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - Principled BSDF **Transmission Roughness**, also used for MaterialX `standard_surface`, which now reads all of its
   inputs ([materials.md](doc/materials.md)).
 - **Layered BSDF** node: exact stochastic layering of a coat over a base, with Energy Compensation; MaterialX `layer`
-  nodes use it with `HD_CYCLES_MTLX_LAYER_EXACT=1`. **Diffuse Roughness**: an Oren-Nayar diffuse base.
+  nodes of a coat over a diffuse or metal base use it by default (`HD_CYCLES_MTLX_LAYER_EXACT=0` for Karma parity,
+  which renders a coated diffuse brighter). **Diffuse Roughness**: an Oren-Nayar diffuse base.
 - **Ptex** textures in the Image Texture node, with SVM and OSL ([materials.md](doc/materials.md#ptex-textures)).
   Triangle-type files (Loop-subdivided assets) on triangle meshes, with or without bilinear or Catmull-Clark
   subdivision.

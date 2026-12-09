@@ -261,7 +261,7 @@ BSDF with Multiscatter GGX, the diffuse base like the Diffuse BSDF's Oren-Nayar)
 under a coat of roughness 0.7 reflects about 56 %). The stack is opaque. It renders with SVM and OSL, on the
 CPU and the GPU, and costs more than the Principled BSDF's coat.
 
-MaterialX `layer` nodes reach it with `HD_CYCLES_MTLX_LAYER_EXACT=1` (see
+MaterialX `layer` nodes of a coat over a diffuse or metal base reach it by default (`HD_CYCLES_MTLX_LAYER_EXACT=0` turns it off, see
 [MaterialX](#materialx-and-karma-materials), BSDF layering).
 
 ### Raycast node
@@ -785,7 +785,8 @@ it into a Cycles shader graph.
   Karma do (`baseColor` squared through a closed object); `disney_bsdf_2015` tints by its square
   root, as pbrt-v3. A partly transmissive `disney_principled` also squares the base color of its
   diffuse, subsurface and metal in proportion to `specTrans`.
-- BSDF layering (`layer`, LamaLayer): the base is weighted by the throughput of the top, 1 - its
+- BSDF layering (`layer`, LamaLayer): a `layer` of a coat over a diffuse or metal base is exact by default (below);
+  LamaLayer and other stacks weight the base by the throughput of the top, 1 - its
   directional albedo from MaterialX's fits (GGX for `dielectric_bsdf` and `generalized_schlick_bsdf` R,
   Zeltner for `sheen_bsdf`, without tint or color). Conductor, diffuse, translucent and subsurface tops
   hide the base. As in Karma, a base under `dielectric_bsdf` or `generalized_schlick_bsdf` T or RT is not
@@ -794,13 +795,15 @@ it into a Cycles shader graph.
   the throughputs as MaterialX; `multiply` (LamaLayer's `topMix`) scales the albedo of the top as
   MaterialX's OSL, with each channel of the weight clamped to 0..1 (then averaged), so `topMix` 0 is the base alone (Karma 22.0.429 renders black there). Cycles'
   multiscatter GGX can differ from the fit by a few % at high roughness (untested).
-  With `HD_CYCLES_MTLX_LAYER_EXACT=1`, a `layer` of `dielectric_bsdf` R (white tint, no thin film,
+  By default (`HD_CYCLES_MTLX_LAYER_EXACT=0` turns it off), a `layer` of `dielectric_bsdf` R (white tint, no thin film,
   no retroreflection, no normal of its own) over `oren_nayar_diffuse_bsdf`, `burley_diffuse_bsdf`
   (their `roughness` as the Diffuse Roughness: Oren-Nayar, energy compensated with the node's switch even when the
   base's own `energy_compensation` is off) or `conductor_bsdf` (Schlick from the complex IOR) becomes one
   [Layered BSDF node](#layered-bsdf-node) with Energy Compensation, as MaterialX's
   `dielectric_bsdf` is energy compensated; a coat `weight` below 1 mixes in the base alone. Other
-  stacks keep the weighting above.
+  stacks keep the weighting above. The exact layering is more physical than Karma's (light bouncing between coat
+  and base darkens and saturates the base), so a coated diffuse renders darker than in Karma; set
+  `HD_CYCLES_MTLX_LAYER_EXACT=0` for Karma parity.
 - `scatter_mode`: `dielectric_bsdf` T is a Refraction BSDF weighted by 1 - Fresnel and RT a Glass
   BSDF. `generalized_schlick_bsdf` T is that refraction with the IOR of the average `color0`, RT
   the Metallic BSDF (F82) plus that refraction (untested).
