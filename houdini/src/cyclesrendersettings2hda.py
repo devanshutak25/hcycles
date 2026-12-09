@@ -4,7 +4,7 @@ Generate the Cycles Render Settings LOP.
 
 Usage:
     hython cyclesrendersettings2hda.py --json <render_settings.json> --ds-dir <soho/parameters>
-        --hda-install-dir <output_dir>
+        --hda-install-dir <output_dir> [--no-dlss]
 
 Like the Karma Render Settings LOP, this creates the render settings, render product and render
 var prims for rendering with Cycles in one node: output picture, camera and resolution at the top,
@@ -1023,7 +1023,8 @@ def aov_parameters(passes_folder):
         "lightgroups_denoise", "Denoise Light Groups", default_value=False,
         help="Denoise the light group render vars too when Denoise is on (OpenImageDenoise or "
              "OptiX, with the beauty's albedo and normal). Their sum stays close to the "
-             "denoised beauty. Not with DLSS or the denoiser upscale."))
+             "denoised beauty." + (" Not with DLSS or the denoiser upscale."
+                                   if rendersettings2ds.WITH_DLSS else "")))
     groups = hou.FolderParmTemplate("lightgroups", "Light Groups",
                                     folder_type=hou.folderType.MultiparmBlock)
     groups.setHelp("A Combined_<name> render var per light group: the light of the lights, "
@@ -1211,7 +1212,11 @@ def main():
     parser.add_argument("--ds-dir", required=True,
                         help="Directory with HdCyclesPlugin_Global.ds (soho/parameters)")
     parser.add_argument("--hda-install-dir", required=True, help="Directory to write the HDA to")
+    parser.add_argument("--no-dlss", action="store_true", help="Build without DLSS: no DLSS UI")
     args = parser.parse_args()
+
+    if args.no_dlss:
+        rendersettings2ds.drop_dlss()
 
     sockets = rendersettings2ds.load_sockets(args.json)
     os.makedirs(args.hda_install_dir, exist_ok=True)

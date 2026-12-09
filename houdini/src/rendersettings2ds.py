@@ -4,6 +4,7 @@ Generate the Houdini render settings UI for Cycles from render_settings.json.
 
 Usage:
     hython rendersettings2ds.py --json <render_settings.json> --ds-install-dir <output_dir>
+        [--no-dlss]
 
 Houdini looks for dialog scripts named after the render delegate plugin in
 $HOUDINI_PATH/soho/parameters:
@@ -1644,6 +1645,44 @@ def settings(items=LAYOUT):
             yield item
 
 
+# Builds without DLSS (--no-dlss, the shareable zip) leave it out of the UI: its name is an NVIDIA
+# mark. Help of the settings that stay, without the DLSS sentences.
+WITH_DLSS = True
+NO_DLSS_HELP = {
+    "cycles:integrator:denoiser_type": "Denoiser to use. OptiX requires an NVIDIA GPU.",
+    "cycles:preview_scrambling_distance":
+        "Use the scrambling distance in the viewport too. Faster but may flicker.",
+    "cycles:denoising_input_passes":
+        "Passes used by the denoiser to distinguish noise from shader and geometry detail in "
+        "final renders (Blender's default Albedo and Normal). Final renders only: the viewport "
+        "uses Viewport Passes.",
+    "cycles:preview_denoising_input_passes":
+        "Passes used by the denoiser to distinguish noise from shader and geometry detail in "
+        "the viewport (Blender's default Albedo).",
+}
+
+
+def drop_dlss(items=None):
+    """Remove the DLSS menu item, the DLSS-only settings and DLSS help from the layout."""
+    global WITH_DLSS
+    WITH_DLSS = False
+    MENU_ITEMS["cycles:integrator:denoiser_type"].pop("dlss", None)
+    if items is None:
+        items = LAYOUT
+    dlss_only = "{ cycles:integrator:denoiser_type != dlss }"
+    items[:] = [item for item in items if item.get("hidewhen") != dlss_only]
+    for item in items:
+        if "panel" in item:
+            drop_dlss(item["items"])
+            continue
+        if item["hidewhen"] == "{ cycles:integrator:denoiser_type == dlss }":
+            item["hidewhen"] = None
+        item["help"] = NO_DLSS_HELP.get(item["name"], item["help"])
+        text = "%s %s %s %s %s" % (item["name"], item["label"], item["help"], item["hidewhen"],
+                                  item["disablewhen"])
+        assert "dlss" not in text.lower(), "DLSS left in %s" % item["name"]
+
+
 def load_sockets(json_path):
     """Map "cycles:<node>:<socket>" names to socket descriptions."""
     with open(json_path, "r") as f:
@@ -1916,8 +1955,11 @@ def main():
     parser.add_argument("--json", required=True, help="Path to render_settings.json")
     parser.add_argument("--ds-install-dir", required=True,
                         help="Directory to write the dialog scripts to (soho/parameters)")
+    parser.add_argument("--no-dlss", action="store_true", help="Build without DLSS: no DLSS UI")
     args = parser.parse_args()
 
+    if args.no_dlss:
+        drop_dlss()
     sockets = load_sockets(args.json)
     check_blender_defaults(sockets)
     os.makedirs(args.ds_install_dir, exist_ok=True)

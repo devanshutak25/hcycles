@@ -107,6 +107,11 @@ else()
   set(HYTHON_EXECUTABLE "${HOUDINI_ROOT}/bin/hython")
 endif()
 
+# Builds without DLSS (the shareable zip) show no DLSS in the UI: its name is an NVIDIA mark.
+if(NOT (WITH_DLSS AND DLSS_FOUND))
+  set(_no_dlss --no-dlss)
+endif()
+
 install(CODE "
   message(STATUS \"Generating Cycles shader HDAs\")
   execute_process(
@@ -128,6 +133,7 @@ install(CODE "
             \"${CMAKE_CURRENT_SOURCE_DIR}/src/rendersettings2ds.py\"
             --json \"${CMAKE_CURRENT_BINARY_DIR}/render_settings.json\"
             --ds-install-dir \"\${CMAKE_INSTALL_PREFIX}/houdini/soho/parameters\"
+            ${_no_dlss}
     RESULT_VARIABLE _ds_result
   )
   if(NOT _ds_result EQUAL 0)
@@ -141,6 +147,7 @@ install(CODE "
             --json \"${CMAKE_CURRENT_BINARY_DIR}/render_settings.json\"
             --ds-dir \"\${CMAKE_INSTALL_PREFIX}/houdini/soho/parameters\"
             --hda-install-dir \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\"
+            ${_no_dlss}
     RESULT_VARIABLE _lop_result
   )
   if(NOT _lop_result EQUAL 0)
@@ -194,3 +201,4 @@ install(CODE "
   # Houdini backs up an HDA file on every edit of its definition; the generators make hundreds.
   file(REMOVE_RECURSE \"\${CMAKE_INSTALL_PREFIX}/houdini/otls/backup\")
 ")
+unset(_no_dlss)
