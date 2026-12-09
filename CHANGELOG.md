@@ -35,8 +35,8 @@ after the first documented builds (December 2026).
 **Karma compatibility**
 - **Light path expressions** in Karma's syntax through a Cycles LPE engine: events, labels, `B`, `A`, `!`,
   `holdout;` and `unoccluded;` prefixes, Karma's AOV presets, Split per LPE Tag, unshadowed and shadow AOVs
-  ([aovs.md](doc/aovs.md#light-path-expressions)). LPE preset packs and **Custom LPEs** on the Cycles Render
-  Settings LOP; rows whose name another render var took are skipped with a warning.
+  ([aovs.md](doc/aovs.md#light-path-expressions)). LPE preset packs and **Extra Render Vars** on the Cycles
+  Render Settings LOP; rows whose name another render var took are skipped with a warning.
 - **Deep EXR** output like Karma's Deep Camera Map: volumes, object ids, holdouts, shadow catchers, world volumes,
   Gaussian splats ([render-settings.md](doc/render-settings.md)). Deep colours in the OCIO file rule space of the
   output path, World Volume Depth.
@@ -84,6 +84,19 @@ after the first documented builds (December 2026).
 - F1 help on every Cycles node, linking to this manual online; F1 pages for shaders loaded in the Cycles Script
   node; help on the Cycles shelf tools. The manual is installed with the plugin (`hdCycles\doc`).
 - Own icon instead of Blender's logo.
+- The **AOVs** tab of the Cycles Render Settings LOP is laid out like Karma's: Karma's sections and labels, one AOV
+  per row with Split per LPE Tag beside it, AOVs Enabled (with a note above 24) and Quick Select (None, Beauty
+  Breakdown, Utility, All Common). **Extra Render Vars** add rows of light path expressions (with presets), shader
+  AOVs, primvars or any Cycles pass, with a status check of each expression. Advanced holds the LPE tag options,
+  the debug AOVs and Blender's light passes ([aovs.md](doc/aovs.md#passes-on-the-cycles-render-settings-lop)).
+- The most used sections start open: Volumes and Motion Blur in the render settings; Emission (Principled BSDF,
+  OpenPBR BSDF, Volume Coefficients) and Absorption / Scatter (Volume Coefficients) in the shader nodes. Caustics,
+  Pixel Filter, Threads, Acceleration Structure, Texture Cache, Farm, Thin Film, Sheen, Fuzz and Texture Mapping
+  start closed. Renders and authored USD do not change.
+- Builds without DLSS (the shareable zip) have no DLSS in the user interface nor in the installed manual; a scene
+  saved with the DLSS denoiser renders with OpenImageDenoise and the log says DLSS is not in the build.
+- Warnings meant for developers, such as a Debug Render Time AOV rendered on the GPU (0 there), print only with
+  `HD_CYCLES_DEBUG_WARNINGS=1` ([rendering.md](doc/rendering.md)).
 
 ### Changed
 
@@ -97,7 +110,7 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - Cryptomatte manifests leave out lights and unused shaders.
 - MaterialX: an uncompensated Oren-Nayar diffuse is MaterialX's qualitative model, and `standard_surface` diffuse
   has no energy compensation, as in MaterialX.
-- Custom LPE render vars come last in the render product.
+- Extra Render Vars come last in the render product.
 - MaterialX `standard_surface` metal is the conductor of its MaterialX graph (`artistic_ior`), brighter towards
   grazing angles like Karma's; `HD_CYCLES_MTLX_METAL_F82=1` restores the earlier look.
 - Polygon meshes without normals are smooth, with sharp edges where the faces turn more than Karma's Cusp Angle
@@ -108,6 +121,14 @@ These change how existing scenes render (see also the README, [Look changes](REA
   ([render-settings.md](doc/render-settings.md)).
 - Viewport sync deferral is off by default (`HD_CYCLES_DEFER_SYNC=1` turns it on).
 
+### Removed
+
+- Cycles Render Settings LOP: the Custom LPEs, Shader AOV and Primvar AOV lists (Extra Render Vars replace them:
+  in old scenes those parameters are gone, add the rows again), and the Diffuse, Glossy and Transmission Color
+  toggles (the same images as the albedo AOVs; or use a Cycles Pass Extra Render Var).
+- Cycles' GPL-2.0 `atomic_ops` code and its jemalloc-derived headers: atomic operations use C++20
+  `std::atomic_ref`, as in Blender's Cycles. Renders do not change.
+
 ### Fixed
 
 - Holes of subdivision meshes (USD hole indices) were rendered.
@@ -115,6 +136,11 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - MaterialX `standard_surface`: `coat_color` tints the layers below the coat equally at every angle, as Karma
   (coloured coats were up to 10 % darker at grazing angles).
 - Viewport: no more UI stalls of 0.1-0.5 s per update with many AOVs bound.
+- Viewport Pixel Size 2x / 4x / 8x with viewport denoising showed a black viewport with a distorted strip at the
+  bottom in scenes with a dome light, a depth AOV, a Render Region or light mix; with a Pixel Size these viewports
+  also did not update until the render finished.
+- With a dome light (or a Render Region or light mix) the viewport did not follow a transform drag or a tumble
+  live, only when the handle was released: the low resolution start of each change is now shown.
 - Left-handed subdivision meshes rendered inside out; invalid mesh and curve data from the scene no longer crash
   or corrupt renders.
 - UsdUVTexture wrap modes, UDIM tile edges and connected scale / bias.
