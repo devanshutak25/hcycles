@@ -53,6 +53,7 @@ Environment variables that help with `husk`:
 | `CYCLES_LIGHT_TREE_VERIFY=1` | After each light tree refit, build the tree again and compare the energies (for tests; slow) |
 | `CYCLES_LIGHT_OBJECT_GEOMETRY_UPDATE=1` | Light-only edits also run the geometry update, as in earlier builds (for comparisons) |
 | `CYCLES_OPTIX_BVH_TEMP_PER_BUILD=1` | OptiX allocates the temporary memory of each BVH build on its own instead of reusing it (for comparisons) |
+| `HD_CYCLES_DEBUG_WARNINGS=1` | Print warnings meant for developers: a Debug Render Time AOV rendered on the GPU (0 there, Cycles times CPU rendering only) |
 | `HD_CYCLES_DEBUG_SKY=1` | Print how each dome light, generic light and Karma sky atmosphere reaches the delegate, and whether it is read as a Karma sky (for Karma Physical Sky bug reports) |
 
 **Threads:** the **Threads** setting (`cycles:threads`, Performance panel) limits the CPU threads

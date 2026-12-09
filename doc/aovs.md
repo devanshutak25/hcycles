@@ -298,7 +298,7 @@ them is rendered and they are hidden (they keep their state).
 | Toggle | Render var | Cycles pass | Contents |
 |---|---|---|---|
 | Sample Count | `Debug Sample Count` | `sample_count` | Samples taken per pixel as a fraction of the render's samples, 0..1 (useful with adaptive sampling) |
-| Render Time | `Debug Render Time` | `render_time` | Render time per pixel in milliseconds. CPU only, like Blender's: 0 where the GPU renders (Cycles warns once) |
+| Render Time | `Debug Render Time` | `render_time` | Render time per pixel in milliseconds. CPU only, like Blender's: 0 where the GPU renders (with `HD_CYCLES_DEBUG_WARNINGS=1` Cycles warns once) |
 | Ray Count | `Debug Ray Count` | `ray_count` | Rays traced for the pixel: camera, bounce and transparent rays, and the shadow and AO rays of light sampling. A cost heatmap that works on the CPU and the GPU |
 | Indirect Ray Count | `Debug Indirect Ray Count` | `indirect_ray_count` | Bounce rays traced for the pixel: every ray after the camera ray and its transparent continuations, without shadow rays |
 | Volume Scatter, Volume Transmit, Volume Majorant | `VolumeScatter`, `VolumeTransmit`, `VolumeMajorant` | `volume_scatter`, `volume_transmit`, `volume_majorant` | Volume rendering: guiding scatter and transmit estimates, the majorant of null scattering, one float each |
