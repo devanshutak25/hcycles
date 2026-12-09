@@ -18,7 +18,9 @@ their grids from Houdini, so no files need to be written first.
 ## Shading volumes
 
 A volume without a material renders with Cycles' default volume shader, which shows the `density`
-field as white smoke, like Karma does. A volume shader that reads no field (a constant absorption
+field as white smoke, like Karma does. So does a volume whose material has no volume shader, such
+as a surface material inherited from a parent prim (Houdini's material thumbnail scene); Karma
+tints such a volume with the surface's base colour, Cycles does not. A volume shader that reads no field (a constant absorption
 or emission) fills the bounds of the density field (or of the first field), like Karma fills the
 field's extent.
 
