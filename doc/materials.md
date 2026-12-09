@@ -203,10 +203,14 @@ Ptex is part of the Houdini builds (`WITH_CYCLES_PTEX`, using Houdini's Ptex lib
 the Ptex sample files of ptex.us (teapot, pentagon, mixed quad/triangle mesh, holey cube, bunny).
 
 - **Quad-type and triangle-type files.** Triangle-type files (for example from Loop-subdivided
-  assets, like the bunny sample) need a mesh of triangles **without** render-time subdivision (Loop
-  meshes render without it anyway); on subdivided meshes, and on quads and n-gons, they render the
-  missing color. Each triangle texture is resampled to a square texture with the file's
-  resolution, so it looks slightly softer than the file at close range.
+  assets, like the bunny sample) need a mesh made only of triangles, with or without render-time
+  subdivision (Loop meshes render without it; bilinear and Catmull-Clark, adaptive or not, read
+  the file across the three sub-faces of each triangle). On a mesh without subdivision, quads and
+  n-gons render the missing color; on a subdivided mesh that mixes triangles with quads or n-gons
+  the file is read at the wrong faces. Each triangle texture is resampled to a square texture with
+  the file's resolution, so it looks slightly softer than the file at close range. On Catmull-Clark
+  meshes the texture follows the triangle linearly over each sub-face, while the surface is the
+  smooth limit surface, so it can sit slightly differently than in the painting application.
 - **Same faces as painted:** the mesh needs the face order and corner order the file was painted
   on (hole faces count too). Left-handed meshes (`orientation = leftHanded`) read the file like
   right-handed ones.
