@@ -1663,24 +1663,33 @@ NO_DLSS_HELP = {
 
 
 def drop_dlss(items=None):
-    """Remove the DLSS menu item, the DLSS-only settings and DLSS help from the layout."""
+    """Remove the DLSS menu item, the DLSS-only settings and DLSS help from the layout.
+
+    The Cycles Render Settings LOP keeps the DLSS-only settings as invisible parameters without
+    their labels, so scenes saved with DLSS load without "unrecognized parameter" warnings.
+    """
     global WITH_DLSS
     WITH_DLSS = False
     MENU_ITEMS["cycles:integrator:denoiser_type"].pop("dlss", None)
-    if items is None:
-        items = LAYOUT
     dlss_only = "{ cycles:integrator:denoiser_type != dlss }"
-    items[:] = [item for item in items if item.get("hidewhen") != dlss_only]
-    for item in items:
-        if "panel" in item:
-            drop_dlss(item["items"])
+    for panel in LAYOUT if items is None else items:
+        if "panel" not in panel:
             continue
-        if item["hidewhen"] == "{ cycles:integrator:denoiser_type == dlss }":
-            item["hidewhen"] = None
-        item["help"] = NO_DLSS_HELP.get(item["name"], item["help"])
-        text = "%s %s %s %s %s" % (item["name"], item["label"], item["help"], item["hidewhen"],
-                                  item["disablewhen"])
-        assert "dlss" not in text.lower(), "DLSS left in %s" % item["name"]
+        dropped = [item for item in panel["items"] if item.get("hidewhen") == dlss_only]
+        panel["items"][:] = [item for item in panel["items"] if item not in dropped]
+        panel["legacy"] = tuple(panel["legacy"]) + tuple(
+            dict(item, label="Unused", help="Not used by this build.", hidewhen=None,
+                 disablewhen=None, lop_only=True) for item in dropped)
+        drop_dlss(panel["items"])
+        for item in panel["items"]:
+            if "panel" in item:
+                continue
+            if item["hidewhen"] == "{ cycles:integrator:denoiser_type == dlss }":
+                item["hidewhen"] = None
+            item["help"] = NO_DLSS_HELP.get(item["name"], item["help"])
+            text = "%s %s %s %s %s" % (item["name"], item["label"], item["help"],
+                                      item["hidewhen"], item["disablewhen"])
+            assert "dlss" not in text.lower(), "DLSS left in %s" % item["name"]
 
 
 def load_sockets(json_path):
@@ -1807,6 +1816,8 @@ class Writer:
                             parent_conditions if is_toggle else conditions)
         if self.mode != "viewport":
             for setting in panel["legacy"]:
+                if setting.get("lop_only") and self.mode != "lop":
+                    continue
                 self.write_parm(dict(setting, invisible=True), name, depth + 1, [])
         self.lines.append(indent + "}")
 
