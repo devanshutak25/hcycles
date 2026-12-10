@@ -205,6 +205,8 @@ These are the open limits of the current version that affect users.
   visible. Animated angles in hip files saved before angles were shown in degrees stay in radians.
   The Raycast node has 4 attribute slots.
 - Some shader nodes show their inputs in an unexpected order in the network editor.
+- Subsurface scattering needs meshes: points and curves render subsurface materials as diffuse, on
+  the CPU and the GPU alike.
 
 **OSL**
 

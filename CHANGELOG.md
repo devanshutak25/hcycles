@@ -172,6 +172,9 @@ These change how existing scenes render (see also the README, [Look changes](REA
   spaces, vector2 math, Karma Hair, Fur and Melanin.
 - Material bindings for the full purpose were ignored.
 - Rough refraction evaluated for directions it cannot reach (also fixed in Blender's Cycles).
+- Subsurface scattering on points and curves: OptiX rendered points about 40 % too dark and curves were near black
+  on every device. Points and curves now render subsurface materials as diffuse, the same on the CPU and the GPU
+  ([troubleshooting.md](doc/troubleshooting.md#known-issues)).
 - OptiX: surfaces touching the ray origin missed; hits behind the origin of curves, points and shadow rays.
 - DLSS: crash in the guiding pass, jitter half a pixel off, motion pass with the upscale.
 - OpenImageDenoise halos on denoised light passes.
