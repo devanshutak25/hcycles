@@ -803,7 +803,6 @@ def extra_render_vars_folder():
         ("save", "Save as Preset...", "save_pack(kwargs['node'])",
          "Save the enabled render vars as a preset in $HOUDINI_USER_PREF_DIR/lpe_presets, listed "
          "in Presets from then on."),
-        ("clear", "Clear", "clear(kwargs['node'])", "Remove every render var of the list."),
     ]
     for i, (name, label, call, help) in enumerate(buttons):
         button = hou.ButtonParmTemplate(

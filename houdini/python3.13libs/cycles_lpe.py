@@ -269,16 +269,6 @@ def add_pack(node, replace=False):
                 hou.severityType.Message)
 
 
-def clear(node):
-    """Remove every row, after asking when there is a UI."""
-    count = node.parm("extrarendervars")
-    if count.eval() and hou.isUIAvailable() and hou.ui.displayMessage(
-            "Remove all %d extra render vars?" % count.eval(), buttons=("Clear", "Cancel"),
-            close_choice=1) != 0:
-        return
-    count.set(0)
-
-
 def _auto_name(source):
     """A render var name from a source (a primvar, pass, AOV or expression)."""
     return re.sub(r"\W+", "_", source).strip("_")

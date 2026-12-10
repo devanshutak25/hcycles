@@ -186,7 +186,7 @@ a group ends with it (`(C<RD>L)|(C<RG>L)` is `C<RD>L`). Write a choice of single
 
 **Presets** + **Add** appends a preset's rows (names the list has are skipped), **Replace** makes the
 list the preset's rows, **Save as Preset...** writes the enabled rows to
-`$HOUDINI_USER_PREF_DIR/lpe_presets/<name>.json`, and **Clear** removes every row (after asking).
+`$HOUDINI_USER_PREF_DIR/lpe_presets/<name>.json`. The list's own **Clear** button removes every row.
 
 Packs are JSON files in the `lpe_presets` folder of any `HOUDINI_PATH` entry; a pack found earlier
 on the path replaces a later one of the same name, so a studio can replace a shipped pack:
