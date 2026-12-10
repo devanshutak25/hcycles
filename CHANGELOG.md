@@ -154,6 +154,7 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - Viewport: edits stalled the Houdini UI while Cycles updated the scene (for example the light tree after an
   emissive material edit) with the scene index observer: its material and geometry syncs no longer run on the UI
   thread when nothing was added or removed.
+- Reload Textures now re-reads the wrap mode stored in texture files.
 - Viewport Pixel Size 2x / 4x / 8x with viewport denoising showed a black viewport with a distorted strip at the
   bottom in scenes with a dome light, a depth AOV, a Render Region or light mix; with a Pixel Size these viewports
   also did not update until the render finished.
