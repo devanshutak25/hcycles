@@ -414,7 +414,11 @@ Full history: the `hc/core` and `hc/hydra` branches of the Cycles fork, and this
 Cycles is licensed under the Apache License 2.0, see [cycles/LICENSE](cycles/LICENSE). Cycles is developed by the Blender
 Foundation and contributors ([cycles/AUTHORS](cycles/AUTHORS)); the Houdini Hydra integration builds on the work of
 [cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles). Houdini is a product of SideFX; this project
-is not affiliated with SideFX or the Blender Foundation.
+is not affiliated with or endorsed by SideFX, the Blender Foundation or NVIDIA.
+
+This software uses NVIDIA OptiX, provided by NVIDIA Corporation. NVIDIA, OptiX and CUDA are trademarks and/or
+registered trademarks of NVIDIA Corporation in the U.S. and other countries. Other company and product names may be
+trademarks of the respective companies with which they are associated.
 
 The viewport studio light HDRIs in `houdini/studiolights/world` are Blender's studio lights, CC0 by
 Greg Zaal for [Poly Haven](https://polyhaven.com) (see their `license.txt`).

@@ -94,4 +94,9 @@ render on the CPU.
 Cycles is developed by the Blender Foundation and contributors and is licensed under the Apache
 License 2.0. The Houdini integration builds on the hdCycles work of Christopher Hosken
 (`cjhosken/hdCycles`). Houdini is a product of SideFX. This project is not affiliated with or
-endorsed by SideFX or the Blender Foundation.
+endorsed by SideFX, the Blender Foundation or NVIDIA.
+
+This software uses NVIDIA OptiX, provided by NVIDIA Corporation. NVIDIA, OptiX and CUDA are
+trademarks and/or registered trademarks of NVIDIA Corporation in the U.S. and other countries.
+Other company and product names may be trademarks of the respective companies with which they
+are associated.
