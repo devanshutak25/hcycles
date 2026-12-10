@@ -32,7 +32,8 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
   textures, coat, displacement and dispersion fitted to Karma's ([materials.md](doc/materials.md)). Noise, input
   and vector displacement.
 - MaterialX: every Houdini 22 MaterialX node checked against Karma (MaterialX TestSuite included); many fixes, see
-  Fixed. OpenPBR 1.2 inputs (specular haze, retroreflectivity, emission weight) behind `HD_CYCLES_MTLX_OPENPBR_12=1`.
+  Fixed. OpenPBR 1.2 inputs (specular haze, retroreflectivity, emission weight) behind `HD_CYCLES_MTLX_OPENPBR_12=1`;
+  the coat darkening follows the specular haze (the haze roughness), with SVM and OSL.
   MaterialX Oren-Nayar `energy_compensation`, also with OSL shading.
 - Warnings for MaterialX inputs the translation ignores.
 - OSL Script nodes: string inputs with `filename` widget metadata load through Cycles' image manager, so a
