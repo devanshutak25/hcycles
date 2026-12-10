@@ -151,6 +151,9 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - MaterialX `standard_surface`: `coat_color` tints the layers below the coat equally at every angle, as Karma
   (coloured coats were up to 10 % darker at grazing angles).
 - Viewport: no more UI stalls of 0.1-0.5 s per update with many AOVs bound.
+- Viewport: edits stalled the Houdini UI while Cycles updated the scene (for example the light tree after an
+  emissive material edit) with the scene index observer: its material and geometry syncs no longer run on the UI
+  thread when nothing was added or removed.
 - Viewport Pixel Size 2x / 4x / 8x with viewport denoising showed a black viewport with a distorted strip at the
   bottom in scenes with a dome light, a depth AOV, a Render Region or light mix; with a Pixel Size these viewports
   also did not update until the render finished.
