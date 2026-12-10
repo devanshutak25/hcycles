@@ -135,6 +135,8 @@ These change how existing scenes render (see also the README, [Look changes](REA
   Cycles commits of blender/blender). OpenPBR BSDF: the IOR is inverted at backfaces only for transmission, so the
   gloss and specular lobes seen from inside an object change. Holdout closures in a world shader are skipped when
   the background is evaluated. Film accumulation skips zero-value pass writes (faster, same images).
+- OSL `gettextureinfo()` reports `channels` as Cycles stores the image (an RGB 8-bit image reports 4) and now
+  answers `averagecolor` from the file's average colour metadata (`.tx`).
 
 ### Removed
 
