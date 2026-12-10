@@ -269,7 +269,7 @@ def add_pack(node, replace=False):
                 hou.severityType.Message)
 
 
-def _auto_name(source):
+def auto_name(source):
     """A render var name from a source (a primvar, pass, AOV or expression)."""
     return re.sub(r"\W+", "_", source).strip("_")
 
@@ -303,7 +303,7 @@ def on_source(kwargs):
     elif kind == "pass" and text in dict(PASSES):
         data_type.set(dict(PASSES)[text])
     if not name.eval().strip():
-        name.set(_auto_name(text))
+        name.set(auto_name(text))
 
 
 def save_pack(node):

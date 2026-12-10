@@ -503,6 +503,8 @@ def taken(name):
 
 SOURCE_TYPES = {"lpe": "lpe", "aov": "raw", "primvar": "primvar", "pass": "raw"}
 for i, name, source_type, source, data_type, split in extra:
+    # An empty name (a row set from Python) is filled from the source, like the Source callback
+    name = name or (cycles_lpe.auto_name(source) if cycles_lpe else Tf.MakeValidIdentifier(source))
     if not name or not source:
         warnings.append("Extra render var %%d needs a name and a source" %% i)
         continue
@@ -1292,9 +1294,9 @@ def main():
     test.parm("lightgroups").set(1)
     test.parm("lightgroup_name1").set("key")
     # Extra Render Vars of each source type come last; a row whose name a render var took is
-    # skipped (KNOWN_ISSUES #131)
+    # skipped (KNOWN_ISSUES #131), a row without a name is named after its source
     rows = [("AOV", "aov", "AOV"), ("Cd", "primvar", "Cd"), ("Combined_key", "lpe", "C<RD>L"),
-            ("mine", "lpe", "C<RD>L"), ("DiffDir", "pass", "diffuse_direct")]
+            ("mine", "lpe", "C<RD>L"), ("DiffDir", "pass", "diffuse_direct"), ("", "pass", "mist")]
     test.parm("extrarendervars").set(len(rows))
     for i, (name, source_type, source) in enumerate(rows, 1):
         test.parm("name%d" % i).set(name)
@@ -1304,9 +1306,9 @@ def main():
     if targets != [("beauty", "color", "raw"), ("combineddiffuse", "C<RD>.*L", "lpe"),
                    ("Depth", "depth", "raw"), ("Combined_key", "lightgroup:key", "raw"),
                    ("AOV", "AOV", "raw"), ("Cd", "Cd", "primvar"), ("mine", "C<RD>L", "lpe"),
-                   ("DiffDir", "diffuse_direct", "raw")]:
+                   ("DiffDir", "diffuse_direct", "raw"), ("mist", "mist", "raw")]:
         raise RuntimeError("Unexpected render vars %r" % targets)
-    if test.evalParm("aov_count") != 2 + 5 + 1:
+    if test.evalParm("aov_count") != 2 + 6 + 1:
         raise RuntimeError("AOVs Enabled is %d" % test.evalParm("aov_count"))
     test.parm("extrarendervars").set(0)
     # Debug AOVs: only with the section toggle
