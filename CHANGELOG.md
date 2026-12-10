@@ -115,6 +115,9 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - MaterialX: an uncompensated Oren-Nayar diffuse is MaterialX's qualitative model, and `standard_surface` diffuse
   has no energy compensation, as in MaterialX.
 - Extra Render Vars come last in the render product.
+- Sample Count, Render Time, Ray Count, Indirect Ray Count and Volume Scatter / Transmit / Majorant render only
+  with the new Debug AOVs toggle (AOVs > Advanced) on. In scenes saved before 1.0 these toggles keep their values
+  but render nothing until Debug AOVs is turned on.
 - MaterialX `standard_surface` metal is the conductor of its MaterialX graph (`artistic_ior`), brighter towards
   grazing angles like Karma's; `HD_CYCLES_MTLX_METAL_F82=1` restores the earlier look.
 - Polygon meshes without normals are smooth, with sharp edges where the faces turn more than Karma's Cusp Angle
