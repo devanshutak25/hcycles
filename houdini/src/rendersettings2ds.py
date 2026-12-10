@@ -87,6 +87,12 @@ SESSION_SETTINGS = {
         "enum_values": {"none": "None", "quality": "Quality", "balanced": "Balanced",
                         "performance": "Performance", "ultra_performance": "Ultra Performance"},
     },
+    # Its jitter: all samples at the frame's sub-pixel offset, or the pixel filter around it
+    "cycles:denoising_dlss_final_upscale_filter": {
+        "type": "menu",
+        "default": "point",
+        "enum_values": {"point": "Point", "pixel_filter": "Pixel Filter"},
+    },
     # Blender's viewport denoising prefilter and quality, final renders use the integrator's
     "cycles:preview_denoising_prefilter": {"type": "menu", "default": "fast",
                                            "enum_values": {"none": "None", "fast": "Fast",
@@ -612,6 +618,15 @@ LAYOUT = [
           "are scaled up from the lower resolution and look blocky.",
           hidewhen="{ cycles:integrator:denoiser_type != dlss }",
           disablewhen="{ cycles:denoising_dlss_final == 0 }"),
+        S("cycles:denoising_dlss_final_upscale_filter", "Final Upscale Filter",
+          "With Final Upscale Mode: how the samples of a frame spread around its sub-pixel "
+          "offset. Point puts every sample at the offset, which gives DLSS the sharpest "
+          "input. Pixel Filter spreads them with the Pixel Filter (type and width) around "
+          "the offset, which softens the image and its aliasing like a render without "
+          "upscaling.",
+          hidewhen="{ cycles:integrator:denoiser_type != dlss }",
+          disablewhen="{ cycles:denoising_dlss_final == 0 } "
+                      "{ cycles:denoising_dlss_final_upscale == none }"),
         S("cycles:preview_denoising_input_passes", "Viewport Passes",
           "Passes used by the denoiser to distinguish noise from shader and geometry "
           "detail in the viewport (Blender's default Albedo). DLSS uses its own passes.",

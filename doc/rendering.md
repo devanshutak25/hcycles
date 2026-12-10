@@ -260,7 +260,8 @@ husk render at a lower resolution and lets DLSS Ray Reconstruction denoise and u
 resolution of the render product: Quality renders at 1/1.5 of the resolution, Balanced at 0.58,
 Performance at 1/2, Ultra Performance at 1/3 (2.25, 3, 4 and 9 times fewer pixels, so as many times
 more samples in the same time). All samples of a frame go through one sub-pixel offset instead of the
-pixel filter; the offset moves from frame to frame (a Halton sequence of 8 x factor² frames, taken from
+pixel filter (**Final Upscale Filter** Point, the default; Pixel Filter spreads them with the pixel filter
+around the offset, softer); the offset moves from frame to frame (a Halton sequence of 8 x factor² frames, taken from
 the frame number, so a frame renders the same alone or in a sequence), and DLSS gathers the detail of
 the full resolution from the history. The same history rules apply as above: the first frames, and
 every frame with motion blur, are softer and show the aliasing of the lower resolution. Other AOVs
