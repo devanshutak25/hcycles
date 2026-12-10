@@ -241,6 +241,9 @@ These are the open limits of the current version that affect users.
 
 - Passes the viewport does not display refresh about 0.25 seconds after a change and then once per
   second.
+- Under heavy CPU load (for example a large compile running beside Houdini) a LOP edit may not
+  reach the viewport render. Change a parameter again, or restart the render from the viewport's
+  renderer menu.
 - With a dome light, transparent pixels show Houdini's environment map display.<!--dlss-->
 - DLSS needs an RTX GPU with driver 620 or newer and a build made with the DLSS SDK (the
   release zips are built without it, see
