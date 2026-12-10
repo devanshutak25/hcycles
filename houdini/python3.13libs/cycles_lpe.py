@@ -278,8 +278,9 @@ def on_source_type(kwargs):
     """The data type the new Source Type usually has."""
     node, index = kwargs["node"], _index(kwargs)
     source_type = node.parm("sourceType%d" % index).evalAsString()
-    node.parm("dataType%d" % index).set("float3" if source_type == "pass" and dict(PASSES).get(
-        node.evalParm("sourceName%d" % index).strip()) == "float3" else "color3f")
+    source = node.evalParm("sourceName%d" % index).strip()
+    node.parm("dataType%d" % index).set(
+        dict(PASSES).get(source, "color3f") if source_type == "pass" else "color3f")
 
 
 def on_source(kwargs):
