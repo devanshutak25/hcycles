@@ -36,7 +36,7 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
   MaterialX Oren-Nayar `energy_compensation`, also with OSL shading.
 - Warnings for MaterialX inputs the translation ignores.
 - OSL Script nodes: string inputs with `filename` widget metadata load through Cycles' image manager, so a
-  `<UDIM>` filename finds its tiles (from Blender's Cycles; *untested*).
+  `<UDIM>` filename finds its tiles (from Blender's Cycles).
 - The Cycles shader nodes are registered with USD's shader registry (Sdr discovery and parser plugins from
   Blender's Cycles Hydra), so `cycles_<node>` shader ids have typed inputs in USD.
 
