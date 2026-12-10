@@ -132,8 +132,9 @@ These change how existing scenes render (see also the README, [Look changes](REA
   ([render-settings.md](doc/render-settings.md)).
 - Viewport sync deferral is off by default (`HD_CYCLES_DEFER_SYNC=1` turns it on).
 - The Cycles core is synced with Blender's Cycles of December 2026 (blender/cycles `main` `21981b16b` and 15 later
-  Cycles commits of blender/blender). OpenPBR BSDF: the IOR is inverted at backfaces only for transmission, so the
-  gloss and specular lobes seen from inside an object change. Holdout closures in a world shader are skipped when
+  Cycles commits of blender/blender). OpenPBR BSDF: specular reflection on the back side of a surface no
+  longer inverts the IOR (only transmission does), so the gloss and specular lobes seen from inside an object or
+  through `geometry_opacity` < 1 change. Holdout closures in a world shader are skipped when
   the background is evaluated. Film accumulation skips zero-value pass writes (faster, same images).
 - OSL `gettextureinfo()` reports `channels` as Cycles stores the image (an RGB 8-bit image reports 4) and now
   answers `averagecolor` from the file's average colour metadata (`.tx`).
