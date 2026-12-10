@@ -64,7 +64,42 @@ Cycles Script node.
 |---|---|
 | `WITH_CYCLES_DEVICE_ONEAPI=ON`, `WITH_CYCLES_ONEAPI_BINARIES=OFF`, `CYCLES_ONEAPI_SYCL_TARGETS=spir64` | Intel GPUs. Uses the DPC++ compiler and Level Zero of Blender's precompiled libraries (`dpcpp`, `level-zero`); without `ocloc` (not in those libraries) only the SPIR-V kernel is built, which the Intel driver compiles on the first render. The plugin then needs `sycl8.dll`, so such a build is shipped only as the separate oneAPI zip, never in the standard one |
 | `WITH_CYCLES_PATH_GUIDING`, `openpgl_DIR` | Path guiding. The precompiled OpenPGL is static and fails to link next to a static Embree; either turn path guiding off or build OpenPGL as a shared library against Houdini's TBB. On by default since the guiding bias fix (KNOWN_ISSUES #30); CPU renders only |<!--dlss-->
-| `WITH_CYCLES_DLSS=ON`, `DLSS_SDK_ROOT` | DLSS viewport denoiser; needs the headers of the NVIDIA DLSS SDK 310.9.1 (only its `include` folder). The DLSS runtime comes with the NVIDIA driver (620 or newer) |<!--/dlss-->
+| `WITH_CYCLES_DLSS=ON`, `DLSS_SDK_ROOT` | DLSS Ray Reconstruction denoiser (off by default); see [Building with DLSS](#building-with-dlss) |<!--/dlss-->
+
+<!--dlss-->
+### Building with DLSS
+
+The hdCycles release zips are built without DLSS (`WITH_CYCLES_DLSS=OFF`, the default), so they have
+no DLSS denoiser, and no DLSS in the user interface or in the installed manual. The DLSS code is part of
+the source, and a build of your own can turn it on with your own copy of the NVIDIA DLSS SDK:
+
+1. Get the NVIDIA DLSS SDK 310.9.1 (<https://github.com/NVIDIA/DLSS>). Only its `include` folder is
+   needed to build.
+2. Add these options to the configure command above (CUDA must be on, `WITH_CYCLES_DEVICE_CUDA=ON`):
+
+   ```
+   -DWITH_CYCLES_DLSS=ON ^
+   -DDLSS_SDK_ROOT="<path to DLSS SDK>"
+   ```
+
+   `DLSS_SDK_ROOT` can also be an environment variable. `FindDLSS.cmake` looks for the headers in
+   `<DLSS_SDK_ROOT>/include`; if they are not found, the build goes on without DLSS. Check the
+   configure log, or `WITH_CYCLES_DLSS:BOOL=ON` in `CMakeCache.txt` and the **DLSS** item of the
+   Denoiser menu after the install.
+3. Build and install as usual. Nothing of the SDK is linked into or copied to the install: the
+   plugin loads the DLSS Ray Reconstruction runtime from the NVIDIA driver when DLSS is picked.
+
+At render time DLSS needs an NVIDIA RTX GPU and a driver of version 620 or newer, which brings the
+DLSS Ray Reconstruction runtime. With an older driver, put `nvngx_dlssd.dll` of the SDK (from its
+`lib\Windows_x86_64\rel` folder) in the root of the install, the `hdCycles` folder that holds `lib`,
+`shader` and `doc`: hdCycles asks NVIDIA's NGX to look for it there. Without either, DLSS falls back
+to another denoiser with a warning (see [rendering.md](rendering.md#denoising)).
+
+The DLSS SDK is NVIDIA's, under NVIDIA's licence. Getting it, accepting its licence and following it
+when you share a build with DLSS (attribution, NVIDIA's trademark rules, shipping `nvngx_dlssd.dll`,
+any notice NVIDIA asks for) is the responsibility of whoever makes that build. The hcycles
+repositories and release zips contain no DLSS SDK file and no NGX DLL.
+<!--/dlss-->
 
 ### The install step needs Houdini
 

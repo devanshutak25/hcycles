@@ -241,7 +241,8 @@ These are the open limits of the current version that affect users.
   second.
 - With a dome light, transparent pixels show Houdini's environment map display.<!--dlss-->
 - DLSS needs an RTX GPU with driver 620 or newer and a build made with the DLSS SDK (the
-  shareable zip is currently built without it). Viewport Upscale Mode is *untested* in the GUI; with it,
+  release zips are built without it, see
+  [Building with DLSS](developers.md#building-with-dlss)). Viewport Upscale Mode is *untested* in the GUI; with it,
   AOVs other than the color are scaled up from the lower resolution (nearest pixel).<!--/dlss-->
 - Houdini 22 draws no mesh wireframes over any Hydra delegate's image, Cycles included: use the
   **Wire Overlay** Tab tool ([rendering.md](rendering.md#wire-overlay)).

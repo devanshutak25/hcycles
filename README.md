@@ -15,7 +15,8 @@ repository holds the Houdini plugin (`houdini`) and its documentation (`doc`). I
 > light and shadow linking, volumes, primvars as shader attributes, AOVs, light groups, per-object and per-light
 > settings, motion blur and OSL works, in the viewport, husk and TOPs; see [Known issues](#known-issues). The
 > Cycles core follows Blender's Cycles 5.3 (blender/cycles `main`, October 2026, plus the later Cycles fixes of
-> Blender `main`), including the DLSS viewport denoiser.
+> Blender `main`), including the DLSS denoiser for builds made with the NVIDIA DLSS SDK (the release zips are built
+> without DLSS, see [Building with DLSS](#building-with-dlss)).
 
 **Documentation:** [doc/index.md](doc/index.md) (install, quick start, render settings,
 materials, lights, world, AOVs, troubleshooting, developer notes).
@@ -25,7 +26,7 @@ materials, lights, world, AOVs, troubleshooting, developer notes).
 | | |
 |---|---|
 | Houdini | 22.0.429 (USD 26.05), Windows 11 |
-| GPU | NVIDIA RTX 4090, OptiX 8.0 SDK, CUDA 12.8, DLSS SDK 310.9.1 (DLSS viewport denoiser confirmed working with driver 621) |
+| GPU | NVIDIA RTX 4090, OptiX 8.0 SDK, CUDA 12.8, DLSS SDK 310.9.1 in our own builds (DLSS denoiser confirmed working with driver 621) |
 | Other plugins | Loads alongside Arnold (HtoA): Embree is linked statically without SYCL |
 
 Linux and macOS builds have not been tested on Houdini 22.
@@ -36,7 +37,7 @@ Linux and macOS builds have not been tested on Houdini 22.
 |---|---|
 | Rendering in the Solaris viewport and with husk | Works |
 | GPU rendering | OptiX and CUDA, chosen automatically (OptiX > CUDA > CPU), results match the CPU. **GPU Devices** picks which GPUs render, **Use CPU Too** adds the CPU to husk renders (like Blender's Render Devices) |
-| Denoising | OpenImageDenoise (GPU or CPU) and OptiX; **DLSS** Ray Reconstruction for the viewport, with a viewport **Upscale Mode** (needs an NVIDIA RTX GPU, driver 620 or newer and a build made with the DLSS SDK; final renders and other GPUs fall back to OpenImageDenoise or the fastest available denoiser) |
+| Denoising | OpenImageDenoise (GPU or CPU) and OptiX; **DLSS** Ray Reconstruction for the viewport, with a viewport **Upscale Mode** (needs an NVIDIA RTX GPU, driver 620 or newer and a build made with the DLSS SDK: the release zips are built without DLSS, see [Building with DLSS](#building-with-dlss); final renders and other GPUs fall back to OpenImageDenoise or the fastest available denoiser) |
 | Shaders | All user-facing Cycles shader nodes (100, including Cycles 5.3's Integer Math, Boolean Math and Get Vector Component), as Houdini VOP nodes inside a **USD Cycles Material Builder**, plus three nodes of the delegate: **Parallax Occlusion**, **Dome Texture** and **Outline** (ray-traced lines like Karma's). The Geometry node's Pointiness and Random Per Island work like Blender's |
 | Material settings | Displacement (bump, true displacement, both), Emission Sampling, Transparent Shadows, Bump Map Correction, Volume Stack Priority (nested dielectrics) and the volume Sampling, Interpolation and Step Rate: the Settings tab of the USD Cycles Material Builder, like Blender's material Settings panel (`config:cycles:*` attributes on the material) |
 | Shader node UI | Blender 5.3 order, labels, menus, collapsible panels (tabs on the Principled BSDF and OpenPBR nodes), hide rules and default values. Color Ramp and Float/RGB/Vector Curves are Houdini ramp parameters, angles are in degrees like Blender, and the Raycast node reads up to 4 attributes at the hit point |
@@ -129,8 +130,9 @@ likely to matter:
 ## Roadmap
 
 Planned before version 1.0: AMD (HIP) and Intel (oneAPI) GPUs, and selection wireframes over the viewport image.
-After 1.0: Linux and macOS builds, OSL ray tracing on OptiX, a caustics solver, and Karma's Cull Backface /
-Cull Frontface.
+After 1.0: Linux and macOS builds, OSL ray tracing on OptiX, a caustics solver, Karma's Cull Backface /
+Cull Frontface, and DLSS in the release zips (it needs NVIDIA's licence first; until then build it yourself, see
+[Building with DLSS](#building-with-dlss)).
 
 ## Building
 
@@ -160,6 +162,18 @@ cmake --install build
   precompiled Embree needs the SYCL runtime, which conflicts with other plugins such as Arnold.
 - The install step runs Houdini's `hython` to generate the shader nodes and render settings UI, so it needs a
   Houdini license.
+
+### Building with DLSS
+
+DLSS is not in the release zips: they are built with `WITH_CYCLES_DLSS=OFF` (the default), so they have no DLSS
+denoiser, and no DLSS in the user interface or the installed manual. The DLSS code is in both repositories, and a
+build of your own can turn it on with your own copy of the [NVIDIA DLSS SDK](https://github.com/NVIDIA/DLSS)
+(310.9.1, only its `include` folder is needed): add `-DWITH_CYCLES_DLSS=ON -DDLSS_SDK_ROOT="<path to DLSS SDK>"`
+to the configure command (with `WITH_CYCLES_DEVICE_CUDA=ON`). At render time DLSS needs an NVIDIA RTX GPU and
+driver 620 or newer; with an older driver, put the SDK's `nvngx_dlssd.dll` in the root of the install (the
+`hdCycles` folder). The DLSS SDK is under NVIDIA's licence: following it when you share a DLSS build is the
+responsibility of whoever makes that build. Details:
+[doc/developers.md, Building with DLSS](doc/developers.md#building-with-dlss).
 
 ## Using it in Houdini
 

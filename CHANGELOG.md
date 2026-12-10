@@ -12,6 +12,10 @@ The first release. The Cycles core follows Blender's Cycles 5.3. What works is l
 [What works](README.md#what-works); the manual starts at [doc/index.md](doc/index.md). This entry lists what came
 after the first documented builds (December 2026).
 
+DLSS is not in the 1.0 release: the release zips are built without it (`WITH_CYCLES_DLSS=OFF`). The DLSS denoiser
+below (viewport, DLSS in Final Renders, upscaling) stays in the source; builds made with your own NVIDIA DLSS SDK
+have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
+
 ### Added
 
 **Materials**
@@ -93,7 +97,7 @@ after the first documented builds (December 2026).
   OpenPBR BSDF, Volume Coefficients) and Absorption / Scatter (Volume Coefficients) in the shader nodes. Caustics,
   Pixel Filter, Threads, Acceleration Structure, Texture Cache, Farm, Thin Film, Sheen, Fuzz and Texture Mapping
   start closed. Renders and authored USD do not change.
-- Builds without DLSS (the shareable zip) have no DLSS in the user interface nor in the installed manual; a scene
+- Builds without DLSS (the release zips) have no DLSS in the user interface nor in the installed manual; a scene
   saved with the DLSS denoiser renders with OpenImageDenoise and the log says DLSS is not in the build.
 - Warnings meant for developers, such as a Debug Render Time AOV rendered on the GPU (0 there), print only with
   `HD_CYCLES_DEBUG_WARNINGS=1` ([rendering.md](doc/rendering.md)).

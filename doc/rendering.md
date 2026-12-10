@@ -223,8 +223,8 @@ runtime), the render falls back the same way and DLSS stays off until Houdini re
 at a lower resolution and lets DLSS upscale the denoised color; None, the default, denoises at full
 resolution (*untested* in the GUI). Final renders have their own **Final Upscale Mode** (see
 [DLSS upscaling in final renders](#dlss-upscaling-in-final-renders)). DLSS needs a build
-made with the DLSS SDK: the shareable zip is currently built without it, so there DLSS always
-falls back.
+made with the DLSS SDK: the release zips are built without it, so DLSS is only in builds made from
+source with the SDK (see [Building with DLSS](developers.md#building-with-dlss)).
 <!--/dlss-->
 
 <!--dlss-->
