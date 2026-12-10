@@ -35,6 +35,10 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
   Fixed. OpenPBR 1.2 inputs (specular haze, retroreflectivity, emission weight) behind `HD_CYCLES_MTLX_OPENPBR_12=1`.
   MaterialX Oren-Nayar `energy_compensation`, also with OSL shading.
 - Warnings for MaterialX inputs the translation ignores.
+- OSL Script nodes: string inputs with `filename` widget metadata load through Cycles' image manager, so a
+  `<UDIM>` filename finds its tiles (from Blender's Cycles; *untested*).
+- The Cycles shader nodes are registered with USD's shader registry (Sdr discovery and parser plugins from
+  Blender's Cycles Hydra), so `cycles_<node>` shader ids have typed inputs in USD.
 
 **Karma compatibility**
 - **Light path expressions** in Karma's syntax through a Cycles LPE engine: events, labels, `B`, `A`, `!`,
@@ -127,6 +131,10 @@ These change how existing scenes render (see also the README, [Look changes](REA
   no longer overlap in depth, so Nuke flattens deep files to the beauty without DeepTidy
   ([render-settings.md](doc/render-settings.md)).
 - Viewport sync deferral is off by default (`HD_CYCLES_DEFER_SYNC=1` turns it on).
+- The Cycles core is synced with Blender's Cycles of December 2026 (blender/cycles `main` `21981b16b` and 15 later
+  Cycles commits of blender/blender). OpenPBR BSDF: the IOR is inverted at backfaces only for transmission, so the
+  gloss and specular lobes seen from inside an object change. Holdout closures in a world shader are skipped when
+  the background is evaluated. Film accumulation skips zero-value pass writes (faster, same images).
 
 ### Removed
 
@@ -170,6 +178,7 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - MaterialX `transformnormal` did not normalize.
 - From Blender's Cycles: missing updates in parallel geometry sync, stack limit with many AOVs, AOVs written twice
   on a texture cache miss, volume sampling with some nodes, tangents from per-vertex UV maps, nodes inside a node
-  graph not found.
+  graph not found, OpenPBR interior volumes with textures on generated coordinates, a connected scatter or a
+  transmission depth of 0, OSL `gettextureinfo()` on constant or cached textures, OSL Vector Curves.
 
 [1.0.0]: https://github.com/devanshutak25/hcycles/releases/tag/hcycles-v1.0
