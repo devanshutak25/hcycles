@@ -35,7 +35,7 @@ OSL_TYPES = {
 }
 
 # Same as node_help.MANUAL_URL: this module runs inside the HDA, where node_help is not installed.
-MANUAL_URL = "https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/"
+MANUAL_URL = "https://github.com/devanshutak25/hcycles/blob/hcycles-v1.0/doc/"
 
 
 def _wiki(text):

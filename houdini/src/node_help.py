@@ -24,7 +24,7 @@ import blender_layout  # noqa: E402
 MANUAL = "hdCycles manual"
 # Online manual the F1 pages link to (script_node.MANUAL_URL repeats it). Pin it to the release
 # tag at release time.
-MANUAL_URL = "https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/"
+MANUAL_URL = "https://github.com/devanshutak25/hcycles/blob/hcycles-v1.0/doc/"
 
 
 def manual_link(title, page):

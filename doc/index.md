@@ -70,7 +70,7 @@ only: F1 there opens SideFX's page for that node.
 
 The manual also comes with the plugin: the `doc` folder next to `houdini` in the install (in the
 shareable zip, `packages\hdCycles\doc`). The online version is at
-<https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/index.md>.
+<https://github.com/devanshutak25/hcycles/blob/hcycles-v1.0/doc/index.md>.
 
 ## Tested versions
 

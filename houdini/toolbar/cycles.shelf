@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <shelfDocument>
     <tool name="vop_cyclesmtlxsubnet" label="USD Cycles Material Builder" icon="$CYCLES_ICON">
-        <helpURL>https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/materials.md</helpURL>
+        <helpURL>https://github.com/devanshutak25/hcycles/blob/hcycles-v1.0/doc/materials.md</helpURL>
         <toolMenuContext name="network">
             <contextOpType>Vop/materialbuilder</contextOpType>
         </toolMenuContext>
@@ -49,7 +49,7 @@ node.setSelected(True)
 ]]></script>
     </tool>
     <tool name="lop_cycles_light_material" label="Cycles Light Material" icon="$CYCLES_ICON">
-        <helpURL>https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/lights.md#light-materials-node-networks</helpURL>
+        <helpURL>https://github.com/devanshutak25/hcycles/blob/hcycles-v1.0/doc/lights.md#light-materials-node-networks</helpURL>
         <toolMenuContext name="viewer">
             <contextNetType>LOP</contextNetType>
         </toolMenuContext>
@@ -154,7 +154,7 @@ node.setSelected(True)
 ]]></script>
     </tool>
     <tool name="lop_cycles_bake_lightmix" label="Bake Light Mix" icon="$CYCLES_ICON">
-        <helpURL>https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/aovs.md#viewport-light-mix</helpURL>
+        <helpURL>https://github.com/devanshutak25/hcycles/blob/hcycles-v1.0/doc/aovs.md#viewport-light-mix</helpURL>
         <toolMenuContext name="viewer">
             <contextNetType>LOP</contextNetType>
         </toolMenuContext>
@@ -171,7 +171,7 @@ cycles_lightmix.create_bake_lop(kwargs)
 ]]></script>
     </tool>
     <tool name="lop_cycles_wire_overlay" label="Wire Overlay" icon="$CYCLES_ICON">
-        <helpURL>https://github.com/devanshutak25/hcycles/blob/houdini-22/doc/rendering.md#wire-overlay</helpURL>
+        <helpURL>https://github.com/devanshutak25/hcycles/blob/hcycles-v1.0/doc/rendering.md#wire-overlay</helpURL>
         <toolMenuContext name="viewer">
             <contextNetType>LOP</contextNetType>
         </toolMenuContext>
