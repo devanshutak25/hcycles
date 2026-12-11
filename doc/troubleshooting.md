@@ -275,6 +275,8 @@ These are the open limits of the current version that affect users.
   Directional Sampling Type Diffuse Product MIS (Path Guiding > Debug) guided renders come out a
   few percent darker; keep the default, Re-sampled Importance Sampling.
 - AMD (HIP) and Intel (oneAPI) GPUs are not supported.
+- OptiX renders of the same frame can differ in the last bit of a few hundred pixels (the GPU adds
+  up samples in a varying order); CPU renders are bit-identical.
 - The Huang hair model gives a slightly different noise pattern on the CPU and the GPU for the same
   seed (the average is the same).
 - Run one GPU render at a time: two renders on the same GPU (for example the viewport and a
