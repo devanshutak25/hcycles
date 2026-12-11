@@ -166,6 +166,14 @@ These change how existing scenes render (see also the README, [Look changes](REA
   live, only when the handle was released: the low resolution start of each change is now shown.
 - Left-handed subdivision meshes rendered inside out; invalid mesh and curve data from the scene no longer crash
   or corrupt renders.
+- Displacement from a USD Cycles Material Builder (Cycles Displacement or Vector Displacement into the builder's
+  displacement output) did nothing, neither true displacement nor bump: the builder's displacement output is now used.
+- OptiX "Illegal address in cuStreamSynchronize" (and every render engine failing after it) when a displacement
+  edit diced an adaptive subdivision mesh again after the camera moved.
+- Crash (CPU) or illegal address (GPU) when a true-displaced mesh has no instance, such as a point instancer
+  prototype without points.
+- Deformation motion blur on polygon meshes with Adaptive Subdivision (for example for displacement) gave wrong
+  shading normals: speckles that changed between two CPU renders of the same frame, and wrong shading on the GPU.
 - UsdUVTexture wrap modes, UDIM tile edges and connected scale / bias.
 - MaterialX: `standard_surface` inputs that were ignored, normal maps, tangents, view direction, anisotropy,
   glTF PBR alpha mask, iridescence and anisotropy, `sheen_bsdf`, image address modes and missing files, gamma color
