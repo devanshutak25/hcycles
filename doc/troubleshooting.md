@@ -116,6 +116,16 @@ license error, run the Python Shell version inside Houdini instead.
 - Motion from LOP parameter expressions exists only at the current frame: cache it with a Motion
   Blur LOP. See [motion-blur.md](motion-blur.md).
 
+### Displacement does nothing
+
+- The material's **Settings > Displacement** is Bump Only by default (USD Cycles Material
+  Builder): set it to Displacement Only or Displacement and Bump for true displacement
+  (see [materials.md](materials.md#the-settings-tab)).
+- True displacement moves only the vertices the mesh has: turn on **Adaptive Subdivision**
+  (Render Geometry Settings LOP, Cycles tab, Subdivision), also for polygon meshes.
+- The Cycles Displacement node's Scale is 0.01 by default, as in Blender: raise it for heights
+  in scene units.
+
 ### A texture does not update after I changed the file
 
 Use **Reload Textures** in the viewport's renderer menu, or edit the material. A true displacement
