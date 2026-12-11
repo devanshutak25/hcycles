@@ -73,7 +73,8 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - **OptiX temporal denoising** of husk frame sequences (Temporal, off by default).
 - The Vector pass (motion vectors) with motion blur on, from the motion over the shutter; DLSS in final renders
   and OptiX temporal denoising keep their history with motion blur ([motion-blur.md](doc/motion-blur.md#the-vector-pass)).
-- **DLSS in Final Renders** (off by default), with **Final Upscale Mode**; tiled renders keep the DLSS history.
+- **DLSS in Final Renders** (off by default), with **Final Upscale Mode** and **Final Upscale Filter** (Point by
+  default, or the pixel filter around each frame's offset; *untested*); tiled renders keep the DLSS history.
 - Faster AOV readback: several passes read in one sweep, page-locked GPU copies.
 
 **Viewport**
