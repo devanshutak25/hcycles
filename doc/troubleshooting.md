@@ -126,6 +126,9 @@ license error, run the Python Shell version inside Houdini instead.
   (Render Geometry Settings LOP, Cycles tab, Subdivision), also for polygon meshes.
 - The Cycles Displacement node's Scale is 0.01 by default, as in Blender: raise it for heights
   in scene units.
+- A height map must be read as raw data: set the Image Texture's color space to Non-Color / raw,
+  and a Copernicus **File** COP used through `op:` to Color Space **Raw** (its default linearizes
+  an 8-bit image, which changes the heights).
 
 ### A texture does not update after I changed the file
 
