@@ -81,7 +81,7 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - Render region and click-to-focus ([rendering.md](doc/rendering.md)).
 - Viewport lighting buttons drive Override Lighting; Blender's studio HDRIs for Dome Light Only.
 - Interactive **light mix**: light group weights without restarting, the **Bake Light Mix** tool and the
-  **Cycles Light Mixer** panel (*untested* in the Houdini viewer) ([aovs.md](doc/aovs.md#viewport-light-mix)).
+  **Cycles Light Mixer** panel ([aovs.md](doc/aovs.md#viewport-light-mix)).
 - **Wire Overlay** Tab tool: mesh wireframes (all meshes or the selection) over the render in the Solaris viewer
   ([rendering.md](doc/rendering.md#wire-overlay)).
 
