@@ -114,8 +114,10 @@ additions to the Cycles core that Blender does not have; they change nothing unl
 The full, current list is in [doc/troubleshooting.md](doc/troubleshooting.md#known-issues). The ones most
 likely to matter:
 
-- **GPUs:** NVIDIA (OptiX, CUDA) and the CPU only; AMD (HIP) and Intel (oneAPI) GPUs are not enabled. Run one GPU
-  render at a time: two renders on the same GPU (for example the viewport and a `husk` job) can stall one of them.
+- **GPUs:** NVIDIA (OptiX, CUDA) and the CPU; Intel (oneAPI) GPUs only with the separate oneAPI zip, experimental
+  and untested on Intel hardware ([doc/install.md](doc/install.md#intel-gpus-the-oneapi-zip)); AMD (HIP) GPUs are
+  not enabled. Run one GPU render at a time: two renders on the same GPU (for example the viewport and a `husk` job)
+  can stall one of them.
 - **OSL:** on the GPU only OptiX runs OSL, and OSL shaders cannot trace rays there: the Ambient Occlusion, Bevel and
   Raycast nodes, and the Karma AO, Curvature, Rounded Edge and Distance nodes of Karma materials, do not work with
   OSL on OptiX. Use SVM (OSL off) for these nodes on the GPU. The first OptiX render compiles every OSL shader.
@@ -129,10 +131,10 @@ likely to matter:
 
 ## Roadmap
 
-Planned before version 1.0: AMD (HIP) and Intel (oneAPI) GPUs, and selection wireframes over the viewport image.
-After 1.0: Linux and macOS builds, OSL ray tracing on OptiX, a caustics solver, Karma's Cull Backface /
-Cull Frontface, and DLSS in the release zips (it needs NVIDIA's licence first; until then build it yourself, see
-[Building with DLSS](#building-with-dlss)).
+Planned after 1.0: AMD (HIP) GPUs, Intel (oneAPI) GPUs beyond the experimental oneAPI zip, selection wireframes
+over the viewport image, Linux and macOS builds, OSL ray tracing on OptiX, a caustics solver, Karma's Cull
+Backface / Cull Frontface, and DLSS in the release zips (it needs NVIDIA's licence first; until then build it
+yourself, see [Building with DLSS](#building-with-dlss)).
 
 ## Building
 

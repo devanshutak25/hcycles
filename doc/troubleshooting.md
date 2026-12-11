@@ -58,8 +58,9 @@ packages; this build's registration fixes it.
 - Device is set to CPU in the render settings or display options, or `CYCLES_DEVICE=CPU` is set in
   your environment or `houdini.env`.
 - The GPU is not an NVIDIA RTX 20 series or newer, or the driver is older than R535. Other GPUs
-  (GTX 10 series, AMD, Intel) render on the CPU. HIP and oneAPI devices are not enabled in this
-  build; choosing them falls back to the CPU.
+  (GTX 10 series, AMD, Intel) render on the CPU. HIP devices are not enabled, and oneAPI devices
+  only in the separate oneAPI zip (experimental, see
+  [install.md](install.md#intel-gpus-the-oneapi-zip)); choosing them otherwise falls back to the CPU.
 - A device chosen explicitly that is not available also falls back to the CPU.
 - **GPU Devices** names no GPU of this machine: all GPUs are used, and husk prints
   `WARNING: No GPU matches cycles:gpu_devices ...`.
@@ -274,7 +275,9 @@ These are the open limits of the current version that affect users.
 - Path guiding works on the CPU only (like in Blender); GPU renders ignore it. With the
   Directional Sampling Type Diffuse Product MIS (Path Guiding > Debug) guided renders come out a
   few percent darker; keep the default, Re-sampled Importance Sampling.
-- AMD (HIP) and Intel (oneAPI) GPUs are not supported.
+- AMD (HIP) GPUs are not supported yet (planned after 1.0). Intel (oneAPI) GPUs render only with
+  the separate oneAPI zip, which is experimental and untested on Intel hardware
+  ([install.md](install.md#intel-gpus-the-oneapi-zip)).
 - OptiX renders of the same frame can differ in the last bit of a few hundred pixels (the GPU adds
   up samples in a varying order); CPU renders are bit-identical.
 - The Huang hair model gives a slightly different noise pattern on the CPU and the GPU for the same
