@@ -164,6 +164,13 @@ These change how existing scenes render (see also the README, [Look changes](REA
   also did not update until the render finished.
 - With a dome light (or a Render Region or light mix) the viewport did not follow a transform drag or a tumble
   live, only when the handle was released: the low resolution start of each change is now shown.
+- Viewport: deleting a material while the viewport renders turned geometry black. Geometry subsets, point
+  instances and geometry of deactivated material prims now get the default material, and their material again when
+  it comes back (undo).
+- Viewport: live topology edits (for example a mesh's Orientation flipped between right- and left-handed) made
+  meshes vanish or render as garbage until the viewport restarted; subdivision meshes vanished on the first edit.
+- Viewport: the render restarted at every redraw while Cycles loaded kernels (minutes the first time Outlines or
+  another ray-traced shader node renders on OptiX); it now starts once the kernels are loaded.
 - Left-handed subdivision meshes rendered inside out; invalid mesh and curve data from the scene no longer crash
   or corrupt renders.
 - Displacement from a USD Cycles Material Builder (Cycles Displacement or Vector Displacement into the builder's
