@@ -219,6 +219,11 @@ Cycles supports USD light linking and shadow linking, set up with Houdini's **Li
 - **Light linking** limits which objects a light illuminates.
 - **Shadow linking** limits which objects cast shadows from a light.
 
+A rule's **Includes** list means *only* these objects: a shadow rule that includes a point
+instancer makes it the only object that casts the light's shadows (every other object casts none,
+also onto itself), and a light rule that includes it lights nothing else. To leave the rest of the
+scene unchanged, put the objects in **Excludes**. Karma behaves the same.
+
 The delegate turns the collections into Cycles light sets and shadow sets, like Blender's light
 linking. The results match Karma.
 
