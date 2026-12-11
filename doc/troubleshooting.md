@@ -31,6 +31,11 @@ see [rendering.md](rendering.md#render-stats)).
 - **First render:** the first GPU render after installing or a driver update loads the GPU kernels,
   and the first OptiX render with Open Shading Language compiles all OSL shaders. Wait a little
   (with OSL, possibly minutes).
+- **First Outlines on OptiX:** the first time Outlines (or the Ambient Occlusion, Bevel or Raycast
+  shader nodes) render on OptiX after installing hdCycles or a new NVIDIA driver, Cycles compiles
+  an extra kernel once: the viewport waits about 2-3 minutes before it draws (the render stats
+  say "Loading render kernels"). Later sessions load it from the OptiX cache in a fraction of a
+  second.
 - **Another Cycles package:** an older hdCycles build can be loaded instead of this one, with its
   own bugs. Remove other Cycles packages (see [install.md](install.md#other-cycles-packages)) and
   run `check_install.py`: it checks "render delegate from this package" and "no other Cycles
