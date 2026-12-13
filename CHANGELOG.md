@@ -151,6 +151,94 @@ These change how existing scenes render (see also the README, [Look changes](REA
 
 ### Fixed
 
+**After build `4a943f3`: existing scenes can look different or write other images**
+- **Light Group per Light** kept no Karma LPE tags: each tagged light got a group of its own, tagged objects went into
+  `Rest`, and the images split per LPE tag were black. A tag is now the group: lights and objects that share a tag
+  share one `Combined_<tag>` image. The image list changes only in scenes with tags
+  ([aovs.md](doc/aovs.md#light-groups)).
+- VDB and native volume sequences rendered in one husk run showed the grid of the first frame on every frame. Each
+  frame now shows its own, and an edit of a field's file or name shows at once.
+- Several VDB grids with the same name in one file or SOP Import all showed the first one. Each now shows its own
+  ([volumes.md](doc/volumes.md#field-names)).
+- VEX Principled Shader, Alpha Mode Mask: textured cutouts and point alpha rendered as a blend, and a constant opacity
+  above the cutoff became opaque. The Alpha Cutoff is now compared with the finished opacity, and opacity above it is
+  kept, as in Karma ([materials.md](doc/materials.md)).
+- Glass and liquids with a dielectric priority vanished behind a thin-walled window (Standard Surface, OpenPBR and
+  Principled BSDF). Thin walls no longer count as a medium
+  ([materials.md](doc/materials.md#nested-dielectrics)). Scenes without dielectric priorities do not change.
+- Cylinder lights ignored **Enable Color Temperature**. Lights with it on change color and brightness.
+- A Cycles material on an instanced light did not reach the instances with another scale (sphere lights, normalized
+  rect and disk lights): they kept the light's own shading and got the color temperature twice.
+- Geometry lights ignored a Karma LPE tag with the older name `karma:light:lpetag`, so their light was missing in the
+  images of that tag.
+- Primvars per instance (point instancers, native instances) did not reach materials bound to geometry subsets: the
+  faces were black or had the fallback value.
+- Parallax Occlusion: the relief did not match the color texture when their shared coordinate came from a vector output
+  (Vector Math, Combine XYZ, Vector Rotate, Attribute), a Parallax Occlusion node inside the Height of another one gave
+  wrong heights, and heights below 0 had no relief. Nested nodes now take longer to render
+  ([materials.md](doc/materials.md#parallax-occlusion-node)).
+- Volumes with a velocity field could move without motion blur, when motion vectors or the temporal denoiser were on and
+  the shutter was not centered on the frame. They now stay in place.
+- Curves whose number of `widths` does not fit their interpolation had a random thickness. They now have width 1 (times
+  Karma's Width Scale), with the same warning as before.
+- Render vars with fewer channels than their pass (a light path expression, the normal or the beauty as `float`, `uv` as
+  `float2`, Cryptomatte as `float3`) had wrong pixels at the left edge.
+- 8-bit render vars (`color3u8` and the like) wrapped around: highlights above 1 turned dark and negative
+  values bright. They now clamp. Values are rounded to the nearest step, so a pixel can be one step brighter
+  than before.
+- Texture baking: the margin of Cryptomatte, `object_id` and `material_id` held IDs of nothing. These images now have no
+  margin.
+- Angles promoted to material parameters were written in degrees instead of radians when the parameter was renamed or
+  inside a nested subnet, so the rotation was wrong. It changes when the material is written to USD again.
+- A node or parameter wired into a Texture Mapping input (Location, Rotation, Scale), or a promoted angle wired through
+  a network dot, removed the material's surface. The surface now stays
+  ([materials.md](doc/materials.md#ramps-curves-and-angles)).
+- Cycles Sun & Sky: the node failed when Fog Path named a box with a translate. The fog is now always placed at Center,
+  also on a box that was moved, rotated or scaled before ([world.md](doc/world.md#cycles-sun--sky-lop)).
+
+**After build `4a943f3`: crashes, viewport and tools**
+
+Scenes that rendered correctly do not change. The viewport fixes were tested through Hydra and husk, not yet in the
+Houdini viewer.
+- CPU renders crashed with a shadow catcher (Karma Background holdout) and a dielectric priority in the same scene.
+- Linear curves with a vertex count of 0 crashed the render.
+- Changing Motion Steps of curves with animated widths crashed or showed wrong widths.
+- A truncated VDB file could hang the render while it wrote the error to the log. Such a file can still cost about 20
+  seconds.
+- **Split Render Product by Render Var** failed for AOVs with a space or dash in their name (Shadow Catcher, Denoising
+  Data, Debug AOVs).
+- Extra Render Vars: one malformed file in `lpe_presets` broke the Presets and Source menus. It is now skipped with a
+  message.
+- Cycles Script: **Load Shader** failed for shaders with an `int` parameter that has a `min` or `max`.
+- **Add Cycles Material Settings** was offered for MaterialX, Karma and UsdPreviewSurface builders, where the settings
+  do nothing.
+- Viewport: raising **Max Samples** or **Time Limit** after the render had finished did nothing, and a value set while
+  the GPU kernels loaded was lost. Every change of them now restarts the render.
+- Viewport: changing Curve Subdivisions, Tile Size, Use Spatial Splits or Use Compact BVH was ignored; they are now on
+  the list of settings that restart the render (*untested*).
+- Viewport: the headlight of Override Lighting stayed at the old camera when the view moved while the GPU kernels loaded.
+- Viewport: showing, hiding or soloing a dome light, or changing its light group, could leave the old world or a black
+  one until the next light edit.
+- Viewport: faces of a geometry subset turned black when they got a material that nothing used before (scenes with a
+  dome light).
+- Viewport: geometry stayed grey when the deletion of its material was undone at once.
+- Viewport: a volume bound to another material missed the fields that only the new material reads, such as the
+  temperature of a fire.
+- Viewport: native Houdini volumes (`vel.x`, `vel.y`, `vel.z`) lost their motion blur after an edit of a field binding or
+  after motion blur was switched off and on.
+- Viewport: changing the type or name of a point instancer's primvar could show wrong values on its instances and on
+  others, when the prototypes are not below the instancer in the stage.
+- A light filter that is linked to objects is now named in the warning when a Cycles material replaces the light's
+  shading.
+- No more false "Unknown Cycles object setting" warnings for Transform Samples, Deformation Samples, Samples from Stage
+  and the volume settings Clipping, Precision, Velocity Scale and Velocity Unit.
+- Cycles Light Mixer: the weights are kept while the Solaris viewer is hidden, and a group that leaves the stage gets
+  its weight back when it returns.
+- Bake Light Mix and the Cycles Light Mixer find groups that come from the Karma LPE tag of objects, and the groups of
+  geometry lights.
+- Wire Overlay: outside LOP networks the wires are hidden, and the overlay can be turned off.
+
+**Up to build `4a943f3`**
 - Holes of subdivision meshes (USD hole indices) were rendered.
 - Normalized mesh lights with hole faces were an eighth too bright: their area now counts the holes, like Karma.
 - MaterialX `standard_surface`: `coat_color` tints the layers below the coat equally at every angle, as Karma
