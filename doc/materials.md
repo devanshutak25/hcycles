@@ -64,7 +64,11 @@ Displacement and Bump for their displacement output, so it displaces the surface
 | Volume > Step Rate | `config:cycles:volume_step_rate` | 1 | Scale of the distance between volume shader samples. Lower values give more accurate and detailed results, but take longer |
 
 Builders created with older versions have no Settings tab: right-click the builder (or several
-selected builders) and choose **Add Cycles Material Settings**.
+selected builders) and choose **Add Cycles Material Settings**. The entry is only there when the
+builder's surface output is wired to a Cycles shader.
+
+The Settings tab needs a Cycles shader as the surface of the builder. With a MaterialX, Karma or
+UsdPreviewSurface shader, or with a Cycles shader inside a nested subnet, it does nothing.
 
 ### Nested dielectrics
 

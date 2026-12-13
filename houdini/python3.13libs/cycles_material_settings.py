@@ -88,10 +88,22 @@ def has_settings(node):
     return any("cycles_material_setting" in p.parmTemplate().tags() for p in node.parms())
 
 
+def has_cycles_surface(node):
+    """True if a surface output of a material builder is a Cycles shader. The translator that authors
+    the settings runs only for these."""
+    # Not at the top: the node menu imports this module for every node, and husd loads USD.
+    from husd import shaderutils
+    wires = [shaderutils.wireToSubnetOutputNode(node, name)
+             for name, data_type in zip(node.outputNames(), node.outputDataTypes())
+             if data_type == "surface"]
+    shaders = [wire.inputNode() for wire in wires if wire]
+    return any(shader and shader.renderMask() == "cycles" for shader in shaders)
+
+
 def can_add_settings(node):
-    """True for a material builder (a VOP subnet) without the settings."""
+    """True for a material builder (a VOP subnet) with a Cycles surface and without the settings."""
     return (isinstance(node, hou.VopNode) and node.isNetwork() and not node.isLockedHDA()
-            and not has_settings(node))
+            and not has_settings(node) and has_cycles_surface(node))
 
 
 def add_settings(node):
