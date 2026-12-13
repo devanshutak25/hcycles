@@ -189,7 +189,8 @@ list the preset's rows, **Save as Preset...** writes the enabled rows to
 `$HOUDINI_USER_PREF_DIR/lpe_presets/<name>.json`. The list's own **Clear** button removes every row.
 
 Packs are JSON files in the `lpe_presets` folder of any `HOUDINI_PATH` entry; a pack found earlier
-on the path replaces a later one of the same name, so a studio can replace a shipped pack:
+on the path replaces a later one of the same name, so a studio can replace a shipped pack. A
+malformed file is skipped with a message in the console:
 
 ```json
 {"name": "My Pack", "description": "...",
@@ -271,17 +272,21 @@ here. Lights and objects without a light group (or Karma LPE tag, see
 [Karma's AOVs](#karmas-aovs)) are in none of these images.
 
 **Light Group per Light** (toggle above the list) sets up a light mix in one click, like V-Ray's
-or Corona's LightMix: every light without a Light Group gets its own group named after the light
-prim, dome lights go into `Environment`, and every other object without a group (the emissive
-ones are the ones that matter) into `Rest`, with a `Combined_<name>` render var for each group.
-Lights and objects that already have a group keep it, and lights with a group get its render var.
-The groups of all lights then add up to the beauty. Notes:
+or Corona's LightMix: every light without a Light Group or Karma LPE tag gets its own
+group named after the light prim, dome lights go into `Environment`, and every other object
+without a group (the emissive ones are the ones that matter) into `Rest`, with a
+`Combined_<name>` render var for each group. Lights and objects that already have a group keep it,
+and lights with a group get its render var. A Karma LPE tag counts as the group: lights and
+objects that share a tag share one `Combined_<tag>` image. The groups of all lights then add up to
+the beauty. Notes:
 
 - Only lights above the Cycles Render Settings LOP in the network are found.
 - Lights inside instanceable prims are found; those without a group cannot get one (instance
   proxies cannot be edited) and a warning names them. Their light is in no group.
 - Lights with the same name under different parents share one group; a warning names them.
-- The warnings show on the node inside the LOP (`aovs`), not on the LOP itself.
+- Objects inside instanceable prims keep their Karma LPE tag. The objects without a tag in such an
+  instance are in no group; a warning names the instance.
+- The warnings show on the LOP and on the node inside it (`aovs`).
 
 Light group images are written noisy unless **Denoise Light Groups** (toggle above the list) is
 on: with Denoise on, each light group image is then denoised like the beauty (see
@@ -358,8 +363,9 @@ writes no AOV outputs; on the CPU the lines are still drawn in the beauty).
 
 With **Split Render Product by Render Var** on, the LOP creates one render product per render var,
 named `renderproduct_<AOV>`, and each writes its own image: the Output Picture with `_<AOV>` added
-before the extension, for example `shot.0001_DiffDir.exr`. This works like the same option of the
-Karma Render Settings LOP.
+before the extension, for example `shot.0001_DiffDir.exr`. In the prim name, characters that USD
+does not allow become `_`; the file name keeps them (`shot.0001_Shadow Catcher.exr`). This works
+like the same option of the Karma Render Settings LOP.
 
 ## Render passes
 
@@ -496,7 +502,8 @@ The **Cycles Light Mixer** pane tab (**New Pane Tab Type > Cycles Light Mixer**)
 groups of the stage the Solaris viewport shows, again whenever the stage changes (or with
 **Refresh**). Each group has a weight slider (0 to 4, the number field goes higher), **M**
 (mute: weight 0) and **S** (solo: only the soloed groups light the image). **Light Mix** turns
-the mix on, **Reset** sets every weight back to 1.
+the mix on, **Reset** sets every weight back to 1. A group that leaves the stage gets its weight,
+Mute and Solo back when it returns.
 
 Houdini cannot set display options from Python, so the panel sets the mix of the Cycles viewport
 renders directly. The display options keep their own values: changing **Light Mix** or
@@ -514,9 +521,9 @@ when a render settings prim authors them) and adds a Python LOP below the select
 Exposure scales the light exactly for every light type and keeps the authored intensity. A
 weight of 0 deactivates the lights of its group (no exposure gives 0). The weights stay on the
 LOP (**Light Mix Weights**) for later edits; bypass or delete the LOP to undo the bake. Groups
-that also hold objects (emissive objects, `Rest`), negative weights and groups with lights inside
-instanceable prims cannot be baked and are named in a warning. Then set the viewport weights back
-to 1 (clear **Weights**): the lights carry them now.
+that also hold objects (emissive objects, by their Light Group or Karma LPE tag, `Rest`), negative
+weights and groups with lights inside instanceable prims cannot be baked and are named in a
+warning. Then set the viewport weights back to 1 (clear **Weights**): the lights carry them now.
 
 ## Slap comps
 

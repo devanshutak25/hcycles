@@ -19,7 +19,7 @@ white dome, without changing the stage. See
 | Disk light | Round area light | `radius` |
 | Distant light | Sun light | `angle` (angular diameter in degrees) |
 | Dome light | World background light | `texture:file` as a latitude-longitude environment map |
-| Cylinder light | Mesh light | Cycles has no cylinder light: the side of the cylinder (along X, `radius`, `length`) is an emissive tube with the light's radiance, like USD's cylinder light (no light from the caps). Supports color, intensity, exposure, normalize, light linking, the Cycles tab's ray visibility, light group, Multiple Importance and shadow enable and color; no shadow distance, spread, IES or texture settings |
+| Cylinder light | Mesh light | Cycles has no cylinder light: the side of the cylinder (along X, `radius`, `length`) is an emissive tube with the light's radiance, like USD's cylinder light (no light from the caps). Supports color, color temperature, intensity, exposure, normalize, light linking, the Cycles tab's ray visibility, light group, Multiple Importance and shadow enable and color; no shadow distance, spread, IES or texture settings |
 
 USD portal lights (`PortalLight`) are not supported; use a rect light with the Cycles **Portal**
 setting (below) as a portal. Geometry lights (mesh lights) are described
@@ -194,7 +194,7 @@ presets (`$HFS/houdini/usd/scenes`); that name wins when both are authored.
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Light Group | `inputs:cycles:light:lightgroup` | (empty) | Light group the light belongs to. Render it with a light group pass on the Cycles Render Settings LOP, see [aovs.md](aovs.md#light-groups); **Light Group per Light** there gives every light without a group its own |
+| Light Group | `inputs:cycles:light:lightgroup` | (empty) | Light group the light belongs to. Render it with a light group pass on the Cycles Render Settings LOP, see [aovs.md](aovs.md#light-groups); **Light Group per Light** there gives every light without a group or Karma LPE tag its own |
 
 A dome light's light group also applies to the world background, so the environment lighting ends
 up in that group's pass.
@@ -362,8 +362,9 @@ nothing selected, set the Assign Material LOP's primitives by hand.
   the material's emission. Normalize still divides by the light's area. Diffuse/Specular multipliers, Visibility,
   Shadow and Light Group settings still apply.
 - The material replaces the light's own shading: the Light LOP's texture, IES profile, cone, focus, barn doors and
-  the gobo, barndoor, blocker and attenuation light filters are ignored, with a warning in the render stats. Build
-  them as nodes in the material (IES Texture, Image Texture on UV, Light Falloff, ...).
+  the gobo, barndoor, blocker and attenuation light filters are ignored, and so is every light filter that is linked
+  to objects (`filterLink`), with a warning in the render stats. Build them as nodes in the material (IES Texture,
+  Image Texture on UV, Light Falloff, ...).
 - Light Path ray-type outputs (Is Camera Ray, Is Diffuse Ray, ...) are always 0 when a light is shaded: use the
   light's Visibility toggles instead. Ray Length and Ray Depth work. Geometry Ray Origin is the lit
   point (where the ray to the light started), also for dome and distant lights.
