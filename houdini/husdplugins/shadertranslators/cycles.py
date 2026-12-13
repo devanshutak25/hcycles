@@ -159,12 +159,22 @@ class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
     def setUsdAncestorInputValue(self, parm_tuple, input_node, ancestor_input):
         # A promoted angle: the material parameter (or the Parameter VOP's default without one)
         # shows the degrees of the Cycles input it feeds, but has none of its tags.
+        # A Subnet Input VOP feeds other inputs of the ancestor too: compare the names.
+        ancestor_node = (input_node.parent() if shaderutils.isSubnetInputDefiner(input_node) else
+                         input_node)
+
         def feeds_degrees(connection):
-            target = connection.outputNode().parmTuple(connection.inputName())
+            name = shaderutils.subnetInputName(connection.inputName())
+            if connection.inputNode() != input_node or \
+                    self.usdShaderInputName(ancestor_node, name) != ancestor_input.GetBaseName():
+                return False
+            target = connection.outputNode().parmTuple(connection.outputName().replace(".", "_"))
             return target is not None and \
                 target.parmTemplate().tags().get("cycles_units") == "degrees"
 
-        if not any(feeds_degrees(c) for c in input_node.outputConnections()):
+        # The input connections of the fed nodes, since outputConnections() ends at network dots.
+        if not any(feeds_degrees(c) for node in input_node.outputs()
+                   for c in node.inputConnections()):
             ShaderTranslatorHelper.setUsdAncestorInputValue(self, parm_tuple, input_node,
                                                             ancestor_input)
         elif parm_tuple:
