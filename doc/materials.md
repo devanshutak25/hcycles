@@ -82,8 +82,10 @@ Transparent BSDF. The others refract with the IOR relative to the medium on the 
 interfaces. Media of the same priority nest: inside a medium of its own priority a surface refracts
 against that medium, so overlapping objects of one material merge. With a scene default priority
 (Karma priorities, see below) they do not nest: overlapping objects of equal priority refract at
-each of their surfaces, as in Karma. Like Blender's proposed Volume Stack Priority (PR #118478). Limits: the camera must
-start outside the media, at most 3 nested media are tracked, volume absorption of a masked
+each of their surfaces, as in Karma. Thin-walled materials have no inside and are not entered,
+whatever their priority, so a single sheet works as a window (with OSL, only a sheet that has
+transmission or subsurface). Like Blender's proposed Volume Stack Priority (PR #118478). Limits:
+the camera must start outside the media, at most 3 nested media are tracked, volume absorption of a masked
 medium still applies where media overlap, and shadow rays ignore priorities.
 
 Karma's **Dielectric Priority** also works, per object (`primvars:karma:object:dielectricpriority`,
@@ -169,6 +171,9 @@ so an untouched parameter renders the value you see in the parameter editor.
   Sky Texture, Gabor Texture, hair offsets and others. The translator writes radians to USD, so USD
   files keep Cycles units. Hip files saved before angles were shown in degrees are converted once
   when they are loaded; animated angles in such files stay in radians and need to be fixed by hand.
+- **Texture Mapping** inputs (Location, Rotation, Scale) can be promoted to material parameters. A
+  promoted one starts at 0, not at the node's value, so set Scale again. A texture or other shader
+  node wired into them has no effect.
 - Ramps and degrees rely on the shader translator in the plugin's `husdplugins` folder. If it is
   missing (for example when an incomplete install is on the Houdini path), ramps fall back to
   Houdini's own ramp export, which loses per-key interpolation.
@@ -273,8 +278,8 @@ can be hidden from Raycast rays with the **Raycast** toggle of their ray visibil
 The **Parallax Occlusion** node (Cycles > Utilities > Vector, not in Blender) returns the texture
 coordinates where the view ray hits a height map below the surface, for bricks, tiles or cobbles
 that look deep without displacement. Connect the height map (1 = the surface, 0 = the deepest
-point) into **Height** and the node's **Vector** output into the Vector input of the color, normal
-and roughness textures. **Depth** is the depth of the height field in UV units, **Steps** the
+point; heights below 0 count as 0) into **Height** and the node's **Vector** output into the
+Vector input of the color, normal and roughness textures. **Depth** is the depth of the height field in UV units, **Steps** the
 number of layers searched (1 to 64, more is slower but avoids stepping at grazing angles), **UV Map** the
 UV map of the tangent frame (empty: the default UV map, like the Normal Map node).
 
@@ -282,8 +287,9 @@ The delegate expands the node into standard nodes: Steps + 1 copies of the nodes
 each reading the texture coordinates of one layer. In those copies, the inputs that read UVs
 (unlinked texture Vector inputs, links from a Texture Coordinate or UV Map UV output, or from the
 same output as the node's own Vector input) read the shifted coordinates; procedural textures on
-Generated or Object coordinates are not shifted. The silhouette of the mesh does not change. The
-Parallax Occlusion node is *untested*.
+Generated or Object coordinates are not shifted. The silhouette of the mesh does not change. A
+Parallax Occlusion node inside the Height of another one multiplies the steps of both: keep Steps
+low there. The node was tested on the CPU (SVM and OSL); on the GPU it is *untested*.
 
 ### Outline node
 
@@ -428,7 +434,7 @@ preview, as before, or the default material when Houdini writes none (Hair Shade
 | Sheen, Sheen Tint | Sheen Weight, Sheen Tint = white mixed by Sheen Tint to the hue of the base color |
 | Emission Color, Emission Intensity, Use Point Color | Emission Color (times `displayColor` with Use Point Color), Emission Strength |
 | Emission Illuminates Objects | Off: only camera rays see the emission (Light Path Is Camera Ray), as in Karma |
-| Opacity Scale, Opacity Color, Use Point Alpha, Alpha Mode, Alpha Cutoff | Alpha (the average of the opacity color, times `displayOpacity` with Use Point Alpha); Opaque ignores all of it, Mask cuts out below the cutoff |
+| Opacity Scale, Opacity Color, Use Point Alpha, Alpha Mode, Alpha Cutoff | Alpha (the average of the opacity color, times `displayOpacity` with Use Point Alpha); Opaque ignores all of it. Mask cuts out where the result, textures and point alpha included, is below the cutoff, and keeps the opacity elsewhere (Houdini compares the luminance of a colored opacity, Cycles its average) |
 | Textures (Use Texture) | Image Texture nodes that multiply their parameter: base color, roughness, metallic, IOR, reflectivity, anisotropy, anisotropy direction, coat, coat roughness, transparency, dispersion, subsurface, subsurface distance, subsurface color, sheen, emission color, opacity color; the Reflect Tint and Sheen Tint textures scale the tint amount. Color textures use their Tint Intensity (1 + (texture - 1) x intensity up to 1, texture x intensity above), mono textures their Channel (luminance, red, green or blue). Base color Use Texture Alpha multiplies the alpha. Color spaces `auto` and `linear`, wraps Repeat, Streak (extend) and Decal (black) |
 | UV Transform (Translate, Rotate, Scale) | A Mapping node (Texture) on the UVs of every texture, bump, normal and displacement map |
 | Bump & Normals, Base and Coat | Normal Map (tangent space, Effect Scale = Strength; the red channel is inverted to match Karma's tangent space unless Flip X is on, Flip Y inverts the green channel) or Bump (Effect Scale = Distance, Channel) on Normal; the coat uses the base map, or its own with Separate Coat Normals (Coat Normal) |
