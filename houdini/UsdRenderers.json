@@ -12,6 +12,8 @@
                                     "cycles:threads", "cycles:shading_system",
                                     "cycles:use_resolution_divider", "cycles:pixel_size",
                                     "cycles:curve_shape", "karma:object:curve_style",
+                                    "cycles:curve_subdivisions", "cycles:tile_size",
+                                    "cycles:use_spatial_splits", "cycles:use_compact_bvh",
                                     "cycles:use_texture_cache", "cycles:auto_texture_cache",
                                     "cycles:texture_cache_path", "cycles:texture_limit",
                                     "cycles:use_simplify", "cycles:texture_resolution",
