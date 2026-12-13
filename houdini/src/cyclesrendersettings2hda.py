@@ -22,6 +22,7 @@ import os
 import sys
 
 import hou
+from pxr import UsdGeom
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import node_help  # noqa: E402
@@ -423,15 +424,36 @@ groups = [top.evalParm("lightgroup_name%%d" %% i)
 if top.evalParm("lightgroups_auto"):
     # A group per light without one, named after the light, dome lights in "Environment", and
     # the objects without a group in "Rest": a constant primvar on the root prims, inherited by
-    # every object below that has none of its own.
+    # every object below that has none of its own. A Karma LPE tag is a group, as in the delegate.
     group_attr = "inputs:cycles:light:lightgroup"
+
+    def light_tag(prim):
+        # The older name first, like the delegate (hydra/util.h GetKarmaLightValue)
+        for attr_name in ("karma:light:lpetag", "inputs:karma:light:lpetag"):
+            attr = prim.GetAttribute(attr_name)
+            tag = attr.Get() if attr else None
+            if tag is not None:
+                return tag
+        return None
+
     named = {}
+    tagged = []
+    # Instanceable prims with a tagged object inside, and the prims above them
+    held = set()
     # Also the lights inside instanceable prims, which can only be read.
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
         if not (prim.IsA(UsdLux.BoundableLightBase) or prim.IsA(UsdLux.NonboundableLightBase)):
+            # An object's tag, for geometry lights the light's
+            attr = prim.GetAttribute("primvars:karma:object:lpetag")
+            tag = light_tag(prim) or (attr.Get() if attr else None)
+            if isinstance(tag, str) and not UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance(
+                    "cycles:object:lightgroup").HasAuthoredValue():
+                tagged.append((prim, tag))
+                if tag and prim.IsInstanceProxy():
+                    held.update(prim.GetPath().GetPrefixes())
             continue
         attr = prim.GetAttribute(group_attr)
-        name = attr.Get() if attr else None
+        name = (attr.Get() if attr else None) or light_tag(prim)
         if not name:
             if prim.IsInstanceProxy():
                 warnings.append("Light %%s is inside an instanceable prim: no light group"
@@ -444,11 +466,35 @@ if top.evalParm("lightgroups_auto"):
                                 %% (named[name], prim.GetPath(), name))
             prim.CreateAttribute(group_attr, Sdf.ValueTypeNames.String).Set(name)
         groups.append(name)
+    # The delegate reads an object's tag only without a light group, also an inherited one: write
+    # the tag as the group, or "Rest" would replace it. An empty tag clears the parent's.
+    object_groups = {}
+
+    def add_object_group(prim, name):
+        # Objects inside an instance can't be edited and lose their tag to any group it inherits,
+        # also a blocked one: write the group on the prims beside the instance.
+        if prim.GetPath() in held:
+            for child in prim.GetChildren():
+                add_object_group(child, name)
+        elif not UsdGeom.PrimvarsAPI(prim).GetPrimvar(
+                "cycles:object:lightgroup").HasAuthoredValue():
+            object_groups[prim] = name
+
     for root in stage.GetPseudoRoot().GetChildren():
-        primvars = UsdGeom.PrimvarsAPI(root)
-        if not primvars.GetPrimvar("cycles:object:lightgroup").HasAuthoredValue():
-            primvars.CreatePrimvar("cycles:object:lightgroup", Sdf.ValueTypeNames.String,
-                                   UsdGeom.Tokens.constant).Set("Rest")
+        add_object_group(root, "Rest")
+    for prim, tag in tagged:
+        if not prim.IsInstanceProxy():
+            add_object_group(prim, tag or "Rest")
+        groups.append(tag)
+    for prim, name in object_groups.items():
+        UsdGeom.PrimvarsAPI(prim).CreatePrimvar(
+            "cycles:object:lightgroup", Sdf.ValueTypeNames.String,
+            UsdGeom.Tokens.constant).Set(name)
+    instances = [str(path) for path in sorted(held) if stage.GetPrimAtPath(path).IsInstance() and
+                 not stage.GetPrimAtPath(path).IsInstanceProxy()]
+    if instances:
+        warnings.append("Objects without an LPE tag inside instanceable prims that hold LPE tags "
+                        "are in no light group: %%s" %% " ".join(instances))
     groups.append("Rest")
 seen_groups = set()
 denoise_groups = top.evalParm("lightgroups_denoise")
@@ -1019,8 +1065,8 @@ def aov_parameters(passes_folder):
         "lightgroups_auto", "Light Group per Light", default_value=False,
         help="Put every light without a Light Group in its own group, named after the light "
              "prim, dome lights in Environment, and every object without a Light Group in Rest "
-             "(emissive objects), and render a Combined_<name> render var for each. Lights "
-             "must be above this node."))
+             "(emissive objects), and render a Combined_<name> render var for each. A Karma LPE "
+             "Tag counts as the Light Group. Lights must be above this node."))
     lightgroup.addParmTemplate(hou.ToggleParmTemplate(
         "lightgroups_denoise", "Denoise Light Groups", default_value=False,
         help="Denoise the light group render vars too when Denoise is on (OpenImageDenoise or "
@@ -1366,10 +1412,19 @@ def main():
         "import hou",
         "from pxr import Sdf, UsdGeom, UsdLux",
         "stage = hou.pwd().editableStage()",
-        "UsdLux.SphereLight.Define(stage, '/lights/key').GetPrim().CreateAttribute(",
-        "    'inputs:karma:light:lpetag', Sdf.ValueTypeNames.String).Set('key')",
+        "for path in ('/lights/left', '/lights/right'):",
+        "    UsdLux.SphereLight.Define(stage, path).GetPrim().CreateAttribute(",
+        "        'inputs:karma:light:lpetag', Sdf.ValueTypeNames.String).Set('key')",
         "UsdLux.DomeLight.Define(stage, '/lights/dome')",
-        "UsdGeom.Xform.Define(stage, '/geo')"]))
+        "UsdGeom.Xform.Define(stage, '/geo')",
+        "UsdGeom.PrimvarsAPI(UsdGeom.Xform.Define(stage, '/geo/panel')).CreatePrimvar(",
+        "    'karma:object:lpetag', Sdf.ValueTypeNames.String).Set('neon')",
+        "stage.CreateClassPrim('/Lamp')",
+        "UsdGeom.PrimvarsAPI(UsdGeom.Xform.Define(stage, '/Lamp/bulb')).CreatePrimvar(",
+        "    'karma:object:lpetag', Sdf.ValueTypeNames.String).Set('bulb')",
+        "lamp = UsdGeom.Xform.Define(stage, '/lamps/lamp').GetPrim()",
+        "lamp.GetReferences().AddInternalReference('/Lamp')",
+        "lamp.SetInstanceable(True)"]))
     test.setInput(0, lights)
     test.parm("lightgroups_auto").set(True)
     stage_prims = test.stage()
@@ -1379,8 +1434,15 @@ def main():
     dome = stage_prims.GetPrimAtPath("/lights/dome").GetAttribute(
         "inputs:cycles:light:lightgroup").Get()
     rest = stage_prims.GetPrimAtPath("/geo").GetAttribute("primvars:cycles:object:lightgroup")
-    if targets[3:] != ["Combined_key", "Combined_Environment", "Combined_Rest"] or \
-            dome != "Environment" or rest.Get() != "Rest":
+    # Lights and objects with a Karma LPE tag keep it as their group, also inside an instance,
+    # which must inherit no group
+    neon = stage_prims.GetPrimAtPath("/geo/panel").GetAttribute("primvars:cycles:object:lightgroup")
+    bulb = UsdGeom.PrimvarsAPI(stage_prims.GetPrimAtPath(
+        "/lamps/lamp/bulb")).FindPrimvarWithInheritance("cycles:object:lightgroup")
+    if targets[3:] != ["Combined_key", "Combined_Environment", "Combined_neon", "Combined_bulb",
+                       "Combined_Rest"] or \
+            dome != "Environment" or rest.Get() != "Rest" or neon.Get() != "neon" or \
+            bulb.HasAuthoredValue():
         raise RuntimeError("Unexpected automatic light groups %r, %r" % (targets, dome))
     # Split per LPE Tag: Karma's render vars per light tag and for the emissive objects
     test.parm("lightgroups_auto").set(False)
