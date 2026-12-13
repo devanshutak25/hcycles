@@ -3,8 +3,8 @@
 The Cycles viewport light mix (display options > Cycles > Passes > Viewport Light Mix) shows the
 beauty plus (weight - 1) times each light group, and once the edits settle the lights render with
 the weights (one restart). This panel lists the light groups of the stage the Solaris viewport
-shows (lights' Cycles light group or Karma LPE tag, objects' Cycles light group), with a weight
-slider, Mute and Solo per group, and turns the mix on or off.
+shows (the Cycles light group or Karma LPE tag of lights and objects), with a weight slider, Mute
+and Solo per group, and turns the mix on or off.
 
 Houdini's Python cannot set a render delegate's display options, so the panel sets the mix of the
 Cycles viewport renders directly (HdCyclesSetViewportLightMix in hdCycles.dll). The display

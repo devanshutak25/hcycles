@@ -15,12 +15,13 @@ Light Mix shelf tool (toolbar/cycles.shelf).
 import math
 
 import hou
-from pxr import Usd, UsdLux
+from pxr import Usd, UsdGeom, UsdLux
 
 # Where a light's group comes from, in the order the delegate reads them (hydra/light.cpp)
 LIGHT_GROUP_ATTRS = ("inputs:cycles:light:lightgroup", "inputs:karma:light:lpetag")
-# The light group of objects (inherited, so authored on a parent such as the root prims)
-OBJECT_GROUP_ATTR = "primvars:cycles:object:lightgroup"
+# The light group of objects (inherited, so authored on a parent such as the root prims), in the
+# order the delegate reads them (hydra/geometry.inl)
+OBJECT_GROUP_ATTRS = ("primvars:cycles:object:lightgroup", "primvars:karma:object:lpetag")
 WEIGHTS_SETTING = "cycles:viewport_light_mix_weights"
 WEIGHTS_PARM = "lightmix_weights"
 
@@ -55,14 +56,28 @@ def is_light(prim):
     return prim.HasAPI(UsdLux.LightAPI)
 
 
+def object_group(prim, names=OBJECT_GROUP_ATTRS):
+    """The light group of an object, "" for none (also an array, like the delegate). An empty
+    Cycles group beats the Karma tag too."""
+    primvars = UsdGeom.PrimvarsAPI(prim)
+    for name in names:
+        primvar = primvars.FindPrimvarWithInheritance(name)
+        value = primvar.Get() if primvar else None
+        if value is not None:
+            return value if isinstance(value, str) else ""
+    return ""
+
+
 def light_group(prim):
     """The light group of a light prim, "" for none."""
-    for name in LIGHT_GROUP_ATTRS:
-        attr = prim.GetAttribute(name)
-        value = attr.Get() if attr else None
-        if value:
-            return str(value)
-    return ""
+    cycles, karma = (prim.GetAttribute(name).Get() if prim.HasAttribute(name) else None
+                     for name in LIGHT_GROUP_ATTRS)
+    if prim.IsA(UsdGeom.Gprim):
+        # A geometry light is an object too: its Cycles group beats the light's Karma tag, its
+        # Karma tag comes last (hydra/mesh_light.cpp)
+        return str(cycles or object_group(prim, OBJECT_GROUP_ATTRS[:1]) or karma or
+                   object_group(prim))
+    return str(cycles or karma or "")
 
 
 def stage_groups(stage):
@@ -74,9 +89,12 @@ def stage_groups(stage):
             if group:
                 lights.setdefault(group, []).append(prim)
             continue
-        attr = prim.GetAttribute(OBJECT_GROUP_ATTR)
-        if attr and attr.HasAuthoredValue() and attr.Get():
-            objects.add(str(attr.Get()))
+        # Not where it is authored: the prims below can be lights or have their own group. Point
+        # instancers stand for their prototypes, which Traverse() skips when they are overs.
+        if prim.IsA(UsdGeom.Gprim) or prim.IsA(UsdGeom.PointInstancer):
+            group = object_group(prim)
+            if group:
+                objects.add(group)
     return lights, objects
 
 
