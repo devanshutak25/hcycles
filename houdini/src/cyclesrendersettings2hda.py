@@ -561,10 +561,10 @@ if warnings:
 
 
 # Split Render Product by Render Var, like Karma's LOP: a product per render var, named
-# renderproduct_<AOV>, writing <picture>_<AOV>.<ext>.
+# renderproduct_<AOV> (as a valid prim name), writing <picture>_<AOV>.<ext>.
 SPLIT_SCRIPT = """import os
 import hou
-from pxr import Usd, UsdRender
+from pxr import Tf, Usd, UsdRender
 
 top = hou.pwd().parent()
 stage = hou.pwd().editableStage()
@@ -576,7 +576,8 @@ stem, ext = os.path.splitext(name_attr.Get(time))
 products = []
 for var_path in product.GetOrderedVarsRel().GetTargets():
     aov = stage.GetPrimAtPath(var_path).GetAttribute("driver:parameters:aov:husk:name").Get()
-    split = UsdRender.Product.Define(stage, "%s/renderproduct_%s" % (parent, aov))
+    split = UsdRender.Product.Define(
+        stage, "%s/renderproduct_%s" % (parent, Tf.MakeValidIdentifier(aov)))
     split.CreateProductNameAttr().Set("%s_%s%s" % (stem, aov, ext), time)
     split.CreateOrderedVarsRel().SetTargets([var_path])
     products.append(split.GetPath())
@@ -1328,14 +1329,23 @@ def main():
         raise RuntimeError("Quick Select None left toggles on")
     test.parm("aov_lpe_combineddiffuse").set(True)
     test.parm("aov_depth").set(True)
+    # An AOV whose name is not a valid prim name: the file keeps the name
+    test.parm("aov_shadow_catcher").set(True)
     test.parm("splitrendervars").set(True)
     stage_prims = test.stage()
     settings_prim = stage_prims.GetPrimAtPath("/Render/%s" % test.name())
     products = [str(t).rsplit("/", 1)[1]
                 for t in settings_prim.GetRelationship("products").GetTargets()]
     if products != ["renderproduct_color", "renderproduct_combineddiffuse",
-                    "renderproduct_Depth", "renderproduct_Combined_key"]:
+                    "renderproduct_Shadow_Catcher", "renderproduct_Depth",
+                    "renderproduct_Combined_key"]:
         raise RuntimeError("Unexpected split render products %r" % products)
+    file_name = stage_prims.GetPrimAtPath(
+        "/Render/%s/Products/renderproduct_Shadow_Catcher" % test.name()).GetAttribute(
+            "productName").Get(hou.frame())
+    if not str(file_name).endswith("_Shadow Catcher.exr"):
+        raise RuntimeError("Unexpected split render product file %r" % file_name)
+    test.parm("aov_shadow_catcher").set(False)
     # Checkpoint: one more product, not split
     test.parm("outputcheckpoint").set(True)
     stage_prims = test.stage()
