@@ -159,7 +159,8 @@ def _parm_template(param):
     for key, setter in (("min", "setMinValue"), ("max", "setMaxValue")):
         if key in meta and hasattr(pt, setter):
             try:
-                getattr(pt, setter)(float(meta[key]))
+                value = float(meta[key])
+                getattr(pt, setter)(int(value) if vop_type == "int" else value)
             except ValueError:
                 pass
     if meta.get("help"):
