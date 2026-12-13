@@ -1368,7 +1368,7 @@ Node type `cycles_vector_math`. Outputs: Value, Vector.
 
 | Input | Parameter | Default | Range or choices | Description |
 |---|---|---|---|---|
-| Operation | `math_type` | Add | Add, Subtract, Multiply, Divide, Multiply Add, Cross Product, Project, Reflect, Refract, Faceforward, Dot Product, Distance, Length, Scale, Normalize, Absolute, Power, Sign, Minimum, Maximum, Round, Floor, Ceil, Fraction, Modulo, Wrap, Snap, Sine, Cosine, Tangent, Logarithm | Menu |
+| Operation | `math_type` | Add | Add, Subtract, Multiply, Divide, Multiply Add, Cross Product, Project, Reflect, Refract, Faceforward, Dot Product, Distance, Length, Scale, Normalize, Absolute, Power, Sign, Minimum, Maximum, Round, Floor, Ceil, Fraction, Modulo, Wrap, Snap, Sine, Cosine, Tangent, Sigma S, Sigma A | Menu |
 | Vector | `vector1` | 0, 0, 0 |  | Vector |
 | Vector | `vector2` | 0, 0, 0 |  | Vector |
 | Vector | `vector3` | 0, 0, 0 |  | Vector |
