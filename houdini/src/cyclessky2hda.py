@@ -207,7 +207,13 @@ if top.evalParm("fog"):
         fog.CreateOutput("volume", T.Token))
     box = UsdGeom.Cube.Define(stage, fog_path)
     box.CreateSizeAttr(top.evalParm("fogsize"))
-    box.AddTranslateOp().Set(tuple(top.evalParmTuple("fogcenter")))
+    # An existing box may have a translate already, in float or animated: reuse it as the only
+    # transform, without its time samples.
+    translate = box.GetPrim().GetAttribute("xformOp:translate")
+    translate = UsdGeom.XformOp(translate) if translate else box.AddTranslateOp()
+    box.SetXformOpOrder([translate])
+    translate.GetAttr().Clear()
+    translate.Set(tuple(top.evalParmTuple("fogcenter")))
     UsdShade.MaterialBindingAPI.Apply(box.GetPrim()).Bind(fog_material)
 """
 
