@@ -316,7 +316,8 @@ without a restart). The Blender Defaults
 button of the Cycles Render Settings LOP sets 3D Curves.
 
 Curve width comes from `widths` (constant, uniform, varying or vertex), times Karma's Width Scale
-(`karma:object:width_scale`) when it is set. Every USD curve type
+(`karma:object:width_scale`) when it is set. Without `widths` the width is 1, and also, with a
+warning, when the number of `widths` does not fit their interpolation. Every USD curve type
 renders with its own shape: linear curves as Cycles' linear 3D curves (with the 3D Curves shape),
 cubic Bezier, B-spline and Catmull-Rom curves converted to Cycles' Catmull-Rom keys (Bezier curves
 sampled 3 times per segment, B-splines twice), periodic curves closed and pinned curves through

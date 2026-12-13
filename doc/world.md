@@ -155,7 +155,7 @@ with a Sky Texture through a Background shader, like Blender's default sky setup
 | Light Path, Intensity, Color | `/lights/${OS}_sun`, 1, white | The distant light. It does not follow a transform of the dome light or its Cycles Rotation |
 | **Fog** | | |
 | Fog | Off | Fills a box around the scene with a scattering volume, lit by the sky and sun through its sides |
-| Fog Path | `/fog/$OS` | The fog box (its material is `<path>_material`) |
+| Fog Path | `/fog/$OS` | The fog box (its material is `<path>_material`). An existing prim at this path becomes the box, and its transform is replaced by Center |
 | Size, Center | 1000, (0, 0, 0) | The fog box, in scene units. Keep the camera and the scene inside it |
 | Color, Density, Anisotropy | 0.8, 0.002, 0 | The Volume Scatter shader of the fog; density per scene unit |
 

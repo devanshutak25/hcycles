@@ -188,7 +188,8 @@ on the meshes of the selected prims only. Houdini hides wires behind surfaces wi
 depth; the wires are drawn 0.2 % of their distance closer to the view (they do not move on
 screen) so that they show on their own surface, so wires closer than that behind a surface show
 through it. The wires follow stage edits and the selection (checked a few times a second; large stages
-rebuild the wires on every edit). It works with any renderer and is off by default. From Python:
+rebuild the wires on every edit) and are hidden while the viewer shows a network other than
+LOPs. The overlay works with any renderer and is off by default. From Python:
 `import cycles_wire_overlay; cycles_wire_overlay.toggle(selected=False)` (also `enable(viewer,
 selected, color)` and `disable(viewer)`).
 

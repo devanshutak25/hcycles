@@ -41,8 +41,9 @@ A few things to know:
   names.
 - Press **Load Shader** again after editing the shader to update the node's ports.
 - **F1** on a loaded node opens a help page with the shader's inputs and outputs and their help
-  text. Node types embedded in hip files saved with earlier versions have no help page: load the
-  shader into a new Cycles Script node to replace the embedded type.
+  text. Node types embedded in hip files saved with earlier versions have no help page, and fail to
+  load a shader whose `int` parameters have a `min` or `max`: load the shader into a new Cycles
+  Script node to replace the embedded type.
 - Supported parameter types are `float`, `int`, `string`, `color`, `point`, `vector`, `normal` and
   `closure color`. Matrices, arrays and structs are skipped, like in Cycles.
 - Parameter metadata such as ranges and help text becomes the parameter's range and help.
