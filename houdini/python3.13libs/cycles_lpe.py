@@ -58,16 +58,20 @@ def packs():
                 with open(path, encoding="utf-8") as f:
                     pack = json.load(f)
                 rows = [normalize_row(row) for row in pack["lpes"]]
+                name = pack.get("name") or file_name[:-5]
+                if not isinstance(name, str):
+                    raise ValueError("the pack's name is not a string")
             except (OSError, ValueError, KeyError, TypeError) as error:
                 print("Cycles LPE presets: %s skipped: %s" % (path, error))
                 continue
-            found[pack.get("name") or file_name[:-5]] = dict(pack, lpes=rows, path=path)
+            found[name] = dict(pack, name=name, lpes=rows, path=path)
     return dict(sorted(found.items()))
 
 
 def normalize_row(row):
     """A pack row with its defaults; ValueError for a row without a name or expression."""
-    if not row.get("name") or not row.get("expr"):
+    if not isinstance(row, dict) or not all(
+            row.get(key) and isinstance(row[key], str) for key in ("name", "expr")):
         raise ValueError("a row needs a name and an expr")
     data_type = row.get("type", "color3f")
     if data_type not in TYPES:
