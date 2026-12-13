@@ -15,6 +15,10 @@ from SOPs. Volumes render on the CPU and the GPU, with motion blur from velocity
 Volumes made in SOPs reach the renderer as `op:` paths into the SOP network; the delegate gets
 their grids from Houdini, so no files need to be written first.
 
+When the file path or field name of a field changes, from frame to frame in a sequence or by an
+edit, the volume loads the new grid. A file that is replaced on disk under the same name is not
+read again while the render runs.
+
 ## Shading volumes
 
 A volume without a material renders with Cycles' default volume shader, which shows the `density`
@@ -52,6 +56,9 @@ Fields are found by their names in the volume prim. Cycles' standard names are `
 
 A shader can still read a velocity field by its own name. Note that a field named `vel` or `v` is
 always treated as velocity.
+
+Several grids with the same name, in one VDB file or from one SOP Import, are told apart by the
+`fieldIndex` of their field prims. An index that does not exist gives the first grid of that name.
 
 Constant primvars on the volume prim are also readable in shaders as attributes; a field with the
 same name wins.
@@ -103,8 +110,9 @@ With Motion Blur on, volumes with a velocity field blur along the velocity over 
 Velocities are in units per second, as Houdini writes them, and the frame rate comes from Houdini.
 The object settings Velocity Scale and Velocity Unit work like Blender's: the blur is scaled by the
 Velocity Scale, and with the unit Frame the density moves by the velocity over the whole shutter,
-whatever its length (Blender does not scale per-frame velocities by the shutter time). The velocity
-field is only loaded while motion blur is on and the Velocity Scale is not 0. Velocity blur is a deformation: it
+whatever its length (Blender does not scale per-frame velocities by the shutter time). With motion
+blur off the density stays in place, and a velocity field is only loaded when a shader reads it
+(`vel.x`, `vel.y` and `vel.z` are then not merged into `velocity`). Velocity blur is a deformation: it
 follows the object's Deformation Samples, and Deformation Samples 1 turns it off (*untested*). See
 [motion-blur.md](motion-blur.md).
 
