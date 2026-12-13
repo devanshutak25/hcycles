@@ -60,6 +60,12 @@ class _Overlay:
         self.drawable.show(True)
 
     def update(self):
+        if not _shows_lops(self.viewer):
+            if self.key is not None:
+                self.key = None  # drawn again once the viewer is back in a LOP network
+                self.drawable.show(False)
+                self.viewer.curViewport().draw()
+            return
         lop = self.viewer.pwd().displayNode()
         paths = tuple(str(p) for p in self.viewer.currentSceneGraphSelection()) if self.selected else ()
         key = (lop.path() if lop else None, self.viewer.stageSerial(), paths)
@@ -82,6 +88,7 @@ class _Overlay:
             points = biased_positions(points.astype(numpy.float64), eye, forward, view_key[1])
             geo.setPointFloatAttribValuesFromString("P", points.astype(numpy.float32).tobytes())
         self.drawable.setGeometry(geo)
+        self.drawable.show(True)
         viewport.draw()
 
     def remove(self):
@@ -89,9 +96,14 @@ class _Overlay:
         self.drawable.enable(False)
 
 
-def _lop_viewer(viewer=None):
+def _shows_lops(viewer):
+    return viewer.pwd().childTypeCategory() == hou.lopNodeTypeCategory()
+
+
+def _scene_viewer(viewer=None, lops=False):
+    """The viewer (default: the first scene viewer). lops: it must show a LOP network."""
     viewer = viewer or hou.ui.paneTabOfType(hou.paneTabType.SceneViewer)
-    if viewer is None or viewer.pwd().childTypeCategory() != hou.lopNodeTypeCategory():
+    if viewer is None or (lops and not _shows_lops(viewer)):
         raise hou.OperationFailed("Wire Overlay needs a Scene Viewer showing a LOP network")
     return viewer
 
@@ -103,7 +115,7 @@ def _poll():
         except hou.ObjectWasDeleted:  # viewer closed
             del _overlays[name]
         except hou.Error:
-            pass  # stage mid-cook or not a LOP network now; try again on the next poll
+            pass  # stage mid-cook; try again on the next poll
     if not _overlays:
         _timer.stop()
 
@@ -112,7 +124,7 @@ def enable(viewer=None, selected=False, color=None):
     """Draw the wires in the scene viewer (default: the first one): all meshes, or the meshes
     of the selected prims. Follows stage edits and the selection until disable()."""
     global _timer
-    viewer = _lop_viewer(viewer)
+    viewer = _scene_viewer(viewer, lops=True)
     disable(viewer)
     color = color or (SELECTED_COLOR if selected else ALL_COLOR)
     overlay = _Overlay(viewer, selected, color)
@@ -130,18 +142,18 @@ def enable(viewer=None, selected=False, color=None):
 
 
 def disable(viewer=None):
-    overlay = _overlays.pop(_lop_viewer(viewer).name(), None)
+    overlay = _overlays.pop(_scene_viewer(viewer).name(), None)
     if overlay:
         overlay.remove()
 
 
 def is_enabled(viewer=None):
-    return _lop_viewer(viewer).name() in _overlays
+    return _scene_viewer(viewer).name() in _overlays
 
 
 def toggle(viewer=None, selected=False):
     """Shelf tool: on (in the given mode) or off. Returns True when the overlay is on."""
-    viewer = _lop_viewer(viewer)
+    viewer = _scene_viewer(viewer)
     overlay = _overlays.get(viewer.name())
     if overlay and overlay.selected == selected:
         disable(viewer)
