@@ -175,7 +175,9 @@ class LightMixer(QtWidgets.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._rows = {}
+        self._removed = {}  # group -> GroupRow.row() of groups that left the stage, for their return
         self._serial = None
+        self._pushed = None  # The weights string sent last
         layout = QtWidgets.QVBoxLayout(self)
         top = QtWidgets.QHBoxLayout()
         self.enable = QtWidgets.QCheckBox("Light Mix")
@@ -213,26 +215,38 @@ class LightMixer(QtWidgets.QWidget):
         if not force and serial == self._serial:
             return
         self._serial = serial
+        if stage is None:
+            # The viewer is hidden or closed: its groups are unknown, not gone
+            self.status.setText("No Solaris scene viewer.")
+            return
         # shortcut: traverses the whole stage at each change; cache per layer if big stages lag
         groups = scene_groups(stage)
         for group in list(self._rows):
             if group not in groups:
-                self._rows.pop(group).deleteLater()
+                row = self._rows.pop(group)
+                self._removed[group] = row.row()
+                row.deleteLater()
         for index, group in enumerate(groups):
             if group not in self._rows:
                 row = GroupRow(group)
+                if group in self._removed:
+                    _group, weight, mute, solo = self._removed.pop(group)
+                    row.set_weight(weight)
+                    row.mute.setChecked(mute)
+                    row.solo.setChecked(solo)
                 row.changed.connect(self.push)
                 self._rows[group] = row
             self.rows_layout.insertWidget(index, self._rows[group])
-        if stage is None:
-            self.status.setText("No Solaris scene viewer.")
-        elif not groups:
+        self.status.setText("")
+        # Other groups can mean other weights: a soloed one left, or one came beside a soloed one
+        if self.enable.isChecked() and self.weights() != self._pushed:
+            self.push()
+        if not groups:
             self.status.setText("The stage has no light groups: set Light Group on the lights, "
                                 "or Light Group per Light on the Cycles Render Settings LOP.")
-        else:
-            self.status.setText("")
 
     def reset(self):
+        self._removed.clear()
         for row in self._rows.values():
             for button in (row.mute, row.solo):
                 button.blockSignals(True)
@@ -246,7 +260,7 @@ class LightMixer(QtWidgets.QWidget):
             [row.row() for row in self._rows.values() if valid_group(row.group)]))
 
     def push(self):
-        weights = self.weights()
+        weights = self._pushed = self.weights()
         count = set_viewport_light_mix(self.enable.isChecked(), weights)
         if count is None:
             self.status.setText("No Cycles render in this session yet: render the viewport with "
