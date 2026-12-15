@@ -115,7 +115,7 @@ class Images:
             os.makedirs(folder, exist_ok=True)
             for packed in image.packed_files:
                 with open(os.path.join(folder, bpy.path.basename(packed.filepath)), "wb") as f:
-                    f.write(packed.data)
+                    f.write(packed.packed_file.data)
             return os.path.join(folder, bpy.path.basename(image.filepath_raw))
         if image.packed_file:
             ext = os.path.splitext(image.filepath_raw)[1] or (".exr" if image.is_float else ".png")
@@ -130,8 +130,15 @@ class Images:
 
     def path(self, image, image_user):
         if image.source == "SEQUENCE":
-            return bpy.path.abspath(image.filepath_from_user(image_user=image_user),
-                                    library=image.library)
+            # Not image.filepath_from_user(): the frame of the inlined node is not evaluated.
+            frame = bpy.context.scene.frame_current - image_user.frame_start
+            duration = max(image_user.frame_duration, 1)
+            frame = frame % duration if image_user.use_cyclic else min(max(frame, 0), duration - 1)
+            frame += 1 + image_user.frame_offset
+            path = bpy.path.abspath(image.filepath_raw, library=image.library)
+            folder, name = os.path.split(path)
+            return os.path.join(folder, re.sub(
+                r"\d+(?=\D*$)", lambda m: str(frame).zfill(len(m.group())), name))
         if len(image.packed_files) or image.source == "GENERATED":
             if image.name_full not in self.files:
                 self.files[image.name_full] = self.unpack(image)
