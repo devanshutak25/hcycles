@@ -251,7 +251,7 @@ the Wire Overlay and the material menu in hython. None of them was tested in the
 - Cycles Light Mixer: the weights are kept while the Solaris viewer is hidden, and a group that leaves the stage gets
   its weight back when it returns.
 - Bake Light Mix and the Cycles Light Mixer find groups that come from the Karma LPE tag of objects, and the groups of
-  geometry lights.
+  geometry lights. Tags with the older name `karma:light:lpetag` are still not found.
 - Wire Overlay: outside LOP networks the wires are hidden, and the overlay can be turned off.
 - Subdivision meshes with inconsistent crease data crashed the render. They now render without creases, with a warning.
 - Animated or edited normals on a subdivision mesh crashed the render.

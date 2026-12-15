@@ -289,7 +289,7 @@ each reading the texture coordinates of one layer. In those copies, the inputs t
 same output as the node's own Vector input) read the shifted coordinates; procedural textures on
 Generated or Object coordinates are not shifted. The silhouette of the mesh does not change. A
 Parallax Occlusion node inside the Height of another one multiplies the steps of both: keep Steps
-low there. The node was tested on the CPU (SVM and OSL); on the GPU it is *untested*.
+low there. The node was tested on the CPU (SVM and OSL) and on the GPU with OptiX.
 
 ### Outline node
 
