@@ -17,8 +17,10 @@ import math
 import hou
 from pxr import Usd, UsdGeom, UsdLux
 
-# Where a light's group comes from, in the order the delegate reads them (hydra/light.cpp)
-LIGHT_GROUP_ATTRS = ("inputs:cycles:light:lightgroup", "inputs:karma:light:lpetag")
+# Where a light's group comes from, in the order the delegate reads them (hydra/light.cpp): the
+# Karma LPE tag has an older name, which goes first (hydra/util.h GetKarmaLightValue)
+LIGHT_GROUP_ATTRS = ("inputs:cycles:light:lightgroup", "karma:light:lpetag",
+                     "inputs:karma:light:lpetag")
 # The light group of objects (inherited, so authored on a parent such as the root prims), in the
 # order the delegate reads them (hydra/geometry.inl)
 OBJECT_GROUP_ATTRS = ("primvars:cycles:object:lightgroup", "primvars:karma:object:lpetag")
@@ -70,8 +72,10 @@ def object_group(prim, names=OBJECT_GROUP_ATTRS):
 
 def light_group(prim):
     """The light group of a light prim, "" for none."""
-    cycles, karma = (prim.GetAttribute(name).Get() if prim.HasAttribute(name) else None
-                     for name in LIGHT_GROUP_ATTRS)
+    cycles, old_karma, karma = (prim.GetAttribute(name).Get() if prim.HasAttribute(name) else None
+                                for name in LIGHT_GROUP_ATTRS)
+    if old_karma is not None:  # also an empty one
+        karma = old_karma
     if prim.IsA(UsdGeom.Gprim):
         # A geometry light is an object too: its Cycles group beats the light's Karma tag, its
         # Karma tag comes last (hydra/mesh_light.cpp)
