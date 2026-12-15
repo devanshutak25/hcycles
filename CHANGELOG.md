@@ -156,8 +156,8 @@ These change how existing scenes render (see also the README, [Look changes](REA
   `Rest`, and the images split per LPE tag were black. A tag is now the group: lights and objects that share a tag
   share one `Combined_<tag>` image. The image list changes only in scenes with tags
   ([aovs.md](doc/aovs.md#light-groups)).
-- VDB and native volume sequences rendered in one husk run showed the grid of the first frame on every frame. Each
-  frame now shows its own, and an edit of a field's file or name shows at once.
+- VDB and native volume sequences rendered in one husk run, and an animated SOP Import of VDBs, showed the grid of the
+  first frame on every frame. Each frame now shows its own, and an edit of a field's file or name shows at once.
 - Several VDB grids with the same name in one file or SOP Import all showed the first one. Each now shows its own
   ([volumes.md](doc/volumes.md#field-names)).
 - VEX Principled Shader, Alpha Mode Mask: textured cutouts and point alpha rendered as a blend, and a constant opacity
@@ -195,6 +195,22 @@ These change how existing scenes render (see also the README, [Look changes](REA
   ([materials.md](doc/materials.md#ramps-curves-and-angles)).
 - Cycles Sun & Sky: the node failed when Fog Path named a box with a translate. The fog is now always placed at Center,
   also on a box that was moved, rotated or scaled before ([world.md](doc/world.md#cycles-sun--sky-lop)).
+- Karma AO, Karma Rounded Edge and Karma Curvature had no effect with 256 samples. More than 255 samples now count as 255.
+- Karma Ray Import: `ray:hitP_camera`, `ray:hitN_camera` and `ray:hitNg_camera` had the opposite Z sign of Karma.
+- Principled BSDF and `standard_surface` with a separate transmission roughness could lose their diffuse part in final
+  renders when all lobes were used at once.
+- Material Override: `<UDIM>`, `.rat`, `op:` and USDZ textures and the fake caustics of the override material were missing
+  on geometry without a material.
+- `.rat` textures with `<UVTILE>` in the name did not load.
+- UsdUVTexture: an authored `wrapS` was ignored when `wrapT` is `useMetadata`.
+- OSL shader nodes: a parameter named `filepath` did not reach the shader.
+- Sequences rendered in one husk run: animated normals now update displacement and normal maps, normal maps
+  follow animated points, and Karma's Cusp Angle can be animated on polygon meshes without normals.
+- A primvar that is removed, blocked or has no value in a later frame kept its old values on meshes, curves and points.
+  This includes UV maps, normals of oriented curves and points, and the object color.
+- Primvars of points showed garbage when the number of points changed.
+- Instances of a prototype whose own `displayColor` or `displayOpacity` has no value got the default color or alpha in the
+  Object Info node. They now get those of the instancer, as with other primvars.
 
 **After build `4a943f3`: crashes, viewport and tools**
 
@@ -237,6 +253,22 @@ the Wire Overlay and the material menu in hython. None of them was tested in the
 - Bake Light Mix and the Cycles Light Mixer find groups that come from the Karma LPE tag of objects, and the groups of
   geometry lights.
 - Wire Overlay: outside LOP networks the wires are hidden, and the overlay can be turned off.
+- Subdivision meshes with inconsistent crease data crashed the render. They now render without creases, with a warning.
+- Animated or edited normals on a subdivision mesh crashed the render.
+- A mesh that got its points after the first frame, or later in the viewport, stayed invisible.
+- Subdivision corners that are removed or moved stayed sharp.
+- Points whose positions are removed or blocked kept the old points.
+- Viewport: changing Karma's Cusp Angle did nothing on polygon meshes without normals.
+- Viewport: curves and points that were bound to another material missed the primvars that it reads.
+- Viewport: objects, lights and materials below a prim vanished when that prim was pruned or changed its type.
+- Viewport: a light whose bound material got its Cycles surface later (an empty builder, a reconnected output) kept its
+  own shading until the light was edited. It now takes the material at once, dome lights too.
+- Viewport: the studio light (Dome Light Only, Physical Sky Only) lay on its side in Z-up stages. It now stands upright and
+  follows a change of the stage's up axis.
+- A Ptex file that was written again was not read again after Reload Textures or a material edit.
+- Denoised light path expression AOVs were black until the first denoise. They now show their noisy image.
+- The standalone `cycles` executable rendered USD lights without their bound Cycles materials and dome lights without their
+  World Material, and lost Karma's dielectric priority and the sun of a Karma sky.
 
 **Up to build `4a943f3`**
 - Holes of subdivision meshes (USD hole indices) were rendered.

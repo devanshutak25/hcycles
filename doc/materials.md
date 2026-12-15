@@ -181,8 +181,8 @@ so an untouched parameter renders the value you see in the parameter editor.
 ### Textures
 
 The **Image Texture** and **Environment Texture** nodes read any image format OpenImageIO reads,
-and Houdini's `.rat` files (also UDIM tiles, MaterialX/Karma images and dome/rect light textures):
-those are converted once with Houdini's image library to TIFF files with the same data type in
+and Houdini's `.rat` files (also `<UDIM>` and `<UVTILE>` tiles, MaterialX/Karma images and
+dome/rect light textures): those are converted once with Houdini's image library to TIFF files with the same data type in
 `%TEMP%\hdCycles_houdini_images` (again when the `.rat` file changes), which Cycles reads like any
 other file. Delete that folder to free the space.
 
@@ -539,7 +539,8 @@ it into a Cycles shader graph.
   Karma Ray Import 1.0 (`ray:level` as the Light Path's Ray Depth, `ray:isshadowray` as Is Shadow
   Ray) and 2.0 (`kma_rayimport`, not the 2x2 matrix type): `level`, `isshadowray`, `hitdist`
   (Ray Length), `direction`, `backface`, `hitP`, `hitN`, `hitNg` (not flipped toward the ray, as in
-  Karma), their `_facing` and `_facingratio` variants and the `_camera` ones, and `primid`,
+  Karma), their `_facing` and `_facingratio` variants and the `_camera` ones (the camera looks
+  down -Z), and `primid`,
   `element` and `hituv` as in the Karma AOVs (see AOVs); other values (time, object ID, velocity,
   curve and fake caustics values) warn and give the node's default;
   Karma's ramps (`kma_ramp_float`, `kma_ramp_color`: Ramp Parameter VOPs in a Karma Material
@@ -604,7 +605,8 @@ it into a Cycles shader graph.
   pattern than Karma's, and no third nearest point (F3, `p3`): the second is used, with a warning.
 - Karma's pattern nodes are native code in Karma, so these are approximations: Karma AO and
   Ambient Occlusion sample the whole hemisphere (a cone angle other than 90 is ignored with a
-  warning); Rounded Edge rounds concave and convex edges (mode warns; the cusp angle applies to
+  warning), and Karma AO, Rounded Edge and Curvature trace at most 255
+  samples; Rounded Edge rounds concave and convex edges (mode warns; the cusp angle applies to
   the mask only); Distance traces one ray along the normal (samples, cone
   angle, mode and object space are ignored with a warning). The AO and Distance Trace Set and the
   Rounded Edge Trace Set (`scope`) work with the objects' trace sets (see
