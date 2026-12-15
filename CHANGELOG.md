@@ -214,8 +214,9 @@ These change how existing scenes render (see also the README, [Look changes](REA
 
 **After build `4a943f3`: crashes, viewport and tools**
 
-Scenes that rendered correctly do not change. The viewport fixes were tested through Hydra and husk, and the Light Mixer,
-the Wire Overlay and the material menu in hython. None of them was tested in the Houdini window yet.
+Scenes that rendered correctly do not change. The viewport fixes were tested through Hydra and husk. Samples, Time Limit,
+the restart settings, the Light Mixer, the Wire Overlay and deleted materials were also tested in the Houdini window. The
+material menu was tested in hython only.
 - CPU renders crashed with a shadow catcher (Karma Background holdout) and a dielectric priority in the same scene.
 - Linear curves with a vertex count of 0 crashed the render.
 - Changing Motion Steps of curves with animated widths crashed or showed wrong widths.
