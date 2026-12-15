@@ -399,7 +399,8 @@ def node_layout(cycles_node, layouts, problems):
     "hidewhen" (list of {socket name: token} conditions any of which hides it) and "help", plus
     the parameter "name" where it is not the socket name, "linkable" False for parameters without
     an input connector, "ramp" (channel, is color, default keys, new key basis) for ramps and
-    "degrees" for angles shown in degrees (default and range stay in radians).
+    "degrees" for angles shown in degrees (default and range stay in radians). Parameters that
+    Blender has too have "blender" (kind, identifier) and "tokens" (Blender menu item to token).
     """
     name = cycles_node["name"]
     sockets = {s["name"]: s for s in cycles_node["inputs"]}
@@ -463,7 +464,8 @@ def node_layout(cycles_node, layouts, problems):
             param = add(socket, label=item["label"], default=default, menu=menu,
                         range=ui_range(name, item, socket), panel=item.get("panel"),
                         help=item.get("description", ""), hidden=socket["name"] in internal,
-                        degrees=item.get("subtype") in ANGLE_SUBTYPES)
+                        degrees=item.get("subtype") in ANGLE_SUBTYPES,
+                        blender=(item["kind"], item["identifier"]), tokens=token_of)
             mapped.append((param, item))
 
         # Visibility conditions, translated to Cycles socket names and menu tokens.
@@ -559,3 +561,34 @@ def changed_defaults(cycles_node, params):
             continue
         result[socket["name"]] = param["default"]
     return result
+
+
+# Links that Blender shows but shader_nodes.json leaves out, [Cycles socket, type, menu tokens].
+TABLE_INPUTS = {name: {"Normal": ["normal", "normal", {}]} for name in ("fresnel", "layer_weight")}
+
+
+def blender_table(cycles_nodes, layouts):
+    """Blender shader nodes as Cycles nodes, for the .blend export script
+    (blender/cycles_blend_export.py), which runs inside Blender without this module.
+
+    {Blender idname: [variant]}, each variant with the "cycles" node name, the Blender properties
+    it is "fixed" to, its "property" and "input" items by Blender identifier as [Cycles socket,
+    type, menu tokens], and its "outputs" by normalized name as [Cycles socket, type].
+    """
+    table = {}
+    for node in cycles_nodes:
+        blender = find_blender_node(node, layouts)
+        if blender is None:
+            continue
+        variant = {"cycles": node["name"], "fixed": blender["fixed"], "property": {},
+                   "input": dict(TABLE_INPUTS.get(node["name"], {})), "outputs": {}}
+        for param in node_layout(node, layouts, [])[2]:
+            if "blender" in param:
+                kind, identifier = param["blender"]
+                socket = param["socket"]
+                variant[kind][identifier] = [socket["name"], socket["type"], param["tokens"]]
+        for output in node["outputs"]:
+            for name in (output["name"], output.get("ui_name", "")):
+                variant["outputs"].setdefault(normalize(name), [output["name"], output["type"]])
+        table.setdefault(blender["blender_idname"], []).append(variant)
+    return table

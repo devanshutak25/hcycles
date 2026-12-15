@@ -554,7 +554,7 @@ def is_internal_node(name):
     return name.startswith("convert_") or name == "output" or name in blender_layout.HIDDEN_NODES
 
 
-def process_all(json_path, install_dir, layouts_path, defaults_path):
+def process_all(json_path, install_dir, layouts_path, defaults_path, blender_table_path):
     with open(json_path, "r") as f:
         data = json.load(f)
     layouts = None
@@ -608,6 +608,14 @@ def process_all(json_path, install_dir, layouts_path, defaults_path):
             f.write("\n")
         log("Wrote %d node defaults to %s" % (len(defaults), defaults_path))
 
+    if layouts and blender_table_path:
+        table = blender_layout.blender_table(nodes, layouts)
+        os.makedirs(os.path.dirname(os.path.abspath(blender_table_path)), exist_ok=True)
+        with open(blender_table_path, "w", newline="\n") as f:
+            json.dump(table, f, indent=1, sort_keys=True)
+            f.write("\n")
+        log("Wrote %d Blender nodes to %s" % (len(table), blender_table_path))
+
     log("=" * 60)
     log("PROCESSING SUMMARY")
     log("=" * 60)
@@ -628,6 +636,8 @@ def parse_args():
     parser.add_argument("--hda-install-dir", required=True, help="Output directory for .hda files")
     parser.add_argument("--layouts", help="Path to blender_node_layouts.json")
     parser.add_argument("--defaults-out", help="Path to write the shader node defaults to")
+    parser.add_argument("--blender-table-out",
+                        help="Path to write the node table of the .blend import to")
     return parser.parse_args()
 
 
@@ -644,7 +654,8 @@ def main():
         log("JSON file not found: %s" % json_path)
         return 1
 
-    ok = process_all(json_path, install_dir, args.layouts, args.defaults_out)
+    ok = process_all(json_path, install_dir, args.layouts, args.defaults_out,
+                     args.blender_table_out)
     log("Conversion complete")
     return 0 if ok else 1
 

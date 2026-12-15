@@ -1,0 +1,603 @@
+# TODO: licence header, user decision
+"""Export a .blend file to USD with its materials and world as Cycles nodes.
+
+Runs inside Blender, never in Houdini:
+
+    blender --background --factory-startup --disable-autoexec scene.blend --python-exit-code 1
+            --python cycles_blend_export.py -- scene.usdc
+
+Blender's own USD exporter writes the scene. The hook below adds a Cycles network to every material
+(outputs:cycles:surface, next to the exporter's preview network) and a dome light with the world's
+network. The file keeps Blender's Z up axis. blender_nodes.json next to this script names the
+Cycles node and sockets of each Blender node. scene_report.txt lists everything that was not
+carried over.
+"""
+
+import json
+import os
+import re
+import sys
+import traceback
+
+import bpy
+from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdShade, Vt
+
+SDF_TYPES = {
+    "boolean": Sdf.ValueTypeNames.Bool, "int": Sdf.ValueTypeNames.Int,
+    "uint": Sdf.ValueTypeNames.Int, "float": Sdf.ValueTypeNames.Float,
+    "color": Sdf.ValueTypeNames.Color3f, "vector": Sdf.ValueTypeNames.Vector3f,
+    "point": Sdf.ValueTypeNames.Point3f, "normal": Sdf.ValueTypeNames.Normal3f,
+    "string": Sdf.ValueTypeNames.String, "menu": Sdf.ValueTypeNames.Token,
+    "closure": Sdf.ValueTypeNames.Token,
+}
+
+# Primvars that the exporter does not write, see add_primvars().
+GENERATED = "blender_generated"
+ACTIVE_COLOR = "blender_active_color"
+
+# Texture nodes that use the Generated coordinates without a link (the others: UV or position).
+GENERATED_TEXTURES = {"brick_texture", "checker_texture", "gabor_texture", "gradient_texture",
+                      "magic_texture", "noise_texture", "voronoi_texture", "wave_texture"}
+
+# Samples of ramps and curves, as many as Cycles uses for them in Blender.
+TABLE_SIZE = 256
+
+# Names of the same color spaces in Houdini's OpenColorIO configurations. Others are reported.
+COLOR_SPACES = {
+    "sRGB": "sRGB", "Linear Rec.709": "lin_rec709_scene", "ACEScg": "lin_ap1_scene",
+    "ACES2065-1": "lin_ap0_scene", "Linear Rec.2020": "lin_rec2020_scene",
+    "Linear DCI-P3 D65": "lin_p3d65_scene",
+}
+ALPHA_TYPES = {"STRAIGHT": "unassociated", "PREMUL": "associated",
+               "CHANNEL_PACKED": "channel_packed", "NONE": "ignore"}
+
+# Node properties that export_special() reads, or that Cycles does not use.
+HANDLED_PROPERTIES = {"attribute_type", "factor_mode", "filepath", "mode", "active_index",
+                      "blend_type", "clamp_result", "use_alpha"}
+
+# Outputs whose values are not in the USD file, or are different there.
+UNAVAILABLE_OUTPUTS = {
+    "ShaderNodeObjectInfo": {"Color", "Alpha", "Object Index", "Random"},
+    "ShaderNodeParticleInfo": {"Index", "Random", "Age", "Lifetime", "Location", "Size",
+                               "Velocity", "Angular Velocity"},
+}
+
+# EEVEE light nodes that inline_shader_nodes() removes: they are black in Cycles in Blender too.
+EEVEE_NODES = {"ShaderNodeLightEvaluation", "ShaderNodeLightInfo", "ShaderNodeShadowRaycast"}
+
+
+def identifier(name):
+    """The name that the USD exporter gives to a primvar or prim (allow_unicode off)."""
+    name = re.sub(r"[^A-Za-z0-9_]", "_", name)
+    return "_" + name if not name or name[0].isdigit() else name
+
+
+def normalize(name):
+    """Key of the outputs in blender_nodes.json."""
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+class Report:
+    def __init__(self):
+        self.lines = []
+        self.failed = False
+
+    def add(self, line):
+        if line not in self.lines:
+            self.lines.append(line)
+
+    def write(self, path):
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.writelines(line + "\n" for line in self.lines or ["Everything was translated."])
+
+
+class Images:
+    """Files of Blender's images. Packed and generated ones are written to a textures folder."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        self.files = {}
+
+    def new_path(self, image, ext):
+        os.makedirs(self.folder, exist_ok=True)
+        base = identifier(os.path.splitext(image.name)[0])
+        path = os.path.join(self.folder, base + ext)
+        count = 0
+        while path in self.files.values():
+            count += 1
+            path = os.path.join(self.folder, "%s_%d%s" % (base, count, ext))
+        return path
+
+    def unpack(self, image):
+        if image.source == "TILED":
+            # One packed file per tile: keep the file names, which the <UDIM> pattern matches.
+            folder = os.path.join(self.folder, identifier(image.name))
+            os.makedirs(folder, exist_ok=True)
+            for packed in image.packed_files:
+                with open(os.path.join(folder, bpy.path.basename(packed.filepath)), "wb") as f:
+                    f.write(packed.data)
+            return os.path.join(folder, bpy.path.basename(image.filepath_raw))
+        if image.packed_file:
+            ext = os.path.splitext(image.filepath_raw)[1] or (".exr" if image.is_float else ".png")
+            path = self.new_path(image, ext)
+            with open(path, "wb") as f:
+                f.write(image.packed_file.data)
+            return path
+        path = self.new_path(image, ".exr" if image.is_float else ".png")
+        image.file_format = "OPEN_EXR" if image.is_float else "PNG"
+        image.save(filepath=path, save_copy=True)
+        return path
+
+    def path(self, image, image_user):
+        if image.source == "SEQUENCE":
+            return bpy.path.abspath(image.filepath_from_user(image_user=image_user),
+                                    library=image.library)
+        if len(image.packed_files) or image.source == "GENERATED":
+            if image.name_full not in self.files:
+                self.files[image.name_full] = self.unpack(image)
+            return self.files[image.name_full]
+        return bpy.path.abspath(image.filepath_raw, library=image.library)
+
+
+class Network:
+    """Translates the shader nodes of a material or world to Cycles nodes below a USD material."""
+
+    def __init__(self, exporter, bl_id, usd_material):
+        self.exporter = exporter
+        self.material = usd_material
+        self.stage = usd_material.GetPrim().GetStage()
+        self.is_world = isinstance(bl_id, bpy.types.World)
+        self.label = "%s '%s'" % ("World" if self.is_world else "Material", bl_id.name)
+        self.shaders = {}
+        self.generated = None
+        # Blender's copy of the tree without groups, reroutes, muted nodes, zones and constant
+        # nodes. It is only valid while the object that owns it exists.
+        inlined = bl_id.inline_shader_nodes()
+        tree = inlined.node_tree
+        self.output = tree.get_output_node("CYCLES")
+        self.volume_nodes = self.upstream("Volume")
+
+        for node in tree.nodes:
+            if node.bl_idname not in ("ShaderNodeOutputMaterial", "ShaderNodeOutputWorld"):
+                self.export_node(node)
+        for node in tree.nodes:
+            if node.name in self.shaders:
+                self.export_links(node)
+        self.export_outputs()
+        self.check_removed(bl_id.node_tree, set())
+
+    def check_removed(self, tree, done):
+        done.add(tree)
+        for node in tree.nodes:
+            if node.mute or not any(s.is_linked for s in node.outputs):
+                continue
+            if node.bl_idname in EEVEE_NODES or \
+                    "LIGHT" in (getattr(node, "convert_from", ""), getattr(node, "convert_to", "")):
+                self.report(node, "not translated, it only works in EEVEE")
+            group = getattr(node, "node_tree", None)
+            if group and group not in done:
+                self.check_removed(group, done)
+
+    def report(self, node, text):
+        name = re.sub(r"^\d+_", "", node.name)
+        self.exporter.report.add("%s: node '%s' (%s): %s" % (self.label, name, node.bl_label, text))
+
+    def upstream(self, socket_name):
+        """Names of the nodes that feed an input of the output node."""
+        names = set()
+        pending = [self.output.inputs[socket_name]] if self.output else []
+        while pending:
+            for link in pending.pop().links:
+                if link.from_node.name not in names:
+                    names.add(link.from_node.name)
+                    pending.extend(link.from_node.inputs)
+        return names
+
+    def new_shader(self, name, cycles_node):
+        path = self.material.GetPath().AppendChild(identifier(name))
+        shader = UsdShade.Shader.Define(self.stage, path)
+        shader.CreateIdAttr("cycles_" + cycles_node)
+        return shader
+
+    def set_socket(self, node, shader, socket, value):
+        """Author a Blender value on a Cycles socket, [name, type, menu tokens] of the table."""
+        name, socket_type, tokens = socket
+        if socket_type == "menu":
+            if value not in tokens:
+                self.report(node, "%s '%s' is not in Cycles for Houdini" % (name, value))
+                return
+            value = tokens[value]
+        elif socket_type in ("color", "vector", "point", "normal"):
+            # Blender has colors with alpha and vectors with 2 components.
+            value = Gf.Vec3f(*(*value, 0.0)[:3]) if hasattr(value, "__len__") else Gf.Vec3f(value)
+        elif socket_type == "string" and name in ("attribute", "layer_name") and value:
+            value = identifier(value)
+        shader.CreateInput(name, SDF_TYPES[socket_type]).Set(value)
+
+    def export_node(self, node):
+        variants = self.exporter.table.get(node.bl_idname, [])
+        entry = next((v for v in variants
+                      if all(getattr(node, p) == x for p, x in v["fixed"].items())), None)
+        if entry is None:
+            self.report(node, "not translated, no Cycles node for it")
+            return
+        if getattr(node, "attribute_type", "GEOMETRY") != "GEOMETRY":
+            self.report(node, "not translated, attributes of the %s are not in the USD file"
+                        % node.attribute_type.lower().replace("_", " "))
+            return
+        shader = self.new_shader(node.name, entry["cycles"])
+        self.shaders[node.name] = (shader, entry)
+
+        for prop in node.bl_rna.properties:
+            key = prop.identifier
+            if key in entry["property"]:
+                self.set_socket(node, shader, entry["property"][key], getattr(node, key))
+            elif key not in bpy.types.ShaderNode.bl_rna.properties and \
+                    key not in entry["fixed"] and key not in HANDLED_PROPERTIES and \
+                    prop.type not in ("POINTER", "COLLECTION") and \
+                    not getattr(prop, "is_array", False) and getattr(node, key) != prop.default:
+                self.report(node, "setting %s is not translated" % prop.name)
+
+        for socket in node.inputs:
+            if not socket.enabled or socket.type in ("SHADER", "CUSTOM"):
+                continue
+            if socket.identifier not in entry["input"]:
+                self.report(node, "input %s is not translated" % socket.name)
+            elif not socket.hide_value:
+                self.set_socket(node, shader, entry["input"][socket.identifier],
+                                socket.default_value)
+
+        self.export_special(node, shader, entry["cycles"])
+
+    def export_special(self, node, shader, cycles_node):
+        """What is not a plain property or input in Blender."""
+        types = Sdf.ValueTypeNames
+        mapping = getattr(node, "texture_mapping", None)
+        if mapping and (any(mapping.translation) or any(mapping.rotation) or
+                        any(s != 1.0 for s in mapping.scale) or
+                        (mapping.mapping_x, mapping.mapping_y, mapping.mapping_z) !=
+                        ("X", "Y", "Z")):
+            self.report(node, "the old Texture Mapping settings of the node are not translated")
+
+        if cycles_node in ("image_texture", "environment_texture"):
+            self.export_image(node, shader)
+        elif cycles_node == "rgb_ramp":
+            ramp = node.color_ramp
+            colors = [ramp.evaluate(i / (TABLE_SIZE - 1)) for i in range(TABLE_SIZE)]
+            shader.CreateInput("ramp", types.Color3fArray).Set(
+                Vt.Vec3fArray([Gf.Vec3f(*c[:3]) for c in colors]))
+            shader.CreateInput("ramp_alpha", types.FloatArray).Set(
+                Vt.FloatArray([c[3] for c in colors]))
+            shader.CreateInput("interpolate", types.Bool).Set(ramp.interpolation != "CONSTANT")
+        elif cycles_node in ("rgb_curves", "vector_curves", "float_curve"):
+            self.export_curves(node.mapping, shader, cycles_node)
+        elif cycles_node in ("value", "color"):
+            socket_type = "float" if cycles_node == "value" else "color"
+            self.set_socket(node, shader, ["value", socket_type, {}],
+                            node.outputs[0].default_value)
+        elif cycles_node == "normal":
+            self.set_socket(node, shader, ["direction", "vector", {}],
+                            node.outputs[0].default_value)
+        elif cycles_node == "vertex_color" and not node.layer_name:
+            shader.CreateInput("layer_name", types.String).Set(ACTIVE_COLOR)
+        elif cycles_node == "texture_coordinate" and node.object:
+            shader.CreateInput("use_transform", types.Bool).Set(True)
+            # USD matrices are for row vectors.
+            shader.CreateInput("ob_tfm", types.Matrix4d).Set(
+                Gf.Matrix4d([list(row) for row in node.object.matrix_world.transposed()]))
+        elif cycles_node == "ies_light":
+            if node.mode == "EXTERNAL":
+                shader.CreateInput("filename", types.String).Set(bpy.path.abspath(node.filepath))
+            elif node.ies:
+                shader.CreateInput("ies", types.String).Set(node.ies.as_string())
+        elif cycles_node == "raycast" and len(node.sample_attribute_items):
+            self.report(node, "sampled attributes are not translated")
+
+        for output in node.outputs:
+            if output.is_linked and output.name in UNAVAILABLE_OUTPUTS.get(node.bl_idname, ()):
+                self.report(node, "output %s has other values than in Blender" % output.name)
+
+    def export_image(self, node, shader):
+        image = node.image
+        if image is None:
+            self.report(node, "has no image")
+            return
+        if image.source in ("MOVIE", "VIEWER"):
+            self.report(node, "image '%s': movies and render results are not translated" %
+                        image.name)
+            return
+        if image.source == "SEQUENCE":
+            self.report(node, "image sequence '%s': only the current frame is exported" %
+                        image.name)
+        path = self.exporter.images.path(image, node.image_user)
+        if image.source != "TILED" and not os.path.isfile(path):
+            self.report(node, "image file not found: %s" % path)
+        space = image.colorspace_settings.name
+        if image.colorspace_settings.is_data:
+            space = "raw"
+        elif space in COLOR_SPACES:
+            space = COLOR_SPACES[space]
+        else:
+            self.report(node, "color space '%s' of image '%s' is not translated, the automatic one "
+                        "is used" % (space, image.name))
+            space = "auto"
+        shader.CreateInput("filename", Sdf.ValueTypeNames.String).Set(path.replace("\\", "/"))
+        shader.CreateInput("colorspace", Sdf.ValueTypeNames.String).Set(space)
+        shader.CreateInput("alpha_type", Sdf.ValueTypeNames.Token).Set(
+            ALPHA_TYPES[image.alpha_mode])
+
+    def export_curves(self, mapping, shader, cycles_node):
+        types = Sdf.ValueTypeNames
+        mapping.initialize()
+        curves = list(mapping.curves)
+        min_x = min(c.points[0].location[0] for c in curves)
+        max_x = max(c.points[-1].location[0] for c in curves)
+        values = []
+        for i in range(TABLE_SIZE):
+            x = min_x + (max_x - min_x) * i / (TABLE_SIZE - 1)
+            if cycles_node == "rgb_curves":
+                x = mapping.evaluate(curves[3], x)  # The combined curve comes first.
+            values.append([mapping.evaluate(c, x) for c in curves[:3]])
+        if cycles_node == "float_curve":
+            shader.CreateInput("curve", types.FloatArray).Set(
+                Vt.FloatArray([v[0] for v in values]))
+        else:
+            array = types.Color3fArray if cycles_node == "rgb_curves" else types.Vector3fArray
+            shader.CreateInput("curves", array).Set(Vt.Vec3fArray([Gf.Vec3f(*v) for v in values]))
+        shader.CreateInput("min_x", types.Float).Set(min_x)
+        shader.CreateInput("max_x", types.Float).Set(max_x)
+        shader.CreateInput("extrapolate", types.Bool).Set(mapping.extend == "EXTRAPOLATED")
+
+    def generated_source(self, node):
+        """Output with Blender's Generated coordinates, or None to leave them to the Cycles node,
+        where they are the direction in a world, else the object's coordinates."""
+        if self.is_world:
+            return None
+        if node.name in self.volume_nodes:
+            self.report(node, "Generated coordinates of a volume are the object's coordinates")
+            return None
+        if self.generated is None:
+            shader = self.new_shader(GENERATED, "attribute")
+            shader.CreateInput("attribute", Sdf.ValueTypeNames.String).Set(GENERATED)
+            self.generated = shader.CreateOutput("vector", Sdf.ValueTypeNames.Vector3f)
+        return self.generated
+
+    def source(self, link):
+        """USD output of a link's Cycles node, or None if the node was not translated."""
+        if link.from_node.name not in self.shaders:
+            return None
+        shader, entry = self.shaders[link.from_node.name]
+        if entry["cycles"] == "texture_coordinate" and link.from_socket.name == "Generated":
+            source = self.generated_source(link.from_node)
+            if source:
+                return source
+        outputs = entry["outputs"]
+        found = outputs.get(normalize(link.from_socket.name)) or \
+            outputs.get(normalize(link.from_socket.identifier))
+        if found is None and len({name for name, _ in outputs.values()}) == 1:
+            found = next(iter(outputs.values()))
+        if found is None:
+            self.report(link.from_node, "output %s is not translated" % link.from_socket.name)
+            return None
+        return shader.CreateOutput(found[0], SDF_TYPES[found[1]])
+
+    def export_links(self, node):
+        shader, entry = self.shaders[node.name]
+        for socket in node.inputs:
+            if socket.identifier not in entry["input"]:
+                continue
+            source = None
+            if socket.links:
+                source = self.source(socket.links[0])
+            elif socket.name == "Vector" and entry["cycles"] in GENERATED_TEXTURES:
+                source = self.generated_source(node)
+            if source:
+                name, socket_type = entry["input"][socket.identifier][:2]
+                shader.CreateInput(name, SDF_TYPES[socket_type]).ConnectToSource(source)
+
+    def export_outputs(self):
+        linked = False
+        for name in ("Surface", "Volume", "Displacement"):
+            socket = self.output.inputs.get(name) if self.output else None
+            if not socket or not socket.links:
+                continue
+            linked = linked or name != "Displacement"
+            source = self.source(socket.links[0])
+            if source:
+                self.material.CreateOutput("cycles:" + name.lower(),
+                                           Sdf.ValueTypeNames.Token).ConnectToSource(source)
+        if not linked:
+            # Black in Blender, a default surface in Houdini.
+            shader = self.new_shader("no_surface", "emission")
+            shader.CreateInput("strength", Sdf.ValueTypeNames.Float).Set(0.0)
+            self.material.CreateOutput("cycles:surface", Sdf.ValueTypeNames.Token).ConnectToSource(
+                shader.CreateOutput("emission", Sdf.ValueTypeNames.Token))
+
+
+class Exporter:
+    def __init__(self, path):
+        self.report = Report()
+        self.images = Images(os.path.join(os.path.dirname(path), "textures"))
+        folder = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(folder, "blender_nodes.json"), encoding="utf-8") as f:
+            self.table = json.load(f)
+
+    def set_config(self, usd_material, name, sdf_type, value):
+        usd_material.GetPrim().CreateAttribute("config:cycles:" + name, sdf_type).Set(value)
+
+    def volume_settings(self, usd_material, settings):
+        for name in ("sampling", "interpolation"):
+            self.set_config(usd_material, "volume_%s_method" % name, Sdf.ValueTypeNames.Token,
+                            getattr(settings, "volume_" + name).lower())
+
+    def check_animation(self, label, bl_id):
+        for data in (bl_id.animation_data, bl_id.node_tree.animation_data):
+            if data and (data.action or data.drivers):
+                self.report.add("%s: animated and driven values are exported for the current "
+                                "frame only" % label)
+
+    def export_material(self, bl_material, usd_material):
+        types = Sdf.ValueTypeNames
+        Network(self, bl_material, usd_material)
+        self.check_animation("Material '%s'" % bl_material.name, bl_material)
+        settings = bl_material.cycles
+        displacement = {"BUMP": "bump", "DISPLACEMENT": "true", "BOTH": "both"}
+        for name, sdf_type, value in (
+                ("pass_id", types.Int, bl_material.pass_index),
+                ("displacement_method", types.Token, displacement[bl_material.displacement_method]),
+                ("emission_sampling_method", types.Token, settings.emission_sampling.lower()),
+                ("use_transparent_shadow", types.Bool, bl_material.use_transparent_shadow),
+                ("use_bump_map_correction", types.Bool, settings.use_bump_map_correction),
+                ("volume_step_rate", types.Float, settings.volume_step_rate)):
+            self.set_config(usd_material, name, sdf_type, value)
+        self.volume_settings(usd_material, settings)
+
+    def export_world(self, stage, world):
+        types = Sdf.ValueTypeNames
+        root = stage.GetDefaultPrim().GetPath()
+        light = UsdLux.DomeLight.Define(stage, root.AppendChild("world"))
+        if world is None:
+            light.CreateIntensityAttr(0.0)  # Blender's background is black then.
+            return
+        material = UsdShade.Material.Define(stage, root.AppendChild("world_material"))
+        Network(self, world, material)
+        self.check_animation("World '%s'" % world.name, world)
+        self.volume_settings(material, world.cycles)
+        # Latlong images and skies have their zenith at the light's +Y and their center at its +Z,
+        # in Blender at the world's +Z and +X.
+        light.AddTransformOp().Set(Gf.Matrix4d(0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1))
+        settings, visible = world.cycles, world.cycles_visibility
+        resolution = settings.sample_map_resolution if settings.sampling_method == "MANUAL" else 0
+        for name, sdf_type, value in (
+                ("world_material", types.String, str(material.GetPath())),
+                ("use_mis", types.Bool, settings.sampling_method != "NONE"),
+                ("map_resolution", types.Int, resolution),
+                ("max_bounces", types.Int, settings.max_bounces),
+                ("lightgroup", types.String, world.lightgroup),
+                ("visible_camera", types.Bool, visible.camera),
+                ("visible_diffuse", types.Bool, visible.diffuse),
+                ("visible_glossy", types.Bool, visible.glossy),
+                ("visible_transmission", types.Bool, visible.transmission),
+                ("visible_volume_scatter", types.Bool, visible.scatter)):
+            light.GetPrim().CreateAttribute("inputs:cycles:light:" + name, sdf_type).Set(value)
+
+    def uses_generated(self, prim):
+        prims = [prim] + [s.GetPrim() for s in
+                          UsdShade.MaterialBindingAPI(prim).GetMaterialBindSubsets()]
+        materials = [UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial()[0] for p in prims]
+        return any(m and m.GetPrim().GetChild(GENERATED) for m in materials)
+
+    def add_primvars(self, stage, depsgraph, prim_map):
+        """Primvars for what Blender's shaders find without a name: the active UV map as "st", the
+        active color attribute, and the Generated coordinates."""
+        layer = stage.GetEditTarget().GetLayer()
+        # The map has the instances, whose prim stack leads to the prototypes.
+        objects = {spec.path: data[0] for path, data in prim_map.items()
+                   if isinstance(data[0], bpy.types.Object)
+                   for spec in stage.GetPrimAtPath(path).GetPrimStack()}
+        for prim in stage.TraverseAll():  # With the prototypes of instances, in a class prim.
+            if not prim.IsA(UsdGeom.Gprim):
+                continue
+            generated = self.uses_generated(prim)
+            if not prim.IsA(UsdGeom.Mesh):
+                if generated:
+                    self.report.add("%s: Generated coordinates are only exported for meshes"
+                                    % prim.GetPath())
+                continue
+            obj = objects.get(prim.GetPath()) or objects.get(prim.GetPath().GetParentPath())
+            if obj is None:
+                self.report.add("%s: no Blender object found, its default UV map and Generated "
+                                "coordinates are not exported" % prim.GetPath())
+                continue
+            evaluated = obj.evaluated_get(depsgraph)
+            mesh = evaluated.to_mesh(preserve_all_data_layers=True, depsgraph=depsgraph)
+
+            colors = mesh.color_attributes
+            names = [(x.name, "st") for x in mesh.uv_layers if x.active_render]
+            if 0 <= colors.render_color_index < len(colors):
+                names.append((colors[colors.render_color_index].name, ACTIVE_COLOR))
+            for name, alias in names:
+                for suffix in ("", ":indices"):
+                    source = prim.GetPath().AppendProperty("primvars:" + identifier(name) + suffix)
+                    target = prim.GetPath().AppendProperty("primvars:" + alias + suffix)
+                    if source != target and layer.GetAttributeAtPath(source):
+                        Sdf.CopySpec(layer, source, layer, target)
+
+            if generated:
+                points = UsdGeom.Mesh(prim).GetPointsAttr().Get()
+                if len(points) == len(mesh.vertices):
+                    # Blender's are from before the deformation by modifiers.
+                    points = [v.undeformed_co for v in mesh.vertices]
+                location, size = mesh.texspace_location, mesh.texspace_size
+                UsdGeom.PrimvarsAPI(prim).CreatePrimvar(
+                    GENERATED, Sdf.ValueTypeNames.Point3fArray, UsdGeom.Tokens.vertex).Set(
+                        Vt.Vec3fArray([Gf.Vec3f(*((p[i] - location[i]) / (2.0 * size[i]) + 0.5
+                                                  for i in range(3))) for p in points]))
+            evaluated.to_mesh_clear()
+
+    def export_scene(self, context):
+        stage, depsgraph = context.get_stage(), context.get_depsgraph()
+        prim_map = context.get_prim_map()
+        # Not in the hook's on_material_export(), where inline_shader_nodes() crashes Blender 5.3.1.
+        for path, data in prim_map.items():
+            if isinstance(data[0], bpy.types.Material):
+                self.export_material(data[0], UsdShade.Material.Get(stage, path))
+        self.export_world(stage, depsgraph.scene.world)
+        self.add_primvars(stage, depsgraph, prim_map)
+
+
+exporter = None
+
+
+def guarded(function):
+    """Blender only prints the exceptions of a hook and goes on: remember them."""
+    def wrapper(*args):
+        try:
+            function(*args)
+            return True
+        except Exception:
+            traceback.print_exc()
+            exporter.report.add("Error: " + traceback.format_exc().strip().splitlines()[-1])
+            exporter.report.failed = True
+            return False
+    return wrapper
+
+
+class CyclesExportHook(bpy.types.USDHook):
+    bl_idname = "cycles_blend_export"
+    bl_label = "Cycles materials and world"
+
+    @staticmethod
+    @guarded
+    def on_export(context):
+        exporter.export_scene(context)
+
+
+def main():
+    global exporter
+    path = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
+    exporter = Exporter(path)
+    if bpy.app.autoexec_fail:
+        exporter.report.add("Python in the file did not run (%s): scripted drivers keep their last "
+                            "value" % bpy.app.autoexec_fail_message)
+    space = bpy.data.colorspace.working_space
+    if space != "Linear Rec.709":
+        exporter.report.add("The working space of the file is '%s': colors are not converted to "
+                            "Linear Rec.709" % space)
+
+    bpy.utils.register_class(CyclesExportHook)
+    result = bpy.ops.wm.usd_export(
+        filepath=path, evaluation_mode="RENDER", use_instancing=True, export_hair=True,
+        convert_world_material=False, rename_uvmaps=False, allow_unicode=False,
+        export_textures_mode="KEEP")
+    bpy.utils.unregister_class(CyclesExportHook)
+
+    report = os.path.splitext(path)[0] + "_report.txt"
+    exporter.report.write(report)
+    print("Report: " + report)
+    if result != {"FINISHED"} or exporter.report.failed:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

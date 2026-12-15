@@ -30,6 +30,9 @@ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/OPmenu.xml DESTINATION houdini)
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/lpe_presets/ DESTINATION houdini/lpe_presets)
 # Shader translator for the Cycles shader nodes, found through the package's HOUDINI_PATH.
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/husdplugins/ DESTINATION houdini/husdplugins)
+# Export script of the .blend import. It runs inside Blender, not in Houdini, and reads the node
+# table that shader2hda.py writes next to it.
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/blender/ DESTINATION houdini/blender)
 # Blender's studio HDRIs (CC0, see their license.txt) for the viewport's Dome Light Only. The
 # delegate finds them next to shader_defaults.json, in its resource root.
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/studiolights/ DESTINATION studiolights)
@@ -121,6 +124,7 @@ install(CODE "
             --hda-install-dir \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\"
             --layouts \"${CMAKE_CURRENT_SOURCE_DIR}/blender_node_layouts.json\"
             --defaults-out \"\${CMAKE_INSTALL_PREFIX}/shader_defaults.json\"
+            --blender-table-out \"\${CMAKE_INSTALL_PREFIX}/houdini/blender/blender_nodes.json\"
     RESULT_VARIABLE _hda_result
   )
   if(NOT _hda_result EQUAL 0)
