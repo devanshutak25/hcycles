@@ -365,8 +365,9 @@ def add_var(name, source, source_type, data_type, prim_name=None):
 
 
 # Split per LPE Tag, like Karma's LOP (husd/karmautils.py _create_aov): a render var per light
-# tag (karma:light:lpetag of the visible lights) but the omitted ones, the first LPE Tag AOV Limit
-# of them by name, and one for the emissive objects. Per AOV (<aov>perlpe, Karma's names) or all.
+# tag (karma:light:lpetag of the visible lights, geometry lights included) but the omitted ones, the
+# first LPE Tag AOV Limit of them by name, and one for the emissive objects. Per AOV (<aov>perlpe,
+# Karma's names) or all.
 
 
 def split_on(name):
@@ -383,7 +384,7 @@ tags = []
 if any(split_on(name) for name in LPE_SPLIT) or any(row[5] and row[2] == "lpe" for row in extra):
     found = set()
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
-        if not (prim.IsA(UsdLux.BoundableLightBase) or prim.IsA(UsdLux.NonboundableLightBase)):
+        if not prim.HasAPI(UsdLux.LightAPI):
             continue
         if UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible:
             continue
@@ -1445,6 +1446,9 @@ def main():
         "UsdGeom.Xform.Define(stage, '/geo')",
         "UsdGeom.PrimvarsAPI(UsdGeom.Xform.Define(stage, '/geo/panel')).CreatePrimvar(",
         "    'karma:object:lpetag', Sdf.ValueTypeNames.String).Set('neon')",
+        "lamp = UsdGeom.Mesh.Define(stage, '/geo/lamp').GetPrim()",
+        "UsdLux.MeshLightAPI.Apply(lamp)",
+        "lamp.CreateAttribute('inputs:karma:light:lpetag', Sdf.ValueTypeNames.String).Set('glow')",
         "stage.CreateClassPrim('/Lamp')",
         "UsdGeom.PrimvarsAPI(UsdGeom.Xform.Define(stage, '/Lamp/bulb')).CreatePrimvar(",
         "    'karma:object:lpetag', Sdf.ValueTypeNames.String).Set('bulb')",
@@ -1465,8 +1469,8 @@ def main():
     neon = stage_prims.GetPrimAtPath("/geo/panel").GetAttribute("primvars:cycles:object:lightgroup")
     bulb = UsdGeom.PrimvarsAPI(stage_prims.GetPrimAtPath(
         "/lamps/lamp/bulb")).FindPrimvarWithInheritance("cycles:object:lightgroup")
-    if targets[3:] != ["Combined_key", "Combined_Environment", "Combined_neon", "Combined_bulb",
-                       "Combined_Rest"] or \
+    if targets[3:] != ["Combined_key", "Combined_Environment", "Combined_neon", "Combined_glow",
+                       "Combined_bulb", "Combined_Rest"] or \
             dome != "Environment" or rest.Get() != "Rest" or neon.Get() != "neon" or \
             bulb.HasAuthoredValue():
         raise RuntimeError("Unexpected automatic light groups %r, %r" % (targets, dome))
@@ -1478,9 +1482,11 @@ def main():
     product = stage_prims.GetPrimAtPath("/Render/%s/Products/renderproduct" % test.name())
     split = [(str(t).rsplit("/", 1)[1], stage_prims.GetPrimAtPath(t).GetAttribute(
         "sourceName").Get()) for t in product.GetRelationship("orderedVars").GetTargets()]
-    if split[1:6] != [
-            ("beauty_emission", "C.*O"), ("beauty_key", "C.*<L.'key'>"),
-            ("combineddiffuse", "C<RD>.*L"), ("combineddiffuse_emission", "C<RD>.*O"),
+    if split[1:8] != [
+            ("beauty_emission", "C.*O"), ("beauty_glow", "C.*<L.'glow'>"),
+            ("beauty_key", "C.*<L.'key'>"), ("combineddiffuse", "C<RD>.*L"),
+            ("combineddiffuse_emission", "C<RD>.*O"),
+            ("combineddiffuse_glow", "C<RD>.*<L.'glow'>"),
             ("combineddiffuse_key", "C<RD>.*<L.'key'>")]:
         raise RuntimeError("Unexpected Split per LPE Tag render vars %r" % split)
     test.parm("combineddiffuseperlpe").set(False)
