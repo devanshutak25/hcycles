@@ -237,7 +237,7 @@ Each frame is path traced with all its samples as usual (pixel filter, no DLSS j
 once at the end, at full resolution (unless **Final Upscale Mode** is set, below). husk keeps one Cycles session
 for all frames of a sequence, and DLSS keeps its history from one frame to the next, moved along the
 motion vectors (Cycles exports the previous and next frame's positions for them). The first frame,
-the first frame after a camera switch, after a skipped frame (frames 1, 2, 5: frame 5), after a
+the first frame after a camera switch, after a skipped frame (frames 1, 2, 5: frame 5)
 and after a resolution change start without history. With motion blur (on by default in husk
 renders whose camera shutter is open, as in Karma) the motion vectors come from the motion over the
 shutter, scaled to one frame, so the history is kept too. Turn on **Animated Seed**, so
@@ -264,8 +264,8 @@ more samples in the same time). All samples of a frame go through one sub-pixel 
 pixel filter (**Final Upscale Filter** Point, the default; Pixel Filter spreads them with the pixel filter
 around the offset, softer); the offset moves from frame to frame (a Halton sequence of 8 x factor² frames, taken from
 the frame number, so a frame renders the same alone or in a sequence), and DLSS gathers the detail of
-the full resolution from the history. The same history rules apply as above: the first frames, and
-every frame with motion blur, are softer and show the aliasing of the lower resolution. Other AOVs
+the full resolution from the history. The same history rules apply as above: the first frames,
+and the frames after a restart of the history, are softer and show the aliasing of the lower resolution. Other AOVs
 (depth, IDs, user AOVs, light groups) are rendered at the lower resolution and scaled up (nearest
 pixel), and the render is not split into tiles. A scene with a shadow catcher renders at full
 resolution (Cycles cannot upscale the shadow catcher passes), still with the moving offset.
