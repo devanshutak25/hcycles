@@ -523,10 +523,13 @@ viewer.*
 onto the lights: it asks for the weights (paste them from the display options; they are prefilled
 when a render settings prim authors them) and adds a Python LOP below the selected LOP that adds
 *log2(weight)* to the **Exposure** of every light of each weighted group, dome lights included.
-Exposure scales the light exactly for every light type and keeps the authored intensity. A
-weight of 0 deactivates the lights of its group (no exposure gives 0). The weights stay on the
-LOP (**Light Mix Weights**) for later edits; bypass or delete the LOP to undo the bake. Groups
-that also hold objects (emissive objects, by their Light Group or Karma LPE tag, `Rest`), negative
+Exposure scales the light exactly for every light type and keeps the authored intensity. A dome
+light with a [world material](world.md) gets it on the **Exposure** of its World folder instead,
+the one that scales the material. A weight of 0 deactivates the lights of its group (no exposure
+gives 0). The weights stay on the LOP (**Light Mix Weights**) for later edits; bypass or delete the
+LOP to undo the bake. Groups
+that also hold objects (emissive objects, by their Light Group or Karma LPE tag, `Rest`), groups
+with [geometry lights](lights.md#geometry-lights) that shine with their own material, negative
 weights and groups with lights inside instanceable prims cannot be baked and are named in a
 warning. Then set the viewport weights back to 1 (clear **Weights**): the lights carry them now.
 

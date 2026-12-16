@@ -3,19 +3,20 @@
 The Cycles viewport light mix (display options > Cycles > Passes > Viewport Light Mix) shows the
 beauty plus (weight - 1) times each light group, without restarting the render. Baking adds
 log2(weight) to the exposure of every light of a weighted group, which scales its light by the
-weight for any light type and keeps the authored intensity. A weight of 0 deactivates the lights
+weight for any light type and keeps the authored intensity. A dome light whose world is a material
+reads the Exposure of its World folder instead. A weight of 0 deactivates the lights
 of its group (no exposure gives 0). A Python LOP does it, so the bake is part of the network and
 its weights stay editable (its Light Mix Weights parameter); bypassing or deleting it undoes it.
 
-Groups that also hold objects (emissive objects, the "Rest" group of Light Group per Light) cannot
-be baked onto lights, nor negative weights: they are skipped with a warning. Used by the Bake
-Light Mix shelf tool (toolbar/cycles.shelf).
+Groups that also hold objects (emissive objects, the "Rest" group of Light Group per Light) or
+geometry lights that shine with their material cannot be baked onto lights, nor negative weights:
+they are skipped with a warning. Used by the Bake Light Mix shelf tool (toolbar/cycles.shelf).
 """
 
 import math
 
 import hou
-from pxr import Usd, UsdGeom, UsdLux
+from pxr import Sdf, Usd, UsdGeom, UsdLux, UsdShade, UsdVol
 
 # Where a light's group comes from, in the order the delegate reads them (hydra/light.cpp): the
 # Karma LPE tag has an older name, which goes first (hydra/util.h GetKarmaLightValue)
@@ -24,6 +25,7 @@ LIGHT_GROUP_ATTRS = ("inputs:cycles:light:lightgroup", "karma:light:lpetag",
 # The light group of objects (inherited, so authored on a parent such as the root prims), in the
 # order the delegate reads them (hydra/geometry.inl)
 OBJECT_GROUP_ATTRS = ("primvars:cycles:object:lightgroup", "primvars:karma:object:lpetag")
+WORLD_MATERIAL = "inputs:cycles:light:world_material"
 WEIGHTS_SETTING = "cycles:viewport_light_mix_weights"
 WEIGHTS_PARM = "lightmix_weights"
 
@@ -102,6 +104,47 @@ def stage_groups(stage):
     return lights, objects
 
 
+def bound_material(prim):
+    return UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial(UsdShade.Tokens.full)[0]
+
+
+def is_dome(prim):
+    return prim.IsA(UsdLux.DomeLight) or prim.IsA(UsdLux.DomeLight_1)
+
+
+def has_world_material(prim):
+    """Whether a dome light's world is a material: its World Material, or a bound material with a
+    Cycles network (hydra/light.cpp)."""
+    if not is_dome(prim):
+        return False
+    if prim.HasAttribute(WORLD_MATERIAL) and prim.GetAttribute(WORLD_MATERIAL).Get():
+        return True
+    material = bound_material(prim)
+    return bool(material) and any(output.GetBaseName().startswith("cycles:")
+                                  for output in material.GetOutputs())
+
+
+def keeps_material(prim):
+    """Whether a geometry light shines with its material, which the light's exposure and
+    intensity do not scale (hydra/mesh_light.cpp)."""
+    if not prim.IsA(UsdGeom.Gprim):
+        return False
+    if prim.IsA(UsdVol.Volume):
+        return True
+    if UsdLux.LightAPI(prim).GetMaterialSyncModeAttr().Get() == UsdLux.Tokens.noMaterialResponse:
+        return False
+    subsets = UsdShade.MaterialBindingAPI(prim).GetMaterialBindSubsets()
+    return any(bound_material(part) for part in [prim] + [s.GetPrim() for s in subsets])
+
+
+def exposure_attr(prim):
+    """The exposure that scales a light."""
+    light = UsdLux.LightAPI(prim)
+    if has_world_material(prim):
+        return light.CreateInput("cycles:light:world_exposure", Sdf.ValueTypeNames.Float).GetAttr()
+    return light.CreateExposureAttr()
+
+
 def bake_stage(stage, weights):
     """Add log2(weight) to the exposure of the lights of each weighted group, deactivate the
     lights of groups weighted 0. Returns ({group: [baked light paths]}, {group: why it was
@@ -122,6 +165,10 @@ def bake_stage(stage, weights):
         if proxies:
             skipped[group] = "%d of its lights are inside instanceable prims: %s" % (
                 len(proxies), " ".join(proxies))
+        keep = [str(prim.GetPath()) for prim in lights.get(group, ()) if keeps_material(prim)]
+        if keep:
+            skipped[group] = "%d of its geometry lights shine with their material: %s" % (
+                len(keep), " ".join(keep))
         if group in skipped:
             continue
         if weight == 0.0:
@@ -134,7 +181,7 @@ def bake_stage(stage, weights):
             continue
         stops = math.log2(weight)
         for prim in lights[group]:
-            exposure = UsdLux.LightAPI(prim).CreateExposureAttr()
+            exposure = exposure_attr(prim)
             # Animated exposure: time samples override the default, shift each of them too.
             # Read them all first, the first write can hide weaker layers' samples.
             samples = [(time, exposure.Get(time)) for time in exposure.GetTimeSamples()]
