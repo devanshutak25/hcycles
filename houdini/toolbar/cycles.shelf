@@ -65,19 +65,23 @@ node.setSelected(True)
 import hou
 import loptoolutils
 import voptoolutils
-# The light: the prim selected in the viewer, else the prim the selected LOP (a Light LOP) made.
+def first_light(stage, paths):
+    for path in paths:
+        prim = stage.GetPrimAtPath(path)
+        if prim and prim.GetTypeName() in ('SphereLight', 'RectLight', 'DiskLight', 'DistantLight'):
+            return str(path)
+    return ''
+# The light: the first one selected in a viewer, else the first one a selected LOP (a Light LOP) made.
+# Search each stage before getting the next one: the LOPs of a chain share one stage, and stage()
+# of another LOP changes it.
 prim = ''
 for viewer in hou.ui.paneTabs():
-    if isinstance(viewer, hou.SceneViewer):
-        selection = viewer.currentSceneGraphSelection()
-        if selection:
-            prim = str(selection[0])
-            break
-if not prim:
-    for lop in hou.selectedNodes():
-        if isinstance(lop, hou.LopNode) and lop.lastModifiedPrims():
-            prim = str(lop.lastModifiedPrims()[0])
-            break
+    if not prim and isinstance(viewer, hou.SceneViewer) and viewer.currentSceneGraphSelection():
+        prim = first_light(viewer.stage(), viewer.currentSceneGraphSelection())
+for lop in hou.selectedNodes():
+    if not prim and isinstance(lop, hou.LopNode):
+        # stage() first: it cooks the LOP, and lastModifiedPrims() is empty before a cook.
+        prim = first_light(lop.stage(), lop.lastModifiedPrims())
 name = prim.rsplit('/', 1)[-1] + '_shader' if prim else 'lightshader'
 matlib = loptoolutils.genericTool(kwargs, 'materiallibrary', nodename='cycleslightmaterial')
 net = voptoolutils._setupUsdPreviewBuilderSubnet(
