@@ -249,10 +249,10 @@ OpenImageDenoise instead`). Light groups and light passes stay noisy with DLSS, 
 Large renders that Cycles splits into tiles keep the history too: the full image is denoised once
 after its last tile.
 
-In our tests (16-frame camera orbit, 4 and 16 samples) DLSS flickered 8-13 % less than
-OpenImageDenoise once it had a few frames of history, with a slightly larger error against a
-converged image (5-8 %). A single frame, or the first frame of a sequence, is noticeably worse than
-OpenImageDenoise, so keep OpenImageDenoise for stills.
+In our tests (16-frame camera orbit, after eight frames of history) DLSS flickered 13 % less than
+OpenImageDenoise at 4 samples, with 8 % less error against a converged image. At 16 samples it
+flickered 5 % less, with 5 % more error. A single frame, or the first frame of a sequence, is
+noticeably worse than OpenImageDenoise, so keep OpenImageDenoise for stills.
 
 ### DLSS upscaling in final renders
 

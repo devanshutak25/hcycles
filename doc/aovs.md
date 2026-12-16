@@ -408,6 +408,9 @@ the color conversion reason given under [Cryptomatte](#cryptomatte). When writin
 `driver:parameters:aov:husk:name` on the render var for the layer name; the Cycles Render
 Settings LOP does this for you.
 
+The 8-bit and 16-bit integer formats (`color3u8`, `color3u16` and the like) hold 0 to 1; values outside
+are clamped. For depth, IDs and values above 1 use `half` or `float`.
+
 ## Karma's AOVs
 
 If a **Karma Render Settings LOP** with AOVs is the stage's render settings, Cycles renders as many

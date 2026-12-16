@@ -171,9 +171,8 @@ so an untouched parameter renders the value you see in the parameter editor.
   Sky Texture, Gabor Texture, hair offsets and others. The translator writes radians to USD, so USD
   files keep Cycles units. Hip files saved before angles were shown in degrees are converted once
   when they are loaded; animated angles in such files stay in radians and need to be fixed by hand.
-- **Texture Mapping** inputs (Location, Rotation, Scale) can be promoted to material parameters. A
-  promoted one starts at 0, not at the node's value, so set Scale again. A texture or other shader
-  node wired into them has no effect.
+- **Texture Mapping** inputs (Location, Rotation, Scale) can be promoted to material parameters and
+  keep their value. A texture or other shader node wired into them has no effect.
 - Ramps and degrees rely on the shader translator in the plugin's `husdplugins` folder. If it is
   missing (for example when an incomplete install is on the Houdini path), ramps fall back to
   Houdini's own ramp export, which loses per-key interpolation.

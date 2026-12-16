@@ -138,8 +138,9 @@ map changed on disk (also UDIM tiles) then displaces the meshes again.
 ### A husk job fails with "Delegate fatal error (1) detected"
 
 A farm abort applied (Performance > Farm, or Karma's abort settings on a Karma Render Settings
-LOP): the line before it, `ERROR: Cycles render aborted: ...`, names the missing texture or says
-that no GPU works. See [render-settings.md](render-settings.md#performance--farm).
+LOP), or the render failed. The line before it, `ERROR: Cycles render aborted: ...`, gives the
+reason: the missing texture, that no GPU works, or `render failed:` and the error. See
+[render-settings.md](render-settings.md#performance--farm).
 
 ### The render keeps restarting without edits
 

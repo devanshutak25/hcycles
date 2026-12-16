@@ -211,6 +211,16 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - Primvars of points showed garbage when the number of points changed.
 - Instances of a prototype whose own `displayColor` or `displayOpacity` has no value got the default color or alpha in the
   Object Info node. They now get those of the instancer, as with other primvars.
+- Render vars in the 16-bit integer formats (`u16`, `i16`, `color3u16` and the like) were black. They now hold 0 to 1,
+  values outside are clamped, as in the 8-bit formats ([aovs.md](doc/aovs.md#authoring-render-vars-yourself)).
+- Depth and material ID as a `half2` render var had pixels of another AOV in the second channel. It is now 0, as in Karma.
+- A promoted Texture Mapping input (Location, Rotation, Scale and the others) started at 0 instead of the node's value,
+  and two promoted inputs of the same name in one material shared one parameter. Scenes saved before keep the 0
+  ([materials.md](doc/materials.md#ramps-curves-and-angles)).
+- An angle inside a nested subnet that gets its value from a parameter outside of it was written in degrees instead of
+  radians. It changes when the material is written to USD again.
+- DLSS in Final Renders kept only the last batch of samples: 15 of 16 in a short render, 149 of 4096 in a longer one. The
+  image, all AOVs and checkpoints now hold every sample.
 
 **After build `4a943f3`: crashes, viewport and tools**
 
@@ -270,6 +280,18 @@ material menu was tested in hython only.
 - Denoised light path expression AOVs were black until the first denoise. They now show their noisy image.
 - The standalone `cycles` executable rendered USD lights without their bound Cycles materials and dome lights without their
   World Material, and lost Karma's dielectric priority and the sun of a Karma sky.
+- A husk render that fails (GPU out of memory, kernels that do not load, temporary tile files that cannot be written)
+  saved black images, or the picture of an earlier frame, with exit code 0. It now stops with exit code 1 and the reason in
+  the log, and writes no wrong image. The viewport now reports "Cycles render failed" too
+  ([troubleshooting.md](doc/troubleshooting.md#a-husk-job-fails-with-delegate-fatal-error-1-detected)).
+- Final renders in tiles (above 2048 x 2048 pixels, or a smaller Tile Size) with adaptive sampling wrote past the memory of
+  their AOVs while they updated. This could crash husk or damage other data. With several devices, or Use CPU Too, the
+  tiles in progress were sheared. Finished images were right.
+- Changing the source of a render var while the viewport renders could write past the end of its image.
+- Viewport: geometry stayed grey when the deletion of its material was undone, redone and undone quickly, or when its
+  material was added after the geometry was bound to it.
+- Viewport: moving the points of a heavy polygon mesh without normals froze the picture during the drag (0.5 s per edit for
+  1 million triangles, now about 10 ms).
 
 **Up to build `4a943f3`**
 - Holes of subdivision meshes (USD hole indices) were rendered.

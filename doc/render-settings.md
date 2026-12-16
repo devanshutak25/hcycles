@@ -577,6 +577,11 @@ reason is printed before it, at the default husk verbosity, for example
 `karma:global:abortmissingtexture` and `karma:global:abortnogpudevice` work too (see
 [Karma render settings](#karma-render-settings)).
 
+A render that fails for another reason, for example because the GPU is out of memory or the temporary
+tile files cannot be written, stops in the same way, whatever these two options say:
+`ERROR: Cycles render aborted: render failed: ...`. Frames that were saved before the error are
+correct.
+
 ### Notes on the reference
 
 - **Path guiding:** path guiding is CPU-only in Cycles: GPU renders ignore these settings. Builds
