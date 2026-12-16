@@ -66,7 +66,7 @@ Karma):
 | Output Checkpoint Files | (`outputcheckpoint`, LOP only) | Off | Adds a render product `Products/checkpoint` of type `cycles:checkpoint` that saves the render buffers from time to time. Final renders (husk) only. The file is deleted when the frame completes. |
 | Checkpoint File | `productName` | `$HIP/render/$HIPNAME.$OS.$F4.checkpoint` | File to save to, always an EXR. Keep the frame in the name, so that two processes never share a file. |
 | Save Frequency | `saveFrequency` | 60 | Seconds between two saves. 0 saves nothing; an existing file is still resumed. |
-| Resume From Checkpoint | `resume` | On | When the file exists and matches the render (resolution, passes, samples, scene), continue from its samples. Otherwise the render starts from the first sample. |
+| Resume From Checkpoint | `resume` | On | When the file exists and matches the render (resolution, passes, samples, render settings), continue from its samples. Otherwise the render starts from the first sample. The scene is not compared: after editing it, delete the old file or turn this off. |
 
 The attributes are authored on the checkpoint product, not on the render settings prim. The
 Karma Render Settings LOP's checkpoint product (type `karma:checkpoint`) is read the same way.

@@ -742,8 +742,9 @@ def advanced_parameters(advanced_folder):
         "resume", "Resume From Checkpoint", default_value=True,
         disable_when="{ outputcheckpoint == 0 }",
         help="When the checkpoint file exists and matches the render (resolution, passes, "
-             "samples, scene), continue from its samples. Otherwise the render starts from the "
-             "first sample."))
+             "samples, render settings), continue from its samples. Otherwise the render starts "
+             "from the first sample. The scene is not compared: after editing it, delete the old "
+             "file or turn this off."))
 
     # Deep output: Karma's Deep Camera Map toggle and file, Cycles' slot settings.
     deep = hou.FolderParmTemplate("folder_deep", "Deep Output",
