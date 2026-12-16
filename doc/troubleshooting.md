@@ -240,8 +240,8 @@ These are the open limits of the current version that affect users.
 
 **Geometry**
 
-- Matrix, string and int64 primvars are not exported. Per-object settings on native instances
-  work; per-point ones on point instancers and nested instancers are untested.
+- Matrix, string and int64 primvars are not exported. For per-object settings on instances see
+  [objects.md](objects.md).
 - Gaussian splats: spherical harmonics are not motion blurred, and degrees above 3 are ignored.
 - Render passes: natively instanced geometry ignores the visibility and matte collections.
 

@@ -140,6 +140,7 @@ These change how existing scenes render (see also the README, [Look changes](REA
   the background is evaluated. Film accumulation skips zero-value pass writes (faster, same images).
 - OSL `gettextureinfo()` reports `channels` as Cycles stores the image (an RGB 8-bit image reports 4) and now
   answers `averagecolor` from the file's average colour metadata (`.tx`).
+- GPU rendering needs NVIDIA driver 580 or newer. With an older driver Cycles renders on the CPU. The manual said R535.
 
 ### Removed
 
@@ -221,6 +222,27 @@ These change how existing scenes render (see also the README, [Look changes](REA
   radians. It changes when the material is written to USD again.
 - DLSS in Final Renders kept only the last batch of samples: 15 of 16 in a short render, 149 of 4096 in a longer one. The
   image, all AOVs and checkpoints now hold every sample.
+- A hidden dome light with a world material (Cycles Sun & Sky, Cycles World) still lit the scene, and so did one with
+  Intensity 0. Both now turn the world off, its volume too ([world.md](doc/world.md)).
+- A Karma LPE tag on an instanceable prim, or on single points of a point instancer, was ignored. It now selects the light
+  of these instances in light path expressions and light groups, as in Karma.
+- Light groups, Karma LPE tags and other object settings on a point instancer had no effect when its prototypes are
+  elsewhere in the stage. They now apply to all its instances ([objects.md](doc/objects.md)).
+- Volumes: shaders that read `velocity` got nothing from native volumes (`vel.x`, `vel.y`, `vel.z`) with motion blur off.
+- Point instancers that start without points, or lose all of them for a while, lost the prototype's `displayColor` and
+  `displayOpacity` in the Object Info node.
+- Cycles Render Settings LOP: light groups or LPE tags whose names only differ in characters like a space or a dash
+  (`key light`, `key-light`) lost all images but one. Each now has its own image, the later ones with a number, and a
+  warning names both ([aovs.md](doc/aovs.md#light-groups)).
+- Cycles Render Settings LOP: **Split per LPE Tag** left out the tags of geometry lights.
+- Bake Light Mix had no effect on dome lights with a world material (Cycles Sun & Sky, Cycles World). It now bakes into the
+  Exposure of the dome's World folder. Geometry lights that shine with their own material cannot be baked and are named in a
+  warning ([aovs.md](doc/aovs.md#bake-light-mix)).
+- Bake Light Mix: a weight of 0 removed the mesh of a geometry light and everything below a light. These lights now get an
+  Intensity of 0 and the geometry stays.
+- Cycles Sun & Sky and Cycles World: the node failed when it named an existing light with a rotation in double or half
+  precision, and an animated rotation of that light won over the node's without a message. The light now always points where
+  the node says.
 
 **After build `4a943f3`: crashes, viewport and tools**
 
@@ -262,7 +284,7 @@ material menu was tested in hython only.
 - Cycles Light Mixer: the weights are kept while the Solaris viewer is hidden, and a group that leaves the stage gets
   its weight back when it returns.
 - Bake Light Mix and the Cycles Light Mixer find groups that come from the Karma LPE tag of objects, and the groups of
-  geometry lights. Tags with the older name `karma:light:lpetag` are still not found.
+  geometry lights. Tags with the older name `karma:light:lpetag` are found too.
 - Wire Overlay: outside LOP networks the wires are hidden, and the overlay can be turned off.
 - Subdivision meshes with inconsistent crease data crashed the render. They now render without creases, with a warning.
 - Animated or edited normals on a subdivision mesh crashed the render.
@@ -288,10 +310,35 @@ material menu was tested in hython only.
   their AOVs while they updated. This could crash husk or damage other data. With several devices, or Use CPU Too, the
   tiles in progress were sheared. Finished images were right.
 - Changing the source of a render var while the viewport renders could write past the end of its image.
-- Viewport: geometry stayed grey when the deletion of its material was undone, redone and undone quickly, or when its
-  material was added after the geometry was bound to it.
+- Viewport: geometry stayed grey when its material was added, activated or loaded after the geometry, or when its deletion
+  was undone, redone and undone quickly.
 - Viewport: moving the points of a heavy polygon mesh without normals froze the picture during the drag (0.5 s per edit for
   1 million triangles, now about 10 ms).
+- A husk render whose denoiser failed at the end of a frame deleted its checkpoint. The checkpoint now stays, so the job can
+  continue when it is started again. In renders with tiles husk could also save the noisy image with exit code 0.
+- A GPU render with **Denoise on GPU** off saved the noisy image with exit code 0 when the denoiser failed. It now stops
+  with exit code 1, like all other renders.
+- Volumes: Velocity Scale 0 and Deformation Samples 1 no longer load the velocity field. Changing one of the fields `vel.x`,
+  `vel.y` and `vel.z`, or reading them from a second volume, keeps the motion blur.
+- Viewport: textures of deleted materials and lights, of variants that are no longer selected and of the studio light stayed
+  in memory until the viewport closed. A COP that only a deleted material read is no longer converted again at each change.
+- Viewport: the scene stayed black after the last light was removed, until the render was started again. The grey default
+  world now comes back.
+- Viewport: switching the display of a purpose on or off left the wrong default world when only an emissive object lit the
+  scene.
+- Viewport: the light mix and the Cycles Light Mixer did not stay on dome lights with a world material. The sky went back to
+  full brightness half a second after the edit.
+- Viewport: turning motion blur on or off did nothing with a camera shutter of exactly -1 to 1 and a motion vector AOV.
+- Viewport: a Sample Offset that was set while the render was paused was lost.
+- Cycles Light Mixer: a panel that was closed and opened again showed Light Mix off and all weights at 1, while the viewport
+  kept the mix. It now shows the mix again.
+- Cycles Light Material: the tool bound its material to a mesh or dome light that was selected in the viewer, and lights
+  with the same name in two assets shared one material. It now takes only sphere, rect, disk and distant lights, and names
+  the material after the light's whole path ([lights.md](doc/lights.md#light-materials-node-networks)).
+- Cycles Sun & Sky: Sun Size was greyed out when only the Distant Light used it (Sun Disc off, or a Hosek / Wilkie or
+  Preetham sky).
+- Cycles Render Settings LOP: the help of Resume From Checkpoint said that the scene is compared. Only the render settings,
+  resolution, passes and samples are: after editing the scene, delete the old checkpoint file or turn the option off.
 
 **Up to build `4a943f3`**
 - Holes of subdivision meshes (USD hole indices) were rendered.

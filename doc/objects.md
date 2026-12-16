@@ -154,9 +154,12 @@ The **Adaptive Subdivision** toggle in the panel header turns the panel on. See
 geometry of that native instance, for example a Light Group or Holdout set with a Render Geometry
 Settings LOP on an instanced asset. UsdImaging moves such settings onto the instancer, and the
 delegate applies them per instance where the prototype has no setting of its own (the
-prototype's value wins, like for shader primvars). This was checked for native instances;
-per-point `primvars:cycles:object:*` primvars of point instancers take the same path but are
-*untested*, as are nested instancers.
+prototype's value wins, like for shader primvars). Karma's LPE Tag works the same way; a
+Cycles Light Group wins over it. A setting on a point instancer applies to all its instances, also
+when the prototypes are elsewhere in the stage, and per-point values apply to single instances.
+Karma's Render Visibility, Holdout Mode and Dielectric Priority are read only on the geometry itself,
+not on an instanceable prim: use the Cycles settings there. Motion blur settings, Karma's and
+Cycles', also work only on the geometry itself.
 
 ### Gaussian Splats
 

@@ -111,10 +111,9 @@ Velocities are in units per second, as Houdini writes them, and the frame rate c
 The object settings Velocity Scale and Velocity Unit work like Blender's: the blur is scaled by the
 Velocity Scale, and with the unit Frame the density moves by the velocity over the whole shutter,
 whatever its length (Blender does not scale per-frame velocities by the shutter time). With motion
-blur off the density stays in place, and a velocity field is only loaded when a shader reads it
-(`vel.x`, `vel.y` and `vel.z` are then not merged into `velocity`). Velocity blur is a deformation: it
-follows the object's Deformation Samples, and Deformation Samples 1 turns it off (*untested*). See
-[motion-blur.md](motion-blur.md).
+blur off or a Velocity Scale of 0 the density stays in place, and a velocity field is only loaded
+when a shader reads it. Velocity blur is a deformation: it follows the object's Deformation Samples,
+and Deformation Samples 1 turns it off. See [motion-blur.md](motion-blur.md).
 
 ## Limits
 

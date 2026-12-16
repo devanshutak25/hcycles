@@ -496,6 +496,8 @@ Notes:
 - The groups are read back from the render on every viewport update (twice a second with more
   than 4 groups), which costs CPU time and about 4 floats per pixel per group of memory (about
   140 MB for 4 groups at 2048 x 1080).
+- On a dome light with a [world material](world.md) the weight scales the Background shaders, like
+  the World Exposure. Weight 0 keeps the world volume.
 - Viewport only. The settings are also on the Render Settings LOP's Cycles tab and the Cycles
   Render Settings LOP, where they only affect the viewport; `husk` ignores them.
 - Set `HD_CYCLES_DEBUG_RESTART=1` to print every render restart: one per edit burst.
@@ -513,7 +515,9 @@ again in the same scene shows the same settings and, with **Light Mix** on, appl
 
 Houdini cannot set display options from Python, so the panel sets the mix of the Cycles viewport
 renders directly. The display options keep their own values: changing **Light Mix** or
-**Weights** there replaces what the panel set, until the next edit in the panel. The panel needs
+**Weights** there replaces what the panel set, until the next edit in the panel. A viewport render
+that starts again, for example after you switch to another renderer and back, begins without the mix
+of the panel: change a weight, or turn **Light Mix** off and on. The panel needs
 a Cycles viewport render in the session (it never loads the plugin itself). Groups whose names
 hold spaces, commas or `=` cannot be weighted and are greyed out. *Untested in the Houdini
 viewer.*
