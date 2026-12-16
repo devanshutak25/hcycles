@@ -133,6 +133,25 @@ def author_material_settings(prim, shader_node):
             prim.CreateAttribute(name, Sdf.ValueTypeNames.Float).Set(float(parm.eval()))
 
 
+def output_connections(node):
+    """The input connections of the fed nodes, since outputConnections() ends at network dots."""
+    return [c for fed_node in node.outputs() for c in fed_node.inputConnections()
+            if c.inputNode() == node]
+
+
+def feeds_degrees(connection):
+    """Whether the wire ends in an angle that is shown in degrees, also inside nested subnets."""
+    node = connection.outputNode()
+    parm_tuple = node.parmTuple(connection.outputName().replace(".", "_"))
+    if parm_tuple is not None and \
+            parm_tuple.parmTemplate().tags().get("cycles_units") == "degrees":
+        return True
+    return any(feeds_degrees(c) for child in node.children()
+               if shaderutils.isSubnetInputDefiner(child)
+               for c in output_connections(child)
+               if shaderutils.subnetInputName(c.inputName()) == connection.outputName())
+
+
 class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
     def createAndConnectUsdTerminalShader(self, shader_node, requested_shader_type,
                                           shader_node_output_name):
@@ -163,18 +182,10 @@ class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
         ancestor_node = (input_node.parent() if shaderutils.isSubnetInputDefiner(input_node) else
                          input_node)
 
-        def feeds_degrees(connection):
-            name = shaderutils.subnetInputName(connection.inputName())
-            if connection.inputNode() != input_node or \
-                    self.usdShaderInputName(ancestor_node, name) != ancestor_input.GetBaseName():
-                return False
-            target = connection.outputNode().parmTuple(connection.outputName().replace(".", "_"))
-            return target is not None and \
-                target.parmTemplate().tags().get("cycles_units") == "degrees"
-
-        # The input connections of the fed nodes, since outputConnections() ends at network dots.
-        if not any(feeds_degrees(c) for node in input_node.outputs()
-                   for c in node.inputConnections()):
+        if not any(feeds_degrees(c) for c in output_connections(input_node)
+                   if self.usdShaderInputName(ancestor_node,
+                                              shaderutils.subnetInputName(c.inputName())) ==
+                   ancestor_input.GetBaseName()):
             ShaderTranslatorHelper.setUsdAncestorInputValue(self, parm_tuple, input_node,
                                                             ancestor_input)
         elif parm_tuple:
