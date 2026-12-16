@@ -157,6 +157,7 @@ class Network:
         self.label = "%s '%s'" % ("World" if self.is_world else "Material", bl_id.name)
         self.shaders = {}
         self.generated = None
+        self.tangents = {}
         # Blender's copy of the tree without groups, reroutes, muted nodes, zones and constant
         # nodes. It is only valid while the object that owns it exists.
         inlined = bl_id.inline_shader_nodes()
@@ -363,11 +364,52 @@ class Network:
         if node.name in self.volume_nodes:
             self.report(node, "Generated coordinates of a volume are the object's coordinates")
             return None
+        return self.generated_output()
+
+    def generated_output(self):
         if self.generated is None:
             shader = self.new_shader(GENERATED, "attribute")
             shader.CreateInput("attribute", Sdf.ValueTypeNames.String).Set(GENERATED)
             self.generated = shader.CreateOutput("vector", Sdf.ValueTypeNames.Vector3f)
         return self.generated
+
+    def radial_tangent(self, axis):
+        """Output with Blender's radial tangent around an axis, its default one around Z included.
+        Cycles makes it from the Generated coordinates too."""
+        if axis not in self.tangents:
+            types = Sdf.ValueTypeNames
+
+            def node(name, cycles_node, output, output_type, **inputs):
+                shader = self.new_shader("radial_tangent_%s_%s" % (axis.lower(), name), cycles_node)
+                for key, value in inputs.items():
+                    if isinstance(value, UsdShade.Output):
+                        shader.CreateInput(key, value.GetTypeName()).ConnectToSource(value)
+                    else:
+                        shader.CreateInput(key, types.Token if isinstance(value, str) else
+                                           types.Float).Set(value)
+                return shader.CreateOutput(output, output_type)
+
+            def vector_math(name, operation, **inputs):
+                return node(name, "vector_math", "vector", types.Vector3f, math_type=operation,
+                            **inputs)
+
+            split = UsdShade.Shader(node("split", "separate_xyz", "x", types.Float,
+                                         vector=self.generated_output()).GetPrim())
+            # The axes u, v around the tangent's axis: the tangent is (-v, u) from the center.
+            u, v = {"X": "yz", "Y": "xz", "Z": "xy"}[axis]
+            around = node("around", "combine_xyz", "vector", types.Vector3f, **{
+                u: node("u", "math", "value", types.Float, math_type="subtract", value1=0.5,
+                        value2=split.CreateOutput(v, types.Float)),
+                v: node("v", "math", "value", types.Float, math_type="subtract",
+                        value1=split.CreateOutput(u, types.Float), value2=0.5)})
+            world = node("world", "vector_transform", "vector", types.Vector3f, vector=around,
+                         transform_type="normal", convert_from="object", convert_to="world")
+            normal = node("normal", "geometry", "normal", types.Normal3f)
+            side = vector_math("side", "cross_product", vector1=world, vector2=normal)
+            unit = vector_math("unit", "normalize", vector1=side)
+            self.tangents[axis] = vector_math("tangent", "cross_product", vector1=normal,
+                                              vector2=unit)
+        return self.tangents[axis]
 
     def source(self, link):
         """USD output of a link's Cycles node, or None if the node was not translated."""
@@ -378,6 +420,10 @@ class Network:
             source = self.generated_source(link.from_node)
             if source:
                 return source
+        if entry["cycles"] == "tangent" and link.from_node.direction_type == "RADIAL":
+            return self.radial_tangent(link.from_node.axis)
+        if entry["cycles"] == "geometry" and link.from_socket.name == "Tangent":
+            return self.radial_tangent("Z")
         outputs = entry["outputs"]
         found = outputs.get(normalize(link.from_socket.name)) or \
             outputs.get(normalize(link.from_socket.identifier))
@@ -398,6 +444,10 @@ class Network:
                 source = self.source(socket.links[0])
             elif socket.name == "Vector" and entry["cycles"] in GENERATED_TEXTURES:
                 source = self.generated_source(node)
+            elif socket.name == "Tangent" and any(
+                    s.name in ("Anisotropic", "Anisotropy") and (s.links or s.default_value)
+                    for s in node.inputs):
+                source = self.radial_tangent("Z")
             if source:
                 name, socket_type = entry["input"][socket.identifier][:2]
                 shader.CreateInput(name, SDF_TYPES[socket_type]).ConnectToSource(source)
@@ -472,7 +522,10 @@ class Exporter:
         self.volume_settings(material, world.cycles)
         # Latlong images and skies have their zenith at the light's +Y and their center at its +Z,
         # in Blender at the world's +Z and +X.
-        light.AddTransformOp().Set(Gf.Matrix4d(0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1))
+        # shortcut: the tilt of 1e-5 keeps the delegate's OrientWorldTextures() from losing the turn
+        # around Z in the gimbal lock of the exact rotation, drop it when that is fixed.
+        light.AddTransformOp().Set(
+            Gf.Matrix4d(0, 1, 1e-5, 0, 0, -1e-5, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1))
         settings, visible = world.cycles, world.cycles_visibility
         resolution = settings.sample_map_resolution if settings.sampling_method == "MANUAL" else 0
         for name, sdf_type, value in (
@@ -517,7 +570,7 @@ class Exporter:
                                 "coordinates are not exported" % prim.GetPath())
                 continue
             evaluated = obj.evaluated_get(depsgraph)
-            mesh = evaluated.to_mesh(preserve_all_data_layers=True, depsgraph=depsgraph)
+            mesh = evaluated.to_mesh()
 
             colors = mesh.color_attributes
             names = [(x.name, "st") for x in mesh.uv_layers if x.active_render]
