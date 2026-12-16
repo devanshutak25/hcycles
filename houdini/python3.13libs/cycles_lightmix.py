@@ -4,9 +4,10 @@ The Cycles viewport light mix (display options > Cycles > Passes > Viewport Ligh
 beauty plus (weight - 1) times each light group, without restarting the render. Baking adds
 log2(weight) to the exposure of every light of a weighted group, which scales its light by the
 weight for any light type and keeps the authored intensity. A dome light whose world is a material
-reads the Exposure of its World folder instead. A weight of 0 deactivates the lights
-of its group (no exposure gives 0). A Python LOP does it, so the bake is part of the network and
-its weights stay editable (its Light Mix Weights parameter); bypassing or deleting it undoes it.
+reads the Exposure of its World folder instead. A weight of 0 deactivates the lights of its group
+(no exposure gives 0); geometry lights, and lights with other prims below them, get an intensity
+of 0 instead. A Python LOP does it, so the bake is part of the network and its weights stay editable
+(its Light Mix Weights parameter); bypassing or deleting it undoes it.
 
 Groups that also hold objects (emissive objects, the "Rest" group of Light Group per Light) or
 geometry lights that shine with their material cannot be baked onto lights, nor negative weights:
@@ -147,10 +148,10 @@ def exposure_attr(prim):
 
 def bake_stage(stage, weights):
     """Add log2(weight) to the exposure of the lights of each weighted group, deactivate the
-    lights of groups weighted 0. Returns ({group: [baked light paths]}, {group: why it was
-    skipped})."""
+    lights of groups weighted 0 (intensity 0 where that would remove more than lights). Returns
+    ({group: [baked light paths]}, {group: why it was skipped})."""
     lights, objects = stage_groups(stage)
-    baked, skipped = {}, {}
+    baked, skipped, off = {}, {}, []
     for group, weight in sorted(weights.items()):
         if weight == 1.0:
             continue
@@ -172,12 +173,18 @@ def bake_stage(stage, weights):
         if group in skipped:
             continue
         if weight == 0.0:
-            # No exposure gives 0: the lights go, like the viewport mix shows it
+            # No exposure gives 0: the lights go, like the viewport mix shows it. Not the mesh of
+            # a geometry light or other prims below a light, those lights stay with intensity 0
+            # (but a dome light goes: a world material ignores its intensity).
+            lamps = [prim for prim in lights[group] if not prim.IsA(UsdGeom.Gprim)]
             for prim in lights[group]:
-                path = str(prim.GetPath())
-                if prim.IsValid():  # not under a light deactivated before it
-                    prim.SetActive(False)
-                baked.setdefault(group, []).append(path)
+                if set(Usd.PrimRange(prim)).difference(lamps) and not is_dome(prim):
+                    intensity = UsdLux.LightAPI(prim).CreateIntensityAttr()
+                    intensity.Clear()  # its time samples too
+                    intensity.Set(0.0)
+                else:
+                    off.append(prim)
+                baked.setdefault(group, []).append(str(prim.GetPath()))
             continue
         stops = math.log2(weight)
         for prim in lights[group]:
@@ -189,6 +196,10 @@ def bake_stage(stage, weights):
                 exposure.Set(float(value) + stops, time)
             exposure.Set(float(exposure.Get() or 0.0) + stops)
             baked.setdefault(group, []).append(str(prim.GetPath()))
+    # Last: it invalidates the prims below, which can be lights of the other groups
+    for prim in off:
+        if prim.IsValid():
+            prim.SetActive(False)
     return baked, skipped
 
 
