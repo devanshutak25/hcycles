@@ -355,7 +355,7 @@ Light LOP (or the light prim in the viewer) and run it. It adds a Material Libra
 Builder `<light>_shader` (an Emission node, white, strength 1, so the light first looks unchanged) and an Assign
 Material LOP that binds `/materials/<light>_shader` to the light. Dive into the builder to edit the network. The tool
 takes only sphere, rect, disk and distant lights. With none of them selected, set the Assign Material LOP's primitives
-by hand.
+by hand. `<light>` is the light's whole path: `/lampA/key` gets `lampA_key_shader`.
 
 - The material's Surface output is the light's emission: an Emission node, or a Principled BSDF with Emission.
   Other closures do nothing on a light. A material without any emission turns the light off.
