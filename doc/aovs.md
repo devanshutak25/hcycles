@@ -508,7 +508,8 @@ groups of the stage the Solaris viewport shows, again whenever the stage changes
 **Refresh**). Each group has a weight slider (0 to 4, the number field goes higher), **M**
 (mute: weight 0) and **S** (solo: only the soloed groups light the image). **Light Mix** turns
 the mix on, **Reset** sets every weight back to 1. A group that leaves the stage gets its weight,
-Mute and Solo back when it returns.
+Mute and Solo back when it returns. The viewport keeps the mix when you close the panel; opening it
+again in the same scene shows the same settings and, with **Light Mix** on, applies them.
 
 Houdini cannot set display options from Python, so the panel sets the mix of the Cycles viewport
 renders directly. The display options keep their own values: changing **Light Mix** or

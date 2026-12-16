@@ -24,6 +24,17 @@ import cycles_lightmix
 SLIDER_MAX = 4.0  # The slider's range; the number field goes higher
 SLIDER_STEPS = 400
 
+# (Light Mix on, GroupRow.row() of each group) as sent last. The renders keep the mix when the
+# panel closes, so the next panel starts from it.
+_sent = (False, [])
+
+
+def _hip_event(event_type):
+    """A new or opened scene starts without the mix of the one before."""
+    global _sent
+    if event_type == hou.hipFileEventType.AfterClear:
+        _sent = (False, [])
+
 
 def effective_weights(rows):
     """{group: weight} from (group, weight, mute, solo) rows: a muted group is 0, and with any
@@ -174,14 +185,19 @@ class GroupRow(QtWidgets.QWidget):
 class LightMixer(QtWidgets.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
+        if _hip_event not in hou.hipFile.eventCallbacks():
+            hou.hipFile.addEventCallback(_hip_event)
+        enabled, rows = _sent
         self._rows = {}
-        self._removed = {}  # group -> GroupRow.row() of groups that left the stage, for their return
+        # group -> GroupRow.row() of groups that left the stage, for their return
+        self._removed = {row[0]: row for row in rows}
         self._serial = None
         self._pushed = None  # The weights string sent last
         layout = QtWidgets.QVBoxLayout(self)
         top = QtWidgets.QHBoxLayout()
         self.enable = QtWidgets.QCheckBox("Light Mix")
         self.enable.setToolTip("The viewport light mix of the Cycles renders (one restart)")
+        self.enable.setChecked(enabled)
         refresh = QtWidgets.QPushButton("Refresh")
         refresh.setToolTip("List the light groups of the viewport's stage again")
         reset = QtWidgets.QPushButton("Reset")
@@ -260,6 +276,9 @@ class LightMixer(QtWidgets.QWidget):
             [row.row() for row in self._rows.values() if valid_group(row.group)]))
 
     def push(self):
+        global _sent
+        _sent = (self.enable.isChecked(),
+                 [*self._removed.values(), *(row.row() for row in self._rows.values())])
         weights = self._pushed = self.weights()
         count = set_viewport_light_mix(self.enable.isChecked(), weights)
         if count is None:
