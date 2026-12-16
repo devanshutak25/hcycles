@@ -181,7 +181,7 @@ repository's `houdini` folder, which the delegate's build adds.
 | `src/blender_node_layouts.py`, `blender_node_layouts.json` | Run inside Blender to dump how Blender draws each shader node (labels, order, panels, menus, defaults, ranges, hide rules); the JSON is the committed result |
 | `src/blender_layout.py` | Maps Blender's layouts onto the Cycles nodes (aliases, variants, Tab menus, ramps, angles, Raycast attributes); plain Python, testable without Houdini |
 | `src/rendersettings2ds.py` | `LAYOUT`, `GEOMETRY_LAYOUT` and `LIGHT_LAYOUT`; writes the `HdCyclesPlugin_Global/Viewport/Geometry/Light.ds` dialog scripts |
-| `src/cyclesrendersettings2hda.py` | Builds the Cycles Render Settings LOP from the same layout, plus the Passes folder |
+| `src/cyclesrendersettings2hda.py` | Builds the Cycles Render Settings LOP from the same layout, plus the AOV, bake, deep output and checkpointing parameters |
 | `src/script2hda.py`, `src/script_node.py` | The Cycles Script node and its Load Shader logic |
 | `src/node_help.py` | F1 help (wiki markup in each HDA's Help section) for the generated nodes, and the generated shader node reference `doc/nodes.md`; plain Python except `templates_wiki` |
 

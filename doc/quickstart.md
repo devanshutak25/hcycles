@@ -53,12 +53,12 @@ The most common settings to change first:
 
 | Setting | Where | Purpose |
 |---|---|---|
-| Max Samples | Sampling > Render | Samples per pixel (default 1024) |
+| Max Samples | Sampling > Render | Samples per pixel (16 by default, a quick preview: raise it for final renders) |
 | Noise Threshold | Sampling > Render | Adaptive sampling: stops pixels that are clean enough (on by default) |
-| Denoise | Denoise tab | Denoise the image (off by default) |
-| Max Bounces | Light Paths | Bounce limits per ray type (7 each by default) |
-| Motion Blur | Motion Blur | Motion blur over the camera's shutter (off by default) |
-| Passes | Passes | Extra AOVs, Cryptomatte and light groups, see [aovs.md](aovs.md) |
+| Denoise | Denoise tab | Denoise the image (on by default) |
+| Max Bounces | Light Paths | Bounce limits per ray type (12 total, 4 diffuse, 4 glossy, 12 transmission and 0 volume by default) |
+| Motion Blur | Geometry > Motion Blur | Motion blur over the camera's shutter (off by default) |
+| AOVs | AOVs tab | Extra AOVs, Cryptomatte and light groups, see [aovs.md](aovs.md) |
 
 ## 4. Render to disk
 

@@ -174,7 +174,7 @@ variable `HD_CYCLES_DEBUG_SETTINGS=1` to log every render setting Houdini sends.
 ## Viewport light mix
 
 The viewport can scale light groups at once by remixing the render, then restarts once the edits
-settle so the image is clean (**Display Options > Cycles > Passes > Viewport Light Mix**, the
+settle so the image is clean (**Display Options > Cycles > AOVs > Viewport Light Mix**, the
 **Light Mix** toolbar button, or the **Cycles Light Mixer** pane tab with a slider per group), and
 **Bake Light Mix** writes the weights onto the lights. See
 [aovs.md](aovs.md#viewport-light-mix).
@@ -199,8 +199,8 @@ instancers untested, and the overlay is not a display option, so it is not saved
 ## Denoising
 
 Turn on **Denoise** in the Denoise tab, or with the denoise button on the viewport
-toolbar. Denoising is off by default (Blender Defaults on the Cycles Render Settings LOP turns it
-on).
+toolbar. Denoising is on by default on the Cycles Render Settings LOP and in the viewport, and off
+on the Cycles tab of the stock Render Settings LOP.
 
 | Denoiser | Runs on | Notes |
 |---|---|---|

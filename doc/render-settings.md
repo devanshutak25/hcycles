@@ -3,8 +3,7 @@
 Cycles render settings are USD attributes named `cycles:...` on a render settings prim. Houdini
 gives you three places to edit them. All three use the same layout, which follows Blender's Cycles
 render properties (Sampling, Light Paths, Volumes, Curves, Simplify, Motion Blur, Film, Passes,
-Performance), and the same defaults, which are the values the render delegate uses when a setting
-is not authored.
+Performance). Their defaults differ, see [hdCycles defaults](#cycles-render-settings-lop).
 
 ## Where the settings live
 
@@ -16,7 +15,7 @@ a Cycles render. Like the Karma Render Settings LOP, one node creates:
 - a render settings prim at **Render Settings Path** (default `/Render/$OS`),
 - a render product `Products/renderproduct` that writes the **Output Picture**,
 - a render var `Vars/beauty` for the beauty image (RGBA), and one render var per pass you turn on
-  in the Passes folder (see [aovs.md](aovs.md)).
+  in the AOVs tab (see [aovs.md](aovs.md)).
 
 Every Cycles setting on this node is authored on the render settings prim, so the node fully
 defines the render. When **Set as Default Render Settings Prim** is on (the default), the node also
@@ -34,7 +33,7 @@ The top of the node has the parameters of the stock Render Settings LOP that a r
 | Camera, Resolution Mode, Resolution, Pixel Aspect Ratio | The same parameters as on the stock Render Settings LOP. Camera defaults to `/cameras/camera1` like Karma's; when that prim is not in the node's input (a scene whose camera is elsewhere, e.g. `/World/Camera`), the node shows a warning naming the camera final renders use instead: the first camera of the scene by path |
 | Blender Defaults | Sets Blender's final-render defaults, see below |
 
-**Blender Defaults** sets 4096 samples, denoising on, the Blue-Noise (pure) sampling pattern,
+**Blender Defaults** sets 4096 samples, denoising on,
 Light Threshold 0.01, bounces of 12 total, 4 diffuse, 4 glossy, 12 transmission, 0 volume and
 8 transparent, a Blackman-Harris pixel filter of width 1.5, a transparent glass Roughness Threshold
 of 0.1, 3D Curves with 2 Curve Subdivisions, and Use Compact BVH off. Denoising stays on the GPU, while Blender denoises final renders on the CPU.
@@ -596,7 +595,7 @@ correct.
   `cycles:integrator:ao_bounces`, `cycles:integrator:ao_factor` and
   `cycles:integrator:ao_additive_factor` directly; they are converted when the scene is loaded, and
   the delegate ignores them when Fast GI settings are authored.
-- **Passes:** on the Cycles Render Settings LOP, the Passes folder also holds the pass toggles,
+- **Passes:** on the Cycles Render Settings LOP, the AOVs tab also holds the pass toggles,
   Cryptomatte, shader AOVs, primvar AOVs, light groups and Split Render Product by Render Var.
   They create render vars rather than render settings; see [aovs.md](aovs.md).
 - **Volume Step Rate and Max Steps** are only shown when **Biased** is on.

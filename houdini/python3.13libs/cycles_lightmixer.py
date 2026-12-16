@@ -1,6 +1,6 @@
 """Cycles Light Mixer: a Python panel with one slider per light group for the viewport light mix.
 
-The Cycles viewport light mix (display options > Cycles > Passes > Viewport Light Mix) shows the
+The Cycles viewport light mix (display options > Cycles > AOVs > Viewport Light Mix) shows the
 beauty plus (weight - 1) times each light group, and once the edits settle the lights render with
 the weights (one restart). This panel lists the light groups of the stage the Solaris viewport
 shows (the Cycles light group or Karma LPE tag of lights and objects), with a weight slider, Mute

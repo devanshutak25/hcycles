@@ -1,6 +1,6 @@
 """Bake Light Mix: write the weights of the viewport light mix onto the lights.
 
-The Cycles viewport light mix (display options > Cycles > Passes > Viewport Light Mix) shows the
+The Cycles viewport light mix (display options > Cycles > AOVs > Viewport Light Mix) shows the
 beauty plus (weight - 1) times each light group, without restarting the render. Baking adds
 log2(weight) to the exposure of every light of a weighted group, which scales its light by the
 weight for any light type and keeps the authored intensity. A dome light whose world is a material
@@ -231,7 +231,7 @@ def create_bake_lop(kwargs):
     default = weights_from_stage(source.stage()) if source else ""
     button, text = hou.ui.readInput(
         "Light mix weights to bake into the lights' exposure, as in Display Options > Cycles > "
-        "Passes > Viewport Light Mix > Weights (for example key=1.5 fill=0.4). A weight of 0 "
+        "AOVs > Viewport Light Mix > Weights (for example key=1.5 fill=0.4). A weight of 0 "
         "deactivates the lights of its group:",
         buttons=("Bake", "Cancel"), default_choice=0, close_choice=1,
         title="Bake Light Mix", initial_contents=default)
