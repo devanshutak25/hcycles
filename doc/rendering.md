@@ -125,8 +125,8 @@ one GPU render at a time per GPU.
 
 | Device | Needs | Notes |
 |---|---|---|
-| GPU - OptiX | NVIDIA RTX 20 series or newer, driver R535 or newer | The default (Automatic picks it first). The only GPU device with OSL. The first render after an install or driver update loads the OptiX kernels and starts slower |
-| GPU - CUDA | NVIDIA GPU | Picked by Automatic when OptiX is not available. No OSL |
+| GPU - OptiX | NVIDIA RTX 20 series or newer, driver 580 or newer | The default (Automatic picks it first). The only GPU device with OSL. The first render after an install or driver update loads the OptiX kernels and starts slower |
+| GPU - CUDA | NVIDIA GPU, driver 580 or newer | Picked by Automatic when OptiX is not available. No OSL |
 | CPU | Any 64-bit CPU | Used when no supported GPU is found. Supports everything, including OSL and path guiding |
 | GPU - HIP, GPU - oneAPI | | Listed in the menu but not enabled in this build: they render on the CPU |
 

@@ -57,7 +57,7 @@ packages; this build's registration fixes it.
 
 - Device is set to CPU in the render settings or display options, or `CYCLES_DEVICE=CPU` is set in
   your environment or `houdini.env`.
-- The GPU is not an NVIDIA RTX 20 series or newer, or the driver is older than R535. Other GPUs
+- The GPU is not an NVIDIA RTX 20 series or newer, or the driver is older than 580. Other GPUs
   (GTX 10 series, AMD, Intel) render on the CPU. HIP devices are not enabled, and oneAPI devices
   only in the separate oneAPI zip (experimental, see
   [install.md](install.md#intel-gpus-the-oneapi-zip)); choosing them otherwise falls back to the CPU.

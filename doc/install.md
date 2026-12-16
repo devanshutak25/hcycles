@@ -10,7 +10,7 @@ variables need to be set by hand.
 - Windows 10 or 11, 64-bit.
 - Houdini 22.0.429. Other Houdini 22.0 builds are untested; Houdini 21 and 22.5 will not load the
   plugin, because it is compiled against the USD libraries of this exact Houdini version.
-- For GPU rendering: an NVIDIA RTX 20 series GPU or newer and a driver of R535 or newer. Without a
+- For GPU rendering: an NVIDIA RTX 20 series GPU or newer and NVIDIA driver 580 or newer. Without a
   supported GPU, Cycles renders on the CPU. Intel Arc GPUs need the separate oneAPI zip (see
   [Intel GPUs: the oneAPI zip](#intel-gpus-the-oneapi-zip)).
 

@@ -86,7 +86,7 @@ been tested, and Houdini 21 or 22.5 will not load it. Linux and macOS builds hav
 with Houdini 22.
 
 GPU rendering needs an NVIDIA RTX 20 series card or newer (the build contains kernels for the
-RTX 20, 30, 40 and 50 series) and a driver new enough for OptiX 8 (R535 or newer). Other GPUs
+RTX 20, 30, 40 and 50 series) and NVIDIA driver 580 or newer. Other GPUs
 render on the CPU.
 
 ## Credits and license
