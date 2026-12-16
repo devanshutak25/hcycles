@@ -515,7 +515,7 @@ white world:
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Studio Light | `cycles:viewport_studio_light` | `forest` | World of the viewport's Dome Light Only: one of Blender's studio HDRIs (`city`, `courtyard`, `forest`, `interior`, `night`, `studio`, `sunrise`, `sunset`), `file`, or `white`. *Untested* in the Houdini viewer (checked in scripted renders) |
+| Studio Light | `cycles:viewport_studio_light` | `forest` | World of the viewport's Dome Light Only: one of Blender's studio HDRIs (`city`, `courtyard`, `forest`, `interior`, `night`, `studio`, `sunrise`, `sunset`), `file`, or `white`. |
 | File | `cycles:viewport_studio_file` | (empty) | Latitude-longitude image of the `file` studio light (`.rat` too). |
 | Strength | `cycles:viewport_studio_strength` | 1 | Strength of the studio light. |
 | Rotation | `cycles:viewport_studio_rotation` | 0 | Rotation around the up axis, in degrees. |
