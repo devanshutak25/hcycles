@@ -449,6 +449,39 @@ VECTOR_CURVES_SYNC = """    if node.parm("min_x").eval() == 0 and node.parm("max
 """
 
 
+# Houdini finds the parameter of a promoted input by the name of the connector. Parameter names
+# cannot contain dots, so for sockets like tex_mapping.scale it finds none: the new Parameter or
+# Constant VOP gets the name of the connector and stays at 0. Finish the promotion like Houdini
+# does for other inputs: the type and value of the parameter and a unique name, which also marks
+# the promotion as done.
+PROMOTED_INPUT = """import hou
+
+TYPES = {hou.parmTemplateType.String: "string", hou.parmTemplateType.Toggle: "toggle"}
+
+for connection in kwargs["node"].inputConnections():
+    name = connection.outputName()
+    source = connection.inputNode()
+    prefix = source and {"parameter": "parm", "constant": "const"}.get(source.type().name())
+    if "." not in name or not prefix or source.evalParm(prefix + "name") != name:
+        continue
+    parms = kwargs["node"].parmTuple(name.replace(".", "_"))
+    type_name = TYPES.get(parms.parmTemplate().type())
+    if type_name:
+        source.parm(prefix + "type").set(type_name)
+    values = source.parmTuple(source.parm(prefix + "type").evalAsString() + "def")
+    if len(values) != len(parms) or not values.isAtDefault():
+        continue
+    for value, parm in zip(values, parms):
+        value.setFromParm(parm)
+    names = [n.evalParm(prefix + "name") for n in source.parent().children()
+             if n.type() == source.type() and n != source]
+    name = name.replace(".", "_")
+    while name in names:
+        name = hou.text.incrementNumberedString(name)
+    source.parm(prefix + "name").set(name)
+"""
+
+
 def create_hda(node_data, install_dir, layouts, problems):
     """Create an HDA for a single Cycles node."""
     node_name = node_data["name"]
@@ -503,6 +536,10 @@ def create_hda(node_data, install_dir, layouts, problems):
                            SYNC_NODE_VERSION % {"ramps": ramps, "angles": angles, "extra": extra})
         hda_def.setExtraFileOption("SyncNodeVersion/IsPython", True)
         hda_def.setExtraFileOption("SyncNodeVersion/IsScript", True)
+    if any("." in p["parm"] for p in params):
+        hda_def.addSection("OnInputChanged", PROMOTED_INPUT)
+        hda_def.setExtraFileOption("OnInputChanged/IsPython", True)
+        hda_def.setExtraFileOption("OnInputChanged/IsScript", True)
     node_help.add_help(hda_def, lambda: node_help.shader_wiki(node_data, label, params), log)
     hda_def.save(hda_path)
 
