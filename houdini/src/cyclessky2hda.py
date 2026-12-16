@@ -191,7 +191,13 @@ if top.evalParm("sunlight"):
     sun.CreateAngleAttr(top.evalParm("sunsize"))
     xform = UsdGeom.Xformable(sun.GetPrim())
     xform.ClearXformOpOrder()
-    xform.AddRotateXYZOp().Set(top.hdaModule().sun_light_rotation(*top.hdaModule().sun_compass(top)))
+    # An existing light may have a rotate already, in double or animated: reuse it as the only
+    # transform, without its time samples.
+    rotate = sun.GetPrim().GetAttribute("xformOp:rotateXYZ")
+    rotate = UsdGeom.XformOp(rotate) if rotate else xform.AddRotateXYZOp()
+    xform.SetXformOpOrder([rotate])
+    rotate.GetAttr().Clear()
+    rotate.Set(top.hdaModule().sun_light_rotation(*top.hdaModule().sun_compass(top)))
 
 # Fog in a box around the scene, not as the world volume: Cycles fully absorbs the sky and sun
 # (infinitely far) in a world volume, they light the fog through the box's sides.

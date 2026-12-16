@@ -246,7 +246,13 @@ light.GetPrim().CreateAttribute("inputs:cycles:light:world_material",
                                 Sdf.ValueTypeNames.String).Set(top.evalParm("materialpath"))
 xform = UsdGeom.Xformable(light)
 xform.ClearXformOpOrder()
-xform.AddRotateXYZOp().Set(Gf.Vec3f(*top.evalParmTuple("r")))
+# An existing light may have a rotate already, in double or animated: reuse it as the only
+# transform, without its time samples.
+rotate = light.GetPrim().GetAttribute("xformOp:rotateXYZ")
+rotate = UsdGeom.XformOp(rotate) if rotate else xform.AddRotateXYZOp()
+xform.SetXformOpOrder([rotate])
+rotate.GetAttr().Clear()
+rotate.Set(Gf.Vec3f(*top.evalParmTuple("r")))
 """
 
 
