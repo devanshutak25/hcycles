@@ -289,8 +289,10 @@ def parameters():
         "sundisc", "Sun Disc", default_value=True, disable_when=physical,
         help="Include the sun in the sky. It lights the scene (sampled directly by Cycles)."))
     sun.addParmTemplate(float_parm(
-        "sunsize", "Sun Size", 0.545, 0, 90, "Angular diameter of the sun disc, in degrees.",
-        strict_low=True, disable_when="{ sundisc == 0 } " + physical))
+        "sunsize", "Sun Size", 0.545, 0, 90, "Angular diameter of the sun disc and the "
+        "Distant Light, in degrees.", strict_low=True,
+        disable_when="{ sunlight == 0 sundisc == 0 } { sunlight == 0 "
+                     "skytype != multiple_scattering skytype != single_scattering }"))
     sun.addParmTemplate(float_parm(
         "sunintensity", "Sun Intensity", 1.0, 0, 10, "Strength of the sun disc.",
         strict_low=True, disable_when="{ sundisc == 0 } " + physical))
@@ -466,6 +468,12 @@ def main():
     sun = test.stage().GetPrimAtPath("/lights/%s_sun" % test.name())
     if not sun or sun.GetTypeName() != "DistantLight":
         raise RuntimeError("Distant light not created")
+    # Sun Size is also the angle of the Distant Light.
+    test.parm("sundisc").set(False)
+    test.updateParmStates()
+    if test.parm("sunsize").isDisabled():
+        raise RuntimeError("Sun Size is disabled while the Distant Light uses it")
+    test.parm("sundisc").set(True)
     from pxr import Gf, UsdGeom
     to_sun = UsdGeom.Xformable(sun).ComputeLocalToWorldTransform(0).TransformDir(Gf.Vec3d(0, 0, 1))
     # Elevation 30, azimuth 90 (east): toward (cos 30, sin 30, 0).
