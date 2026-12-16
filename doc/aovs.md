@@ -269,7 +269,9 @@ The **Light Groups** list renders one image per light group, with Blender's name
 dome light, see [lights.md](lights.md#light-group)) or of the Render Geometry Settings LOP
 (emissive objects, see [objects.md](objects.md#shading--light-group)), then add the same name
 here. Lights and objects without a light group (or Karma LPE tag, see
-[Karma's AOVs](#karmas-aovs)) are in none of these images.
+[Karma's AOVs](#karmas-aovs)) are in none of these images. Of names that only differ in characters
+USD does not allow in a prim name (`key light` and `key-light`), the later ones get a number, as in
+`Combined_key-light_2`, and a warning names both. The same goes for the images of LPE tags.
 
 **Light Group per Light** (toggle above the list) sets up a light mix in one click, like V-Ray's
 or Corona's LightMix: every light without a Light Group or Karma LPE tag gets its own

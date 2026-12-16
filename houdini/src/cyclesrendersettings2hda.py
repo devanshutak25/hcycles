@@ -335,11 +335,23 @@ product = UsdRender.Product(stage.GetPrimAtPath(
 ordered_vars = product.GetOrderedVarsRel()
 # The render var names and prim names authored so far
 added = set()
+# The name asked for by each render var prim
+var_prims = {}
+warnings = []
 
 
 def add_var(name, source, source_type, data_type, prim_name=None):
     prim_name = Tf.MakeValidIdentifier(prim_name or name)
-    added.update((name, prim_name))
+    # Two names can give one prim name ("key light" and "key-light"). The second gets a number, also
+    # in its image name: husk gives names that only differ as these do the same image.
+    wanted, first = name, var_prims.get(prim_name)
+    while var_prims.setdefault(prim_name, wanted) != wanted:
+        prim_name += "_2"
+        name += "_2"
+    if name != wanted:
+        warnings.append("Render vars %%s and %%s have the same prim name: %%s is written as %%s"
+                        %% (first, wanted, wanted, name))
+    added.update((wanted, name, prim_name))
     var = UsdRender.Var.Define(stage, vars_path + "/" + prim_name)
     var.CreateSourceNameAttr(source)
     var.CreateSourceTypeAttr(source_type)
@@ -352,7 +364,6 @@ def add_var(name, source, source_type, data_type, prim_name=None):
     return prim
 
 
-warnings = []
 # Split per LPE Tag, like Karma's LOP (husd/karmautils.py _create_aov): a render var per light
 # tag (karma:light:lpetag of the visible lights) but the omitted ones, the first LPE Tag AOV Limit
 # of them by name, and one for the emissive objects. Per AOV (<aov>perlpe, Karma's names) or all.
@@ -1392,6 +1403,21 @@ def main():
     if not str(file_name).endswith("_Shadow Catcher.exr"):
         raise RuntimeError("Unexpected split render product file %r" % file_name)
     test.parm("aov_shadow_catcher").set(False)
+    # Light groups whose names give the same prim name: a render var and a product each
+    test.parm("lightgroups").set(3)
+    test.parm("lightgroup_name2").set("key light")
+    test.parm("lightgroup_name3").set("key-light")
+    stage_prims = test.stage()
+    products = [stage_prims.GetPrimAtPath(t) for t in stage_prims.GetPrimAtPath(
+        "/Render/%s" % test.name()).GetRelationship("products").GetTargets()]
+    files = [str(p.GetAttribute("productName").Get(hou.frame())) for p in products]
+    sources = [stage_prims.GetPrimAtPath(p.GetRelationship("orderedVars").GetTargets()[0])
+               .GetAttribute("sourceName").Get() for p in products]
+    if sources[3:] != ["lightgroup:key", "lightgroup:key light", "lightgroup:key-light"] or \
+            not files[4].endswith("_Combined_key light.exr") or \
+            not files[5].endswith("_Combined_key-light_2.exr"):
+        raise RuntimeError("Unexpected light groups %r, %r" % (sources, files))
+    test.parm("lightgroups").set(1)
     # Checkpoint: one more product, not split
     test.parm("outputcheckpoint").set(True)
     stage_prims = test.stage()
