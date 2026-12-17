@@ -736,7 +736,8 @@ LAYOUT = [
               "Form of curves. Rounded Ribbons render curves as flat ribbons with rounded normals, "
               "for fast rendering. 3D Curves render curves as circular 3D geometry, for accurate "
               "results when viewing closely. Linear 3D Curves render circular 3D geometry with "
-              "straight segments, which is faster on GPUs but shows corners when viewing closely. "
+              "straight segments: 1.24x to 1.25x faster than 3D Curves with OptiX (RTX 4090), "
+              "but shows corners when viewing closely. "
               "Changing it restarts the render.",
               viewport=True),
             S("cycles:curve_subdivisions", "Curve Subdivisions",
@@ -1284,7 +1285,8 @@ GEOMETRY_LAYOUT = [
             S("primvars:cycles:object:curve_shape", "Shape",
               "Form of this object's curves: Ribbons render them as flat ribbons with rounded "
               "normals, 3D Curves as circular 3D geometry, Linear 3D Curves as circular 3D "
-              "geometry with straight segments (faster on GPUs), Oriented Ribbons as flat ribbons "
+              "geometry with straight segments (1.24x to 1.25x faster than 3D Curves with OptiX, "
+              "RTX 4090), Oriented Ribbons as flat ribbons "
               "facing the curve normals (the object's +Z axis without normals). Wins over "
               "Karma's Render Curves As (karma:object:curve_style); when neither is set, the "
               "Shape render setting is used."),

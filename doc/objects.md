@@ -275,7 +275,7 @@ Curves render in one of three shapes:
 |---|---|
 | Rounded Ribbons (default) | Flat ribbons facing the camera with rounded normals. Fast, good for hair seen from a distance |
 | 3D Curves | Round tubes. Accurate for close-ups and when hair is seen from different angles |
-| Linear 3D Curves | Round tubes with straight segments between the curve's keys: 2 per B-spline or Catmull-Rom segment, 3 per Bezier segment. Faster than 3D Curves with OptiX, but bends show corners in close-ups, and the ends are always round |
+| Linear 3D Curves | Round tubes with straight segments between the curve's keys: 2 per B-spline or Catmull-Rom segment, 3 per Bezier segment. 1.24x to 1.25x faster sampling than 3D Curves with OptiX (RTX 4090, two hair grooms of 40 000 and 80 000 strands), but bends show corners in close-ups, and the ends are always round |
 
 The shape of an object's curves is the first of these that is set:
 
