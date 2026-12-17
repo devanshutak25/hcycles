@@ -64,7 +64,8 @@ SESSION_SETTINGS = {
     "cycles:curve_shape": {
         "type": "menu",
         "default": "ribbon",
-        "enum_values": {"ribbon": "Rounded Ribbons", "thick": "3D Curves"},
+        "enum_values": {"ribbon": "Rounded Ribbons", "thick": "3D Curves",
+                        "thick_linear": "Linear 3D Curves"},
     },
     "cycles:samples": {"type": "int", "default": 1024},
     "cycles:time_limit": {"type": "float", "default": 0.0},
@@ -734,7 +735,9 @@ LAYOUT = [
             S("cycles:curve_shape", "Shape",
               "Form of curves. Rounded Ribbons render curves as flat ribbons with rounded normals, "
               "for fast rendering. 3D Curves render curves as circular 3D geometry, for accurate "
-              "results when viewing closely. Changing it restarts the render.",
+              "results when viewing closely. Linear 3D Curves render circular 3D geometry with "
+              "straight segments, which is faster on GPUs but shows corners when viewing closely. "
+              "Changing it restarts the render.",
               viewport=True),
             S("cycles:curve_subdivisions", "Curve Subdivisions",
               "Number of subdivisions used in curve intersection, as a power of 2 (Blender uses 2). "
@@ -1182,6 +1185,7 @@ GEOMETRY_SETTINGS = {
     "primvars:cycles:object:curve_shape": {"type": "menu", "default": "ribbon",
                                            "enum_values": {"ribbon": "Ribbons",
                                                            "thick": "3D Curves",
+                                                           "thick_linear": "Linear 3D Curves",
                                                            "oriented": "Oriented Ribbons"}},
     "primvars:cycles:object:ao_distance": {"type": "float", "default": 0.0},
     "primvars:cycles:object:lightgroup": {"type": "string", "default": ""},
@@ -1279,7 +1283,8 @@ GEOMETRY_LAYOUT = [
         P("Curves", [
             S("primvars:cycles:object:curve_shape", "Shape",
               "Form of this object's curves: Ribbons render them as flat ribbons with rounded "
-              "normals, 3D Curves as circular 3D geometry, Oriented Ribbons as flat ribbons "
+              "normals, 3D Curves as circular 3D geometry, Linear 3D Curves as circular 3D "
+              "geometry with straight segments (faster on GPUs), Oriented Ribbons as flat ribbons "
               "facing the curve normals (the object's +Z axis without normals). Wins over "
               "Karma's Render Curves As (karma:object:curve_style); when neither is set, the "
               "Shape render setting is used."),

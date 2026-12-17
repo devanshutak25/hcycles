@@ -121,7 +121,7 @@ Shadow caustics also need **Shadow Caustics** on the light (see [lights.md](ligh
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Shape | `primvars:cycles:object:curve_shape` | (unset) | Form of this object's curves: Ribbons (`ribbon`) render them as flat ribbons with rounded normals, 3D Curves (`thick`) as circular 3D geometry, Oriented Ribbons (`oriented`) as flat ribbons facing the curve `normals` (see [Curves](#curves); without normals, the object's +Z axis). Wins over Karma's Render Curves As. Unset (control off), the scene's Shape render setting is used, see [Curves](#curves). *Untested* |
+| Shape | `primvars:cycles:object:curve_shape` | (unset) | Form of this object's curves: Ribbons (`ribbon`) render them as flat ribbons with rounded normals, 3D Curves (`thick`) as circular 3D geometry, Linear 3D Curves (`thick_linear`) as circular 3D geometry with straight segments, Oriented Ribbons (`oriented`) as flat ribbons facing the curve `normals` (see [Curves](#curves); without normals, the object's +Z axis). Wins over Karma's Render Curves As. Unset (control off), the scene's Shape render setting is used, see [Curves](#curves). *Untested* |
 
 ### Shading > Light Group
 
@@ -269,12 +269,13 @@ USD's implicit shapes (Sphere, Cube, Cone, Cylinder, Capsule and Plane) are conv
 
 ## Curves
 
-Curves render in one of two shapes:
+Curves render in one of three shapes:
 
 | Shape | Use |
 |---|---|
 | Rounded Ribbons (default) | Flat ribbons facing the camera with rounded normals. Fast, good for hair seen from a distance |
 | 3D Curves | Round tubes. Accurate for close-ups and when hair is seen from different angles |
+| Linear 3D Curves | Round tubes with straight segments between the curve's keys: 2 per B-spline or Catmull-Rom segment, 3 per Bezier segment. Faster than 3D Curves with OptiX, but bends show corners in close-ups, and the ends are always round |
 
 The shape of an object's curves is the first of these that is set:
 
@@ -321,7 +322,7 @@ button of the Cycles Render Settings LOP sets 3D Curves.
 Curve width comes from `widths` (constant, uniform, varying or vertex), times Karma's Width Scale
 (`karma:object:width_scale`) when it is set. Without `widths` the width is 1, and also, with a
 warning, when the number of `widths` does not fit their interpolation. Every USD curve type
-renders with its own shape: linear curves as Cycles' linear 3D curves (with the 3D Curves shape),
+renders with its own shape: linear curves as Cycles' linear 3D curves (with both 3D Curves shapes),
 cubic Bezier, B-spline and Catmull-Rom curves converted to Cycles' Catmull-Rom keys (Bezier curves
 sampled 3 times per segment, B-splines twice), periodic curves closed and pinned curves through
 their end points. Primvars follow the conversion. Use the **Curves Info** node (`hair_info`) and the hair BSDFs (**Principled Hair BSDF**,
