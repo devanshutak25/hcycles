@@ -64,9 +64,9 @@ def scene_groups(stage):
     return sorted(set(lights) | objects)
 
 
-def _library():
-    """hdCycles.dll's HdCyclesSetViewportLightMix if Houdini loaded it (a Cycles render ran),
-    else None. Never loads it."""
+def _library(name="HdCyclesSetViewportLightMix"):
+    """hdCycles.dll's function `name` if Houdini loaded it (a Cycles render ran), else None.
+    Never loads it."""
     root = os.environ.get("CYCLES_ROOT") or hou.text.expandString("$CYCLES_ROOT")
     suffix = ".dll" if os.name == "nt" else ".dylib" if sys.platform == "darwin" else ".so"
     path = os.path.join(root, "dso", "usd", "hdCycles" + suffix)
@@ -80,12 +80,18 @@ def _library():
             lib = ctypes.CDLL(path, handle=handle)
         else:
             lib = ctypes.CDLL(path, mode=os.RTLD_NOLOAD | os.RTLD_LAZY)
-        func = lib.HdCyclesSetViewportLightMix
+        func = getattr(lib, name)
     except (OSError, AttributeError):
         return None
-    func.argtypes = (ctypes.c_int, ctypes.c_char_p)
     func.restype = ctypes.c_int
     return func
+
+
+def created_renders():
+    """The number of Cycles renders (render delegates) created so far, None without hdCycles
+    loaded."""
+    func = _library("HdCyclesCreatedDelegates")
+    return None if func is None else func()
 
 
 def set_viewport_light_mix(enable, weights):
@@ -94,6 +100,7 @@ def set_viewport_light_mix(enable, weights):
     func = _library()
     if func is None:
         return None
+    func.argtypes = (ctypes.c_int, ctypes.c_char_p)
     count = func(1 if enable else 0, weights.encode("utf-8"))
     # A converged viewport renders again only when it redraws
     for viewer in _scene_viewers():
@@ -224,9 +231,16 @@ class LightMixer(QtWidgets.QWidget):
         self.timer = QtCore.QTimer(self)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(1000)
+        self._created = created_renders()
         self.refresh(force=True)
 
     def refresh(self, force=False):
+        # A new viewport render starts without the mix: send it again
+        created = created_renders()
+        if created != self._created:
+            self._created = created
+            if self.enable.isChecked():
+                self.push()
         stage, serial = viewport_stage()
         if not force and serial == self._serial:
             return
