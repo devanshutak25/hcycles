@@ -94,13 +94,12 @@ SESSION_SETTINGS = {
         "default": "point",
         "enum_values": {"point": "Point", "pixel_filter": "Pixel Filter"},
     },
-    # The DLSS upscaler: Ray Reconstruction (the DLSS denoiser itself, as before), or Super Resolution
-    # upscaling the OpenImageDenoise / OptiX image with the Upscale Modes (private test builds)
-    "cycles:denoising_dlss_upscaler": {
+    # The upscaler of the OpenImageDenoise / OptiX image: DLSS Super Resolution with the Upscale
+    # Modes (private test builds, dropped by drop_dlss)
+    "cycles:denoising_upscaler": {
         "type": "menu",
-        "default": "ray_reconstruction",
-        "enum_values": {"ray_reconstruction": "DLSS Ray Reconstruction",
-                        "super_resolution": "DLSS Super Resolution"},
+        "default": "none",
+        "enum_values": {"none": "None", "super_resolution": "DLSS Super Resolution"},
     },
     # Blender's viewport denoising prefilter and quality, final renders use the integrator's
     "cycles:preview_denoising_prefilter": {"type": "menu", "default": "fast",
@@ -385,7 +384,7 @@ PRIM_LIST_TAGS = (
 # The DLSS Upscale Modes: with the DLSS denoiser (Ray Reconstruction), or DLSS Super Resolution as the
 # Upscaler of the other denoisers
 DLSS_UPSCALE_HIDE = ("{ cycles:integrator:denoiser_type != dlss "
-                     "cycles:denoising_dlss_upscaler != super_resolution }")
+                     "cycles:denoising_upscaler != super_resolution }")
 
 # Layout of the settings, following Blender's Cycles render properties.
 LAYOUT = [
@@ -586,13 +585,12 @@ LAYOUT = [
           "default Balanced).",
           viewport=True,
           hidewhen="{ cycles:integrator:denoiser_type != openimagedenoise }"),
-        S("cycles:denoising_dlss_upscaler", "Upscaler",
-          "What upscales with the Upscale Modes. DLSS Ray Reconstruction is the DLSS "
-          "denoiser, which denoises and upscales in one step (choose DLSS as the "
-          "Denoiser). DLSS Super Resolution upscales the image of OpenImageDenoise or "
-          "OptiX, which denoise at the lower resolution; it needs an NVIDIA RTX GPU, and "
-          "falls back to the lower resolution image, with a log line, where it is not "
-          "available. Test feature.",
+        S("cycles:denoising_upscaler", "Upscaler",
+          "What upscales the OpenImageDenoise or OptiX image with the Upscale Modes. DLSS "
+          "Super Resolution upscales the image, which these denoisers denoise at the lower "
+          "resolution; it needs an NVIDIA RTX GPU, and falls back to the lower resolution "
+          "image, with a log line, where it is not available. Test feature. The DLSS "
+          "denoiser upscales by itself.",
           viewport=True,
           hidewhen="{ cycles:integrator:denoiser_type == dlss }"),
         S("cycles:preview_denoising_upscale_quality", "Viewport Upscale Mode",
@@ -1722,10 +1720,10 @@ def drop_dlss(items=None):
     for panel in LAYOUT if items is None else items:
         if "panel" not in panel:
             continue
-        # DLSS-only settings, the DLSS upscale ones (DLSS_UPSCALE_HIDE) and the DLSS Upscaler menu
+        # DLSS-only settings, the DLSS upscale ones (DLSS_UPSCALE_HIDE) and the Upscaler menu
         dropped = [item for item in panel["items"] if "panel" not in item and
                    ((item.get("hidewhen") or "").startswith(dlss_only) or
-                    "dlss" in item["name"])]
+                    "dlss" in item["name"] or item["name"] == "cycles:denoising_upscaler")]
         panel["items"][:] = [item for item in panel["items"] if item not in dropped]
         panel["legacy"] = tuple(panel["legacy"]) + tuple(
             dict(item, label="Unused", help="Not used by this build.", hidewhen=None,
