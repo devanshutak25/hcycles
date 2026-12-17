@@ -174,11 +174,10 @@ def bake_stage(stage, weights):
             continue
         if weight == 0.0:
             # No exposure gives 0: the lights go, like the viewport mix shows it. Not the mesh of
-            # a geometry light or other prims below a light, those lights stay with intensity 0
-            # (but a dome light goes: a world material ignores its intensity).
+            # a geometry light or other prims below a light, those lights stay with intensity 0.
             lamps = [prim for prim in lights[group] if not prim.IsA(UsdGeom.Gprim)]
             for prim in lights[group]:
-                if set(Usd.PrimRange(prim)).difference(lamps) and not is_dome(prim):
+                if set(Usd.PrimRange(prim)).difference(lamps):
                     intensity = UsdLux.LightAPI(prim).CreateIntensityAttr()
                     intensity.Clear()  # its time samples too
                     intensity.Set(0.0)
