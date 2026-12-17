@@ -288,6 +288,9 @@ the beauty. Notes:
 - Lights with the same name under different parents share one group; a warning names them.
 - Objects inside instanceable prims keep their Karma LPE tag. The objects without a tag in such an
   instance are in no group; a warning names the instance.
+- A point instancer's Karma LPE tag reaches only the prototypes below it, and per-point tags are
+  lost: the prototypes get the `Rest` group, which wins over the instancer's tags. Give such
+  prototypes their own Light Group or Karma LPE tag first.
 - The warnings show on the LOP and on the node inside it (`aovs`).
 
 Light group images are written noisy unless **Denoise Light Groups** (toggle above the list) is

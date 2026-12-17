@@ -61,16 +61,24 @@ def is_light(prim):
     return prim.HasAPI(UsdLux.LightAPI)
 
 
-def object_group(prim, names=OBJECT_GROUP_ATTRS):
-    """The light group of an object, "" for none (also an array, like the delegate). An empty
-    Cycles group beats the Karma tag too."""
+def object_groups(prim, names=OBJECT_GROUP_ATTRS):
+    """The light groups of an object: one, or those of the points of a point instancer with
+    per-point values (hydra/instancer.cpp). Arrays on other prims are none, like the delegate. An
+    empty Cycles group beats the Karma tag too."""
     primvars = UsdGeom.PrimvarsAPI(prim)
     for name in names:
         primvar = primvars.FindPrimvarWithInheritance(name)
         value = primvar.Get() if primvar else None
+        if isinstance(value, str):
+            return {value} - {""}
         if value is not None:
-            return value if isinstance(value, str) else ""
-    return ""
+            return {str(v) for v in value if v} if prim.IsA(UsdGeom.PointInstancer) else set()
+    return set()
+
+
+def object_group(prim, names=OBJECT_GROUP_ATTRS):
+    """The light group of an object, "" for none."""
+    return next(iter(object_groups(prim, names)), "")
 
 
 def light_group(prim):
@@ -99,9 +107,7 @@ def stage_groups(stage):
         # Not where it is authored: the prims below can be lights or have their own group. Point
         # instancers stand for their prototypes, which Traverse() skips when they are overs.
         if prim.IsA(UsdGeom.Gprim) or prim.IsA(UsdGeom.PointInstancer):
-            group = object_group(prim)
-            if group:
-                objects.add(group)
+            objects.update(object_groups(prim))
     return lights, objects
 
 
