@@ -535,8 +535,9 @@ Exposure scales the light exactly for every light type and keeps the authored in
 light with a [world material](world.md) gets it on the **Exposure** of its World folder instead,
 the one that scales the material. A weight of 0 deactivates the lights of its group (no exposure
 gives 0). Geometry lights, and lights with other prims below them, get an **Intensity** of 0
-instead, so that the geometry stays. Both remove the volume of a world material, which the
-viewport mix keeps at weight 0. The weights stay on the LOP (**Light Mix Weights**) for later
+instead, so that the geometry stays, and so does one light when no other light would be left
+(a stage without lights gets the default light of husk and the viewport). Both remove the
+volume of a world material, which the viewport mix keeps at weight 0. The weights stay on the LOP (**Light Mix Weights**) for later
 edits; bypass or delete the LOP to undo the bake. Groups that also hold objects (emissive objects,
 by their Light Group or Karma LPE tag, `Rest`), groups with
 [geometry lights](lights.md#geometry-lights) that shine with their own material, negative weights

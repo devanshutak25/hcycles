@@ -152,6 +152,12 @@ def exposure_attr(prim):
     return light.CreateExposureAttr()
 
 
+def set_dark(prim):
+    intensity = UsdLux.LightAPI(prim).CreateIntensityAttr()
+    intensity.Clear()  # its time samples too
+    intensity.Set(0.0)
+
+
 def bake_stage(stage, weights):
     """Add log2(weight) to the exposure of the lights of each weighted group, deactivate the
     lights of groups weighted 0 (intensity 0 where that would remove more than lights). Returns
@@ -184,9 +190,7 @@ def bake_stage(stage, weights):
             lamps = [prim for prim in lights[group] if not prim.IsA(UsdGeom.Gprim)]
             for prim in lights[group]:
                 if set(Usd.PrimRange(prim)).difference(lamps):
-                    intensity = UsdLux.LightAPI(prim).CreateIntensityAttr()
-                    intensity.Clear()  # its time samples too
-                    intensity.Set(0.0)
+                    set_dark(prim)
                 else:
                     off.append(prim)
                 baked.setdefault(group, []).append(str(prim.GetPath()))
@@ -201,6 +205,15 @@ def bake_stage(stage, weights):
                 exposure.Set(float(value) + stops, time)
             exposure.Set(float(exposure.Get() or 0.0) + stops)
             baked.setdefault(group, []).append(str(prim.GetPath()))
+    # A stage without lights gets the default light of husk and the viewport: one stays, dark
+    gone = [prim.GetPath() for prim in off]
+    if off and not any(is_light(prim) and not any(prim.GetPath().HasPrefix(path) for path in gone)
+                       for prim in stage.Traverse(Usd.TraverseInstanceProxies())):
+        # Not one below another light that goes
+        keep = next(prim for prim in off if not any(
+            path != prim.GetPath() and prim.GetPath().HasPrefix(path) for path in gone))
+        off.remove(keep)
+        set_dark(keep)
     # Last: it invalidates the prims below, which can be lights of the other groups
     for prim in off:
         if prim.IsValid():
