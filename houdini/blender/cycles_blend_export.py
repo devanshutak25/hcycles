@@ -286,6 +286,9 @@ class Network:
         elif cycles_node == "normal":
             self.set_socket(node, shader, ["direction", "vector", {}],
                             node.outputs[0].default_value)
+        elif cycles_node in ("separate_color", "combine_color"):
+            # Not in the table: blender_node_layouts.py skips every "mode" property.
+            shader.CreateInput("color_type", types.Token).Set(node.mode.lower())
         elif cycles_node == "vertex_color" and not node.layer_name:
             shader.CreateInput("layer_name", types.String).Set(ACTIVE_COLOR)
         elif cycles_node == "texture_coordinate" and node.object:
