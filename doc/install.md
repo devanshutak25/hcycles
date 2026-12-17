@@ -32,7 +32,7 @@ variables need to be set by hand.
        lib\            precompiled CUDA and OptiX kernels
        shader\         OSL headers and compiled OSL shaders of the Cycles nodes
        license\        licenses of Cycles and its libraries
-       test\           check_install.py and a test scene
+       test\           check_install.py, a test scene, warm_optix_kernels.py
    ```
 
 3. Do not rename the `hdCycles` folder: `cycles.json` looks for it next to itself.

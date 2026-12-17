@@ -35,7 +35,14 @@ see [rendering.md](rendering.md#render-stats)).
   shader nodes) render on OptiX after installing hdCycles or a new NVIDIA driver, Cycles compiles
   an extra kernel once: the viewport waits about 2-3 minutes before it draws (the render stats
   say "Loading render kernels"). Later sessions load it from the OptiX cache in a fraction of a
-  second.
+  second. To compile these kernels before you open Houdini, run once (it takes about 5-10 minutes):
+
+  ```
+  "C:\Program Files\Side Effects Software\Houdini 22.0.429\bin\hython.exe" "%USERPROFILE%\Documents\houdini22.0\packages\hdCycles\test\warm_optix_kernels.py"
+  ```
+
+  It renders four tiny scenes with Outlines on: plain, with curves, with points, with both. Run it
+  again after a driver update. It does not cover OSL shading or motion blur.
 - **Another Cycles package:** an older hdCycles build can be loaded instead of this one, with its
   own bugs. Remove other Cycles packages (see [install.md](install.md#other-cycles-packages)) and
   run `check_install.py`: it checks "render delegate from this package" and "no other Cycles
