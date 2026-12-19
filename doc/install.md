@@ -8,8 +8,9 @@ variables need to be set by hand.
 ## Requirements
 
 - Windows 10 or 11, 64-bit.
-- Houdini 22.0.429. Other Houdini 22.0 builds are untested; Houdini 21 and 22.5 will not load the
-  plugin, because it is compiled against the USD libraries of this exact Houdini version.
+- Houdini 22.0.429. The check script also passes on 22.0.508 (CPU render); other Houdini 22.0 builds
+  are untested. Houdini 21 and 22.5 will not load the plugin, because it is compiled against the USD
+  libraries of Houdini 22.0.
 - For GPU rendering: an NVIDIA RTX 20 series GPU or newer and NVIDIA driver 580 or newer. Without a
   supported GPU, Cycles renders on the CPU. Intel Arc GPUs need the separate oneAPI zip (see
   [Intel GPUs: the oneAPI zip](#intel-gpus-the-oneapi-zip)).
@@ -20,7 +21,9 @@ variables need to be set by hand.
    loaded, so files cannot be replaced while Houdini runs.
 2. Unzip the archive into your Houdini packages folder, normally
    `C:\Users\<you>\Documents\houdini22.0\packages\`. Create the `packages` folder if it does not
-   exist. You should end up with:
+   exist. If Documents is in OneDrive, it is the Documents folder there:
+   `hou.text.expandString("$HOUDINI_USER_PREF_DIR/packages")` in Houdini's Python Shell prints the
+   folder. Spaces and non-English characters in the path are fine. You should end up with:
 
    ```
    packages\
@@ -32,7 +35,7 @@ variables need to be set by hand.
        lib\            precompiled CUDA and OptiX kernels
        shader\         OSL headers and compiled OSL shaders of the Cycles nodes
        license\        licenses of Cycles and its libraries
-       test\           check_install.py, a test scene, warm_optix_kernels.py
+       test\           check_install.py, a test scene, warm_optix_kernels.py, tester_report.py
    ```
 
 3. Do not rename the `hdCycles` folder: `cycles.json` looks for it next to itself.
@@ -99,13 +102,14 @@ exec(open(hou.text.expandString("$CYCLES_ROOT/../test/check_install.py")).read()
 ```
 
 Every line should say `PASS`. The script also prints the device Cycles rendered with (your GPU, or
-CPU) and the path of the rendered image. These are the checks:
+CPU and the reason) and the path of the rendered image. These are the checks:
 
 | Check | What it means when it fails |
 |---|---|
 | package loaded (CYCLES_ROOT) | Houdini did not read `cycles.json`, or the `hdCycles` folder is not next to it |
 | render delegate registered | The plugin DLL was not found or did not load |
 | render delegate from this package | Another hdCycles build was loaded instead of this one |
+| render delegate DLL loads | A DLL is missing (incomplete unzip, antivirus program), or a library of another plugin clashes |
 | no other Cycles UsdRenderers.json | Another Cycles package is installed and can override the viewport registration |
 | Cycles shader nodes | The shader HDAs (`otls`) are missing |
 | Cycles Render Settings LOP | The Cycles Render Settings LOP HDA is missing |

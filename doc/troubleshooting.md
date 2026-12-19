@@ -21,8 +21,8 @@ see [rendering.md](rendering.md#render-stats)).
 - Houdini was open while you installed: restart it.
 - `cycles.json` is not in a folder Houdini reads packages from, or the `hdCycles` folder is not next
   to it, or it was renamed. `check_install.py` reports "package loaded (CYCLES_ROOT)" as failed.
-- The Houdini version is not 22.0.429. The plugin is built against the USD libraries of that exact
-  version and does not load in other versions.
+- The Houdini version is not 22.0. The plugin is built against the USD libraries of 22.0.429 and does
+  not load in Houdini 21 or 22.5.
 - Another plugin's libraries clash with Cycles. The shareable build avoids the known case (the SYCL
   runtime shipped with Arnold); if you built from source, see [developers.md](developers.md).
 

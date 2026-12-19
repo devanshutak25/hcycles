@@ -81,9 +81,9 @@ shareable zip, `packages\hdCycles\doc`). The online version is at
 | Other plugins | Loads alongside Arnold (HtoA) |
 | Stage units | `metersPerUnit` 1 (meters) and 0.01 (centimeters) |
 
-The shareable build is made for Houdini 22.0.429 on Windows only. Other Houdini 22.0 builds have not
-been tested, and Houdini 21 or 22.5 will not load it. Linux and macOS builds have not been tested
-with Houdini 22.
+The shareable build is made for Houdini 22.0.429 on Windows only. The check script also
+passes on 22.0.508 (CPU render). Other Houdini 22.0 builds have not been tested, and Houdini 21 or
+22.5 will not load it. Linux and macOS builds have not been tested with Houdini 22.
 
 GPU rendering needs an NVIDIA RTX 20 series card or newer (the build contains kernels for the
 RTX 20, 30, 40 and 50 series) and NVIDIA driver 580 or newer. Other GPUs
