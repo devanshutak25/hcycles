@@ -235,6 +235,11 @@ Limits:
   of a point instancer follow the links of the point instancer, like USD's light linking. Single
   points, prims inside an instance (instance proxies) and nested instances cannot be linked on
   their own: split the point instancer to link a subset of its points, like for Karma.
+- On a **dome light** the links work only in part, and a warning says so. Rays that bounce off an
+  object into the world ignore them: an excluded object stays lit, and an excluded
+  blocker still casts a part of its shadow. A dome light of one color without a texture usually
+  ignores the links altogether. Several dome lights are added into one world, which takes the links
+  of the first visible one.
 
 ## Light filters
 
