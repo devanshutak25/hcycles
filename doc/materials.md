@@ -796,12 +796,15 @@ it into a Cycles shader graph.
   MaterialX's OSL, with each channel of the weight clamped to 0..1 (then averaged), so `topMix` 0 is the base alone (Karma 22.0.429 renders black there). Cycles'
   multiscatter GGX can differ from the fit by a few % at high roughness (untested).
   By default (`HD_CYCLES_MTLX_LAYER_EXACT=0` turns it off), a `layer` of `dielectric_bsdf` R (white tint, no thin film,
-  no retroreflection, no normal of its own) over `oren_nayar_diffuse_bsdf`, `burley_diffuse_bsdf`
+  no retroreflection) over `oren_nayar_diffuse_bsdf`, `burley_diffuse_bsdf`
   (their `roughness` as the Diffuse Roughness: Oren-Nayar, energy compensated with the node's switch even when the
   base's own `energy_compensation` is off) or `conductor_bsdf` (Schlick from the complex IOR) becomes one
   [Layered BSDF node](#layered-bsdf-node) with Energy Compensation, as MaterialX's
-  `dielectric_bsdf` is energy compensated; a coat `weight` below 1 mixes in the base alone. Other
-  stacks keep the weighting above. The exact layering is more physical than Karma's (light bouncing between coat
+  `dielectric_bsdf` is energy compensated; a coat `weight` below 1 mixes in the base alone. The node has one
+  normal and one roughness per interface, so a stack keeps the weighting above when the coat or the base has its
+  own normal or bump, when the roughness of the coat or of the metal is anisotropic (also when its two values come from separate
+  textures; `roughness_anisotropy` with anisotropy 0 stays exact), or when the metal has `retroreflective`
+  or a thin film. Other stacks keep it too. The exact layering is more physical than Karma's (light bouncing between coat
   and base darkens and saturates the base), so a coated diffuse renders darker than in Karma; set
   `HD_CYCLES_MTLX_LAYER_EXACT=0` for Karma parity.
 - `scatter_mode`: `dielectric_bsdf` T is a Refraction BSDF weighted by 1 - Fresnel and RT a Glass
