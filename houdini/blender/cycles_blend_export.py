@@ -9,8 +9,8 @@ Runs inside Blender, never in Houdini:
 Blender's own USD exporter writes the scene. The hook below adds a Cycles network to every material
 (outputs:cycles:surface, next to the exporter's preview network) and a dome light with the world's
 network. The file keeps Blender's Z up axis. blender_nodes.json next to this script names the
-Cycles node and sockets of each Blender node. scene_report.txt lists everything that was not
-carried over.
+Cycles node and sockets of each Blender node. Packed and generated images go to scene_textures.
+scene_report.txt lists everything that was not carried over.
 """
 
 import json
@@ -92,26 +92,42 @@ class Report:
 
 
 class Images:
-    """Files of Blender's images. Packed and generated ones are written to a textures folder."""
+    """Files of Blender's images. Packed and generated ones are written to a folder of the export.
+    Its list of them lets the next export replace these files, and no others."""
 
     def __init__(self, folder):
         self.folder = folder
         self.files = {}
+        self.written = set()
+        self.list_path = os.path.join(folder, "exported_files.txt")
+        self.previous = set()
+        if os.path.isfile(self.list_path):
+            with open(self.list_path, encoding="utf-8") as f:
+                self.previous = set(f.read().splitlines())
+
+    def write_list(self):
+        if self.written:
+            with open(self.list_path, "w", encoding="utf-8", newline="\n") as f:
+                f.writelines(name + "\n" for name in sorted(self.written | self.previous))
 
     def new_path(self, image, ext):
         os.makedirs(self.folder, exist_ok=True)
         base = identifier(os.path.splitext(image.name)[0])
-        path = os.path.join(self.folder, base + ext)
+        name = base + ext
         count = 0
-        while path in self.files.values():
+        # Lower case: Wood.png and wood.png are one file on Windows and macOS.
+        while name.lower() in self.written or (
+                name.lower() not in self.previous and
+                os.path.exists(os.path.join(self.folder, name))):
             count += 1
-            path = os.path.join(self.folder, "%s_%d%s" % (base, count, ext))
-        return path
+            name = "%s_%d%s" % (base, count, ext)
+        self.written.add(name.lower())
+        return os.path.join(self.folder, name)
 
     def unpack(self, image):
         if image.source == "TILED":
             # One packed file per tile: keep the file names, which the <UDIM> pattern matches.
-            folder = os.path.join(self.folder, identifier(image.name))
+            folder = self.new_path(image, "")
             os.makedirs(folder, exist_ok=True)
             for packed in image.packed_files:
                 with open(os.path.join(folder, bpy.path.basename(packed.filepath)), "wb") as f:
@@ -477,7 +493,7 @@ class Network:
 class Exporter:
     def __init__(self, path):
         self.report = Report()
-        self.images = Images(os.path.join(os.path.dirname(path), "textures"))
+        self.images = Images(os.path.splitext(path)[0] + "_textures")
         folder = os.path.dirname(os.path.abspath(__file__))
         with open(os.path.join(folder, "blender_nodes.json"), encoding="utf-8") as f:
             self.table = json.load(f)
@@ -657,6 +673,7 @@ def main():
 
     report = os.path.splitext(path)[0] + "_report.txt"
     exporter.report.write(report)
+    exporter.images.write_list()
     print("Report: " + report)
     if result != {"FINISHED"} or exporter.report.failed:
         sys.exit(1)
