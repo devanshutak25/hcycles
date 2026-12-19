@@ -161,6 +161,12 @@ class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
                                  shader_node)
         return result
 
+    def inputNodeFromWire(self, wire):
+        # A network dot without an input: the socket keeps its own value, as without the wire.
+        if wire.inputNode() is None:
+            return (None, None)
+        return ShaderTranslatorHelper.inputNodeFromWire(self, wire)
+
     def usdShaderInputName(self, shader_node, shader_node_input_name):
         # Connectors have the name of the Cycles socket (tex_mapping.scale), and USD attribute names
         # cannot contain dots: use the name that the parameter of the same socket has.
