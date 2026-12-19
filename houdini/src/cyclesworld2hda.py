@@ -213,10 +213,11 @@ def apply_preset(node):
                 severity=hou.severityType.Warning, title=node.name()) != 0:
             return
     net = builder(node)
-    build(net, preset)
-    node.setUserData(SIGNATURE, signature(net))
-    # Shows the preset's parameters (hide when).
-    node.parm("appliedpreset").set(preset)
+    with hou.undos.group("Apply Preset"):
+        build(net, preset)
+        node.setUserData(SIGNATURE, signature(net))
+        # Shows the preset's parameters (hide when).
+        node.parm("appliedpreset").set(preset)
 
 
 def edit_nodes(node):
@@ -469,6 +470,12 @@ def main():
         if abs(net.node(node).evalParm(node_parm) - 0.25) > 1e-6:
             raise RuntimeError("Preset %s: %s does not drive %s" % (preset, parm, node))
         test.parm(parm).revertToDefaults()
+    before = test.hm().signature(net)
+    test.parm("preset").set("sky")
+    test.hm().apply_preset(test)
+    hou.undos.performUndo()
+    if test.hm().signature(net) != before or test.hm().is_edited(test):
+        raise RuntimeError("Apply Preset is not one undo step")
     log("Wrote %s" % hda_path)
     return 0
 
