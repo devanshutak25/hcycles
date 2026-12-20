@@ -254,6 +254,14 @@ def load_shader(node):
     python_module = node.type().definition().sections()["PythonModule"].contents()
     name = create_type(path, python_module)
     if node.type().name() != name:
-        node = node.changeNodeType(name, keep_name=True, keep_parms=True)
+        try:
+            node = node.changeNodeType(name, keep_name=True, keep_parms=True)
+        except hou.OperationFailed:
+            temp = hou.text.expandString("$HOUDINI_TEMP_DIR")
+            if temp.isascii():
+                raise
+            raise hou.NodeError("Houdini cannot change the type of nodes while its temporary folder "
+                                "has non-ASCII characters (%s). Set HOUDINI_TEMP_DIR to another "
+                                "folder in houdini.env and restart Houdini." % temp)
     node.parm("filepath").set(raw)
     return node

@@ -142,6 +142,13 @@ license error, run the Python Shell version inside Houdini instead.
 Use **Reload Textures** in the viewport's renderer menu, or edit the material. A true displacement
 map changed on disk (also UDIM tiles) then displaces the meshes again.
 
+### Load Shader fails: "Houdini cannot change the type of nodes"
+
+Houdini 22 cannot change node types (its own *Change Type* included) while its temporary folder has
+non-ASCII characters, for example from the Windows user name. Create a folder such as
+`C:/houdini_temp`, add `HOUDINI_TEMP_DIR = "C:/houdini_temp"` to `houdini.env` in your Houdini
+preferences folder and restart Houdini.
+
 ### A husk job fails with "Delegate fatal error (1) detected"
 
 A farm abort applied (Performance > Farm, or Karma's abort settings on a Karma Render Settings
