@@ -99,12 +99,19 @@ class _Overlay:
 
 
 def _shows_lops(viewer):
-    return viewer.pwd().childTypeCategory() == hou.lopNodeTypeCategory()
+    pwd = viewer.pwd()
+    return pwd is not None and pwd.childTypeCategory() == hou.lopNodeTypeCategory()
 
 
 def _scene_viewer(viewer=None, lops=False):
-    """The viewer (default: the first scene viewer). lops: it must show a LOP network."""
-    viewer = viewer or hou.ui.paneTabOfType(hou.paneTabType.SceneViewer)
+    """The viewer (default: a Scene Viewer that is the current tab, one showing LOPs first).
+    lops: it must show a LOP network."""
+    if isinstance(viewer, hou.ContextViewer):  # the tool menu's pane in a Context Viewer
+        viewer = viewer.sceneViewer()
+    if not isinstance(viewer, hou.SceneViewer):  # shelf click: no pane, or a non-viewer pane
+        tabs = [t for t in hou.ui.paneTabs() if t.type() == hou.paneTabType.SceneViewer]
+        tabs.sort(key=lambda t: (not t.isCurrentTab(), not _shows_lops(t)))
+        viewer = tabs[0] if tabs else None
     if viewer is None or (lops and not _shows_lops(viewer)):
         raise hou.OperationFailed("Wire Overlay needs a Scene Viewer showing a LOP network")
     return viewer
@@ -123,7 +130,7 @@ def _poll():
 
 
 def enable(viewer=None, selected=False, color=None):
-    """Draw the wires in the scene viewer (default: the first one): all meshes, or the meshes
+    """Draw the wires in the scene viewer (default: see _scene_viewer): all meshes, or the meshes
     of the selected prims. Follows stage edits and the selection until disable()."""
     global _timer
     viewer = _scene_viewer(viewer, lops=True)

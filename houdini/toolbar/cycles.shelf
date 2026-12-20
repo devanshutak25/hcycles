@@ -189,9 +189,7 @@ cycles_lightmix.create_bake_lop(kwargs)
 # click toggles all meshes, Shift+click the selected prims' meshes (cycles_wire_overlay.py).
 import hou
 import cycles_wire_overlay
-pane = kwargs.get('pane')
-viewer = pane if isinstance(pane, hou.SceneViewer) else None
-on = cycles_wire_overlay.toggle(viewer, selected=kwargs.get('shiftclick', False))
+on = cycles_wire_overlay.toggle(kwargs.get('pane'), selected=kwargs.get('shiftclick', False))
 hou.ui.setStatusMessage('Cycles Wire Overlay ' + ('on' if on else 'off'))
 ]]></script>
     </tool>
