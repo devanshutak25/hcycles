@@ -55,7 +55,7 @@ def packs():
                 continue
             path = os.path.join(folder, file_name)
             try:
-                with open(path, encoding="utf-8") as f:
+                with open(path, encoding="utf-8-sig") as f:  # also files saved with a BOM
                     pack = json.load(f)
                 rows = [normalize_row(row) for row in pack["lpes"]]
                 name = pack.get("name") or file_name[:-5]
