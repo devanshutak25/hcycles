@@ -266,6 +266,13 @@ CPU and the GPU, and costs more than the Principled BSDF's coat.
 MaterialX `layer` nodes of a coat over a diffuse or metal base reach it by default (`HD_CYCLES_MTLX_LAYER_EXACT=0` turns it off, see
 [MaterialX](#materialx-and-karma-materials), BSDF layering).
 
+With a diffuse base, the reflection of the coat is in the glossy passes and the light that went
+through the coat is in the diffuse passes, the Albedo AOV included, as with other coated materials.
+Light path expressions, the **Diffuse** and **Specular** multipliers of lights and the bounce limits
+follow the same split. With a metal base everything is glossy. Where a coated diffuse fills the image,
+a GPU render took about 20 % longer than with one closure for both parts (RTX 4090); a metal base and
+scenes without the node cost nothing more.
+
 ### Raycast node
 
 The **Raycast** node casts a ray and reads the hit point. Its **Attributes** panel has four slots:

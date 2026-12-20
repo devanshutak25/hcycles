@@ -274,6 +274,10 @@ These change how existing scenes render (see also the README, [Look changes](REA
   light group now wins.
 - Shader primvars with one value on a point instancer did not reach prototypes that are elsewhere in the stage.
 - Layered BSDF: `.tx` textures reflected by a smooth coat or metal were blurred.
+- Layered BSDF with a diffuse base, also from a MaterialX `layer`: the whole material was in the glossy passes. The base is
+  now in the diffuse passes and the Albedo AOV, and the Diffuse and Specular multipliers of lights act on base and coat as
+  on other materials ([materials.md](doc/materials.md#layered-bsdf-node)). A GPU render takes about 20 % longer where such
+  a material fills the image.
 - The motion vector AOV of a subdivision mesh was wrong in frames where the mesh has no motion after a frame with motion.
 
 **After build `4a943f3`: crashes, viewport and tools**
