@@ -10,7 +10,7 @@ cycles_socket) are baked to the Cycles lookup table socket they edit, sampled at
 like Blender. The channels of RGB and Vector Curves (tag cycles_channel r/g/b/c or x/y/z) are
 combined into one table, RGB Curves applying the combined curve "c" first like Blender.
 Parameters tagged cycles_units=degrees are shown in degrees and authored in radians, also when
-promoted to the material.
+promoted to the material or fed by a Constant VOP.
 
 Houdini's own ramp convention (key count, first key basis, keys and values) cannot be used: it
 loses per-key and monotone cubic interpolation, and its key count input has the name of the
@@ -152,6 +152,12 @@ def feeds_degrees(connection):
                if shaderutils.subnetInputName(c.inputName()) == connection.outputName())
 
 
+def hold_radians(usd_input):
+    """Integer inputs of subnets and materials cannot hold radians: make them float."""
+    if usd_input.GetTypeName() == Sdf.ValueTypeNames.Int:
+        usd_input.GetAttr().SetTypeName(Sdf.ValueTypeNames.Float)
+
+
 class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
     def createAndConnectUsdTerminalShader(self, shader_node, requested_shader_type,
                                           shader_node_output_name):
@@ -166,6 +172,22 @@ class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
         if wire.inputNode() is None:
             return (None, None)
         return ShaderTranslatorHelper.inputNodeFromWire(self, wire)
+
+    def inputConnectionInfo(self, usd_shader, shader_node, wire):
+        self.wire = wire  # createConstantValue() comes next and does not get it
+        return ShaderTranslatorHelper.inputConnectionInfo(self, usd_shader, shader_node, wire)
+
+    def createConstantValue(self, usd_shader, usd_shader_input_name, usd_shader_input_type,
+                            input_node, input_node_output_name):
+        # A Constant VOP in an angle shows the degrees of the input it feeds.
+        ShaderTranslatorHelper.createConstantValue(
+            self, usd_shader, usd_shader_input_name, usd_shader_input_type, input_node,
+            input_node_output_name)
+        if feeds_degrees(self.wire):
+            usd_input = usd_shader.GetInput(usd_shader_input_name)
+            hold_radians(usd_input)
+            value = shaderutils.valueFromConstantNode(input_node)
+            shaderutils.setUsdAttribFromParmValue(usd_input, tuple(math.radians(v) for v in value))
 
     def usdShaderInputName(self, shader_node, shader_node_input_name):
         # Connectors have the name of the Cycles socket (tex_mapping.scale), and USD attribute names
@@ -194,7 +216,9 @@ class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
                    ancestor_input.GetBaseName()):
             ShaderTranslatorHelper.setUsdAncestorInputValue(self, parm_tuple, input_node,
                                                             ancestor_input)
-        elif parm_tuple:
+            return
+        hold_radians(ancestor_input)
+        if parm_tuple:
             if shaderutils.isShaderParmActive(parm_tuple):
                 RadiansParmTranslator(parm_tuple).setAttrib(ancestor_input.GetAttr(),
                                                             self.usdTimeCode())
