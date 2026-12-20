@@ -161,6 +161,9 @@ These change how existing scenes render (see also the README, [Look changes](REA
   `Rest`, and the images split per LPE tag were black. A tag is now the group: lights and objects that share a tag
   share one `Combined_<tag>` image. The image list changes only in scenes with tags
   ([aovs.md](doc/aovs.md#light-groups)).
+- **Light Group per Light** gave no `Combined_<group>` image for objects and geometry lights with a Cycles Light Group
+  of their own, so the light group images did not add up to the beauty. They get their image now; scenes with such
+  groups write more images.
 - VDB and native volume sequences rendered in one husk run, and an animated SOP Import of VDBs, showed the grid of the
   first frame on every frame. Each frame now shows its own, and an edit of a field's file or name shows at once.
 - Several VDB grids with the same name in one file or SOP Import all showed the first one. Each now shows its own

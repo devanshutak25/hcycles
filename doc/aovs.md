@@ -277,9 +277,9 @@ USD does not allow in a prim name (`key light` and `key-light`), the later ones 
 or Corona's LightMix: every light without a Light Group or Karma LPE tag gets its own
 group named after the light prim, dome lights go into `Environment`, and every other object
 without a group (the emissive ones are the ones that matter) into `Rest`, with a
-`Combined_<name>` render var for each group. Lights and objects that already have a group keep it,
-and lights with a group get its render var. A Karma LPE tag counts as the group: lights and
-objects that share a tag share one `Combined_<tag>` image. The groups of all lights then add up to
+`Combined_<name>` render var for each group. Lights and objects that already have a group keep it
+and get its render var. A Karma LPE tag counts as the group: lights and
+objects that share a tag share one `Combined_<tag>` image. The images of all groups then add up to
 the beauty. Notes:
 
 - Only lights above the Cycles Render Settings LOP in the network are found.

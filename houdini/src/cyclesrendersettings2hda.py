@@ -473,6 +473,13 @@ if top.evalParm("lightgroups_auto"):
     # Also the lights inside instanceable prims, which can only be read.
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
         if not (prim.IsA(UsdLux.BoundableLightBase) or prim.IsA(UsdLux.NonboundableLightBase)):
+            # A Cycles group of its own (object, point instancer, geometry light) also gets its
+            # Combined image, so the light group images add up to the beauty (KNOWN_ISSUES #194)
+            for own in (UsdGeom.PrimvarsAPI(prim).GetPrimvar("cycles:object:lightgroup"),
+                        prim.GetAttribute(group_attr)):
+                value = own.Get() if own and own.HasAuthoredValue() else None
+                groups.extend(sorted(set(value)) if value and not isinstance(value, str) else
+                              [value])
             # An object's tag, for geometry lights the light's
             attr = prim.GetAttribute("primvars:karma:object:lpetag")
             tag = light_tag(prim) or (attr.Get() if attr else None)
@@ -1500,6 +1507,8 @@ def main():
         "UsdGeom.Xform.Define(stage, '/geo')",
         "UsdGeom.PrimvarsAPI(UsdGeom.Xform.Define(stage, '/geo/panel')).CreatePrimvar(",
         "    'karma:object:lpetag', Sdf.ValueTypeNames.String).Set('neon')",
+        "UsdGeom.PrimvarsAPI(UsdGeom.Xform.Define(stage, '/geo/own')).CreatePrimvar(",
+        "    'cycles:object:lightgroup', Sdf.ValueTypeNames.String).Set('cyc')",
         "lamp = UsdGeom.Mesh.Define(stage, '/geo/lamp').GetPrim()",
         "UsdLux.MeshLightAPI.Apply(lamp)",
         "lamp.CreateAttribute('inputs:karma:light:lpetag', Sdf.ValueTypeNames.String).Set('glow')",
@@ -1532,7 +1541,9 @@ def main():
     leaf, scatter = (UsdGeom.PrimvarsAPI(stage_prims.GetPrimAtPath(
         path)).FindPrimvarWithInheritance("cycles:object:lightgroup")
         for path in ("/protos/leaf", "/scatter"))
-    if targets[3:] != ["Combined_key", "Combined_Environment", "Combined_neon", "Combined_glow",
+    # An object with a Cycles group of its own gets its image too (KNOWN_ISSUES #194)
+    if targets[3:] != ["Combined_key", "Combined_Environment", "Combined_cyc", "Combined_neon",
+                       "Combined_glow",
                        "Combined_bulb", "Combined_near", "Combined_Rest"] or \
             dome != "Environment" or rest.Get() != "Rest" or neon.Get() != "neon" or \
             bulb.HasAuthoredValue() or leaf.HasAuthoredValue() or \
