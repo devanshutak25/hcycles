@@ -262,8 +262,12 @@ def create_bake_lop(kwargs):
         help="<group>=<weight> entries: each light of a group gets log2(weight) more exposure."))
     node.parm(WEIGHTS_PARM).set(text)
     node.parm("python").set(LOP_CODE)
-    node.cook(force=True)
-    lines = ["Baked into %s." % node.path()]
+    try:
+        node.cook(force=True)
+    except hou.OperationFailed:  # an error above the bake: it bakes once the input cooks
+        pass
+    lines = [("Not baked yet, %s has an error:" if node.errors() else "Baked into %s.")
+             % node.path()] + list(node.errors())
     if bad:
         lines.append("Not <group>=<number>, ignored: " + " ".join(bad))
     if node.warnings():
@@ -271,7 +275,8 @@ def create_bake_lop(kwargs):
     lines.append("Set the viewport Light Mix weights back to 1 (clear Weights): the lights now "
                  "carry them.")
     hou.ui.displayMessage("\n".join(lines), title="Bake Light Mix",
-                          severity=hou.severityType.Warning if (bad or node.warnings()) else
+                          severity=hou.severityType.Error if node.errors() else
+                          hou.severityType.Warning if (bad or node.warnings()) else
                           hou.severityType.Message)
     node.setCurrent(True)
     node.setSelected(True)
