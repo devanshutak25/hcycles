@@ -319,6 +319,7 @@ material menu was tested in hython only.
   geometry lights. Tags with the older name `karma:light:lpetag` are found too.
 - Wire Overlay: outside LOP networks the wires are hidden, and the overlay can be turned off.
 - Wire Overlay: the wires now follow the frame on animated USD files.
+- Wire Overlay: the wires moved away from the meshes, toward the camera, with every camera move until the next edit.
 - Subdivision meshes with inconsistent crease data crashed the render. They now render without creases, with a warning.
 - Animated or edited normals on a subdivision mesh crashed the render.
 - A mesh that got its points after the first frame, or later in the viewport, stayed invisible.

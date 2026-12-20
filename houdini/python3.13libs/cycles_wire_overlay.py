@@ -81,7 +81,8 @@ class _Overlay:
             pattern = selection_pattern(paths) if self.selected else "%type:Mesh"
             self.base = stage_wire_geometry(lop, pattern) if lop and pattern else hou.Geometry()
         self.key, self.view_key = key, view_key
-        geo = self.base.freeze()
+        geo = hou.Geometry()  # not base.freeze(), which shares its points: the bias would add up
+        geo.merge(self.base)
         if geo.intrinsicValue("pointcount"):
             eye = numpy.array(hou.Vector3(0, 0, 0) * m)
             forward = numpy.array((hou.Vector3(0, 0, -1) * m - hou.Vector3(0, 0, 0) * m).normalized())
