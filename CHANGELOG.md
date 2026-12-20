@@ -238,6 +238,10 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - Cycles Render Settings LOP: light groups or LPE tags whose names only differ in characters like a space or a dash
   (`key light`, `key-light`) lost all images but one. Each now has its own image, the later ones with a number, and a
   warning names both ([aovs.md](doc/aovs.md#light-groups)).
+- Cycles Render Settings LOP, **Split per LPE Tag**: a light tag `emission` replaced the image of the emissive objects. It
+  now has its own, `C_emission_2`.
+- Cycles Render Settings LOP, **Split Render Product by Render Var**: names with characters that a file name cannot have stopped husk, and
+  tags such as `Key` and `key` were written to one file. These files now get other names.
 - Cycles Render Settings LOP: **Split per LPE Tag** left out the tags of geometry lights.
 - Bake Light Mix had no effect on dome lights with a world material (Cycles Sun & Sky, Cycles World). It now bakes into the
   Exposure of the dome's World folder. Geometry lights that shine with their own material cannot be baked and are named in a
@@ -264,6 +268,12 @@ These change how existing scenes render (see also the README, [Look changes](REA
   from run to run.
 - Bake Light Mix: weight 0 on all lights of the stage turned on the default light of husk and the viewport. One light now
   stays, with an Intensity of 0.
+- World Exposure, World Saturation and the light mix had no effect on a world material with an Emission shader instead of a
+  Background.
+- A Karma LPE tag on a geometry light won over the Cycles light group of its instance. The
+  light group now wins.
+- Shader primvars with one value on a point instancer did not reach prototypes that are elsewhere in the stage.
+- Layered BSDF: `.tx` textures reflected by a smooth coat or metal were blurred.
 
 **After build `4a943f3`: crashes, viewport and tools**
 
@@ -273,8 +283,8 @@ material menu was tested in hython only.
 - CPU renders crashed with a shadow catcher (Karma Background holdout) and a dielectric priority in the same scene.
 - Linear curves with a vertex count of 0 crashed the render.
 - Changing Motion Steps of curves with animated widths crashed or showed wrong widths.
-- A truncated VDB file could hang the render while it wrote the error to the log. Such a file can still cost about 20
-  seconds.
+- A truncated VDB file could hang the render while it wrote the error to the log. It now gives one
+  message at once, that the file is truncated.
 - **Split Render Product by Render Var** failed for AOVs with a space or dash in their name (Shadow Catcher, Denoising
   Data, Debug AOVs).
 - Extra Render Vars: one malformed file in `lpe_presets` broke the Presets and Source menus. It is now skipped with a
@@ -364,10 +374,19 @@ material menu was tested in hython only.
 - Adaptive subdivision crashed, or gave another mesh in each run, on faces that use an edge twice and on duplicated faces.
   Points that only hole faces use could give the mesh wrong bounds.
 - Several GPUs: a render whose temporary tile file could not be written saved a wrong image. It now fails with the reason.
-- An NVIDIA driver that is too old for GPU rendering is now named in a warning when Cycles renders on the CPU instead
-  (*untested*).
-- Builds with DLSS: Time Limit was ignored with an upscale mode, and the viewport warned that DLSS only denoises final
-  renders.
+- An NVIDIA GPU that the install has no kernel for (GTX 10 series and older) stopped the render with an error. Cycles now
+  leaves it out, renders on the other GPUs or the CPU, and a warning names it. A driver that is too old for GPU rendering is
+  named in the same warning (*untested*).
+- Builds with DLSS: Time Limit was ignored with an upscale mode, the viewport warned that DLSS only denoises final
+  renders, and final renders with Temporal on warned that each frame is denoised on its own.
+- Viewport: a light whose material loses its Cycles output stayed black until the light was edited. It now renders its own
+  shading again, dome lights too.
+- Viewport: edits of a Karma Physical Lens or Room Lens material, and binding another one to the camera, had no effect.
+- Light or shadow linking on a dome light now gives a warning: it works only in part
+  ([lights.md](doc/lights.md#light-and-shadow-linking)).
+- Load Shader, in a temporary folder with non-ASCII characters, failed without a reason. The message now names the fix
+  ([troubleshooting.md](doc/troubleshooting.md)).
+- Cycles Light Material: the tool failed on a light with a non-ASCII name.
 - Cycles Light Material: the tool bound its material to a mesh or dome light that was selected in the viewer, and lights
   with the same name in two assets shared one material. It now takes only sphere, rect, disk and distant lights, and names
   the material after the light's whole path ([lights.md](doc/lights.md#light-materials-node-networks)).
