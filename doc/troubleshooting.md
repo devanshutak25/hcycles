@@ -249,6 +249,10 @@ These are the open limits of the current version that affect users.
   of Karma materials, do not work. OSL is a render setting for the whole scene, so this affects
   every material, not only the ones with a Script node. Use SVM (OSL off) for these nodes on the
   GPU. The first OptiX render compiles every OSL shader.
+- OptiX with OSL refuses a material whose OSL data needs more than 2048 bytes (large MaterialX or
+  Karma networks): the render stops before it starts with "Requested OSL group data size (...) is
+  greater than the maximum supported with OptiX (2048)", and husk exits with code 1. One such
+  material stops the whole scene. Render with SVM (OSL off), or with OSL on the CPU.
 - `getattribute()` in a Script node only finds attribute names given as string constants or
   parameter defaults.
 
