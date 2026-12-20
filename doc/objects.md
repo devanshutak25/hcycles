@@ -157,9 +157,9 @@ delegate applies them per instance where the prototype has no setting of its own
 prototype's value wins, like for shader primvars). Karma's LPE Tag works the same way; a
 Cycles Light Group wins over it. A setting on a point instancer applies to all its instances, also
 when the prototypes are elsewhere in the stage, and per-point values apply to single instances.
-Karma's Render Visibility, Holdout Mode and Dielectric Priority are read only on the geometry itself,
-not on an instanceable prim: use the Cycles settings there. Motion blur settings, Karma's and
-Cycles', also work only on the geometry itself.
+Karma's Render Visibility, Holdout Mode and Dielectric Priority work the same way; a Cycles setting
+wins over them. Turning motion blur off, with Karma's or Cycles' setting, needs the same value on all
+instances of a prototype: instances that differ all keep their blur.
 
 ### Gaussian Splats
 

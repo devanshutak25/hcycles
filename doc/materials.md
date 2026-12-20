@@ -65,7 +65,8 @@ Displacement and Bump for their displacement output, so it displaces the surface
 
 Builders created with older versions have no Settings tab: right-click the builder (or several
 selected builders) and choose **Add Cycles Material Settings**. The entry is only there when the
-builder's surface output is wired to a Cycles shader.
+builder's surface output is wired to a Cycles shader, and not on builders that a locked digital
+asset protects.
 
 The Settings tab needs a Cycles shader as the surface of the builder. With a MaterialX, Karma or
 UsdPreviewSurface shader, or with a Cycles shader inside a nested subnet, it does nothing.
@@ -169,8 +170,9 @@ so an untouched parameter renders the value you see in the parameter editor.
   Constant becomes a constant interpolation ramp.
 - **Angles are in degrees**, like in Blender: Mapping and texture mapping rotation, Vector Rotate,
   Sky Texture, Gabor Texture, hair offsets and others. The translator writes radians to USD, so USD
-  files keep Cycles units. Hip files saved before angles were shown in degrees are converted once
-  when they are loaded; animated angles in such files stay in radians and need to be fixed by hand.
+  files keep Cycles units. A Parameter or Constant VOP wired into an angle is in degrees too. Hip
+  files saved before angles were shown in degrees are converted once when they are loaded; animated
+  angles in such files stay in radians and need to be fixed by hand.
 - **Texture Mapping** inputs (Location, Rotation, Scale) can be promoted to material parameters and
   keep their value. A texture or other shader node wired into them has no effect.
 - Ramps and degrees rely on the shader translator in the plugin's `husdplugins` folder. If it is

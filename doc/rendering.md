@@ -187,9 +187,9 @@ Wireframe overlay: a click toggles black wires on every mesh, **Shift**+click to
 on the meshes of the selected prims only. Houdini hides wires behind surfaces with the render's
 depth; the wires are drawn 0.2 % of their distance closer to the view (they do not move on
 screen) so that they show on their own surface, so wires closer than that behind a surface show
-through it. The wires follow stage edits and the selection (checked a few times a second; large stages
-rebuild the wires on every edit) and are hidden while the viewer shows a network other than
-LOPs. The overlay works with any renderer and is off by default. From Python:
+through it. The wires follow stage edits, the frame and the selection (checked a few times a second;
+large stages rebuild the wires on every edit and frame) and are hidden while the viewer shows a
+network other than LOPs. The overlay works with any renderer and is off by default. From Python:
 `import cycles_wire_overlay; cycles_wire_overlay.toggle(selected=False)` (also `enable(viewer,
 selected, color)` and `disable(viewer)`).
 
@@ -285,7 +285,8 @@ motion vectors (Cycles renders a hidden motion pass for it). This needs:
 Otherwise a warning says why and each frame is denoised on its own. With motion blur the motion
 vectors come from the motion over the shutter, scaled to one frame. The first frame of a sequence,
 the first frame after a camera switch, after a skipped frame (frames 1, 2, 5: frame 5) and after a
-resolution change have no previous frame and get the normal denoiser. Only the beauty is denoised
+resolution change have no previous frame and get the normal denoiser, and so do frames between whole
+frames (1.5). Only the beauty is denoised
 temporally; light groups and light passes are denoised per frame. Large renders that Cycles splits
 into tiles are denoised per frame. Objects that deform without motion samples or velocities give
 no motion vectors and can ghost. The viewport ignores the setting.

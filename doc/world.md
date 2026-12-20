@@ -99,7 +99,7 @@ It starts with an HDRI; other setups are one preset away.
   final Background (or a Mix Shader of Backgrounds) to the output. Your edits are saved with the
   scene.
 - **Apply Preset** replaces the world nodes with the chosen **Preset**. If you edited the nodes,
-  it asks first.
+  it asks first. One undo brings the old nodes back.
 
 | Preset | World nodes |
 |---|---|

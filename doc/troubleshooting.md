@@ -297,7 +297,9 @@ These are the open limits of the current version that affect users.
   the separate oneAPI zip, which is experimental and untested on Intel hardware
   ([install.md](install.md#intel-gpus-the-oneapi-zip)).
 - OptiX renders of the same frame can differ in the last bit of a few hundred pixels (the GPU adds
-  up samples in a varying order); CPU renders are bit-identical.
+  up samples in a varying order). CPU renders are bit-identical, except where two surfaces lie
+  exactly on top of each other: which of them is hit can change from run to run. Move one of them a
+  little, or set `HD_CYCLES_BVH_TYPE=static`.
 - The Huang hair model gives a slightly different noise pattern on the CPU and the GPU for the same
   seed (the average is the same).
 - Run one GPU render at a time: two renders on the same GPU (for example the viewport and a

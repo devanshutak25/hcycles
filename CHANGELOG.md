@@ -77,6 +77,9 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - **DLSS in Final Renders** (off by default), with **Final Upscale Mode** and **Final Upscale Filter** (Point by
   default, or the pixel filter around each frame's offset; *untested*); tiled renders keep the DLSS history.
 - Faster AOV readback: several passes read in one sweep, page-locked GPU copies.
+- Faster scene updates: subdivision of meshes with millions of faces (2.8 times faster with 2 million quads), tangents of
+  large meshes with normal maps, light and camera edits with hundreds of thousands of objects.
+- The viewport makes its Cycles session once at the start instead of up to five times.
 
 **Viewport**
 - Render region and click-to-focus ([rendering.md](doc/rendering.md)).
@@ -244,6 +247,23 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - Cycles Sun & Sky and Cycles World: the node failed when it named an existing light with a rotation in double or half
   precision, and an animated rotation of that light won over the node's without a message. The light now always points where
   the node says.
+- A Constant VOP wired into an angle was read as radians. It is now in degrees, like the angle on the node and a Parameter
+  VOP ([materials.md](doc/materials.md#ramps-curves-and-angles)). Scenes that typed radians into the Constant VOP need the
+  degrees now. An integer Parameter VOP promoted to a subnet or material input was rounded to whole radians. Both change
+  when the material is written to USD again.
+- Karma's Render Visibility, Holdout Mode, Dielectric Priority, Enable Motion Blur and Instance Motion Samples had no effect
+  on instanceable prims. They now do. Instances of one prototype with different Enable Motion Blur values all keep their
+  blur.
+- Simplify: prototypes with Use Camera Cull or Use Distance Cull were not culled when they had 1024 or more instances.
+- OSL shading: thin-walled surfaces ignored dielectric priority, so a thin sheet inside glass of a higher priority showed.
+- Polynomial fisheye cameras whose polynomial gives the image center an angle other than 0 had wrong window coordinates and
+  motion vectors near the center.
+- OptiX temporal denoising of sequences with a frame step below 1 took the history from the wrong frame. Frames between
+  whole frames are now denoised on their own ([rendering.md](doc/rendering.md#temporal-denoising)).
+- CPU renders of meshes with more than 10 000 faces that use tangents (normal maps, anisotropy) differed in the last bits
+  from run to run.
+- Bake Light Mix: weight 0 on all lights of the stage turned on the default light of husk and the viewport. One light now
+  stays, with an Intensity of 0.
 
 **After build `4a943f3`: crashes, viewport and tools**
 
@@ -287,6 +307,7 @@ material menu was tested in hython only.
 - Bake Light Mix and the Cycles Light Mixer find groups that come from the Karma LPE tag of objects, and the groups of
   geometry lights. Tags with the older name `karma:light:lpetag` are found too.
 - Wire Overlay: outside LOP networks the wires are hidden, and the overlay can be turned off.
+- Wire Overlay: the wires now follow the frame on animated USD files.
 - Subdivision meshes with inconsistent crease data crashed the render. They now render without creases, with a warning.
 - Animated or edited normals on a subdivision mesh crashed the render.
 - A mesh that got its points after the first frame, or later in the viewport, stayed invisible.
@@ -333,6 +354,20 @@ material menu was tested in hython only.
 - Viewport: a Sample Offset that was set while the render was paused was lost.
 - Cycles Light Mixer: a panel that was closed and opened again showed Light Mix off and all weights at 1, while the viewport
   kept the mix. It now shows the mix again.
+- Cycles Light Mixer: a viewport render that was started anew did not get the mix of the panel (*untested* in the Houdini
+  window).
+- Bake Light Mix and the Cycles Light Mixer find groups that come from the Karma LPE tag of single points of a point
+  instancer.
+- Cycles World: **Apply Preset** is now one undo step.
+- A network dot without an input, wired into a shader node, removed the material's surface. It now counts as no wire.
+- **Add Cycles Material Settings** was offered for builders that a locked digital asset protects, where it fails.
+- Adaptive subdivision crashed, or gave another mesh in each run, on faces that use an edge twice and on duplicated faces.
+  Points that only hole faces use could give the mesh wrong bounds.
+- Several GPUs: a render whose temporary tile file could not be written saved a wrong image. It now fails with the reason.
+- An NVIDIA driver that is too old for GPU rendering is now named in a warning when Cycles renders on the CPU instead
+  (*untested*).
+- Builds with DLSS: Time Limit was ignored with an upscale mode, and the viewport warned that DLSS only denoises final
+  renders.
 - Cycles Light Material: the tool bound its material to a mesh or dome light that was selected in the viewer, and lights
   with the same name in two assets shared one material. It now takes only sphere, rect, disk and distant lights, and names
   the material after the light's whole path ([lights.md](doc/lights.md#light-materials-node-networks)).
