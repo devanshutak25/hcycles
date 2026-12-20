@@ -137,6 +137,8 @@ These change how existing scenes render (see also the README, [Look changes](REA
   no longer overlap in depth, so Nuke flattens deep files to the beauty without DeepTidy
   ([render-settings.md](doc/render-settings.md)).
 - Viewport sync deferral is off by default (`HD_CYCLES_DEFER_SYNC=1` turns it on).
+- Viewport: the first picture after choosing Cycles comes about 180 ms sooner on CUDA and OptiX (443 instead of 627 ms
+  in a headless test of 1 million triangles): the device is made once, and the CUDA module loads while the scene syncs.
 - The Cycles core is synced with Blender's Cycles of December 2026 (blender/cycles `main` `21981b16b` and 15 later
   Cycles commits of blender/blender). OpenPBR BSDF: specular reflection on the back side of a surface no
   longer inverts the IOR (only transmission does), so the gloss and specular lobes seen from inside an object or
@@ -282,6 +284,18 @@ These change how existing scenes render (see also the README, [Look changes](REA
   on other materials ([materials.md](doc/materials.md#layered-bsdf-node)). A GPU render takes about 20 % longer where such
   a material fills the image.
 - The motion vector AOV of a subdivision mesh was wrong in frames where the mesh has no motion after a frame with motion.
+- Light and shadow linking on a dome light worked only in part, and not at all on a dome of one color. Both now work as
+  on other lights. Only the links of the first visible dome count, and a dome with Multiple Importance off ignores its
+  links ([lights.md](doc/lights.md#light-and-shadow-linking)).
+- Shadow linking: light that a bounce found behind an object excluded from a light's shadow link was missing (about 1 %
+  of a rect light in a test scene).
+- CPU renders could differ from run to run where two surfaces lie exactly on top of each other. The lower object or
+  primitive now always wins, so such pixels can change once. CPU renders take about 1 % longer.
+- Curves whose `widths` hold one value without constant interpolation had width 1. The value is now the width of every
+  curve.
+- Geometry subsets whose indices are animated kept the faces of the first frame in a sequence rendered in one husk run.
+- A World Material without a Cycles network (a UsdPreviewSurface or Karma material) gave a black world, also in a new
+  viewport. It is now skipped: the material bound to the dome light or the dome's own color is the world.
 
 **After build `4a943f3`: crashes, viewport and tools**
 
@@ -347,8 +361,9 @@ material menu was tested in hython only.
   saved black images, or the picture of an earlier frame, with exit code 0. It now stops with exit code 1 and the reason in
   the log, and writes no wrong image. The viewport now reports "Cycles render failed" too
   ([troubleshooting.md](doc/troubleshooting.md#a-husk-job-fails-with-delegate-fatal-error-1-detected)).
-- A deep EXR that could not be written left only a line in the log, and husk ended with exit code 0. The render now fails,
-  a checkpoint is kept, and the other images of that frame are not written either.
+- A deep EXR that could not be written left only a line in the log, and husk ended with exit code 0. The beauty and the
+  other images are still written and the remaining frames render; then husk ends with exit code 1 and names the deep file
+  in the log. The checkpoint is kept.
 - The color space name `Non-Color` gave a warning and fell back to the automatic choice. It now means raw.
 - Final renders in tiles (above 2048 x 2048 pixels, or a smaller Tile Size) with adaptive sampling wrote past the memory of
   their AOVs while they updated. This could crash husk or damage other data. With several devices, or Use CPU Too, the
@@ -396,8 +411,6 @@ material menu was tested in hython only.
 - Viewport: a light whose material loses its Cycles output stayed black until the light was edited. It now renders its own
   shading again, dome lights too.
 - Viewport: edits of a Karma Physical Lens or Room Lens material, and binding another one to the camera, had no effect.
-- Light or shadow linking on a dome light now gives a warning: it works only in part
-  ([lights.md](doc/lights.md#light-and-shadow-linking)).
 - Load Shader, in a temporary folder with non-ASCII characters, failed without a reason. The message now names the fix
   ([troubleshooting.md](doc/troubleshooting.md)).
 - Cycles Light Material: the tool failed on a light with a non-ASCII name.
@@ -408,6 +421,15 @@ material menu was tested in hython only.
   Preetham sky).
 - Cycles Render Settings LOP: the help of Resume From Checkpoint said that the scene is compared. Only the render settings,
   resolution, passes and samples are: after editing the scene, delete the old checkpoint file or turn the option off.
+- Viewport: switching only Use Lens Shader on the camera had no effect until the next edit of the camera or its lens.
+- Viewport: a Samples or Time Limit change could be lost when the render restarted at the same moment.
+- Wire Overlay: the shelf tool took the first Scene Viewer of the session, also a hidden one. It now takes the viewer of
+  its Context Viewer, or the Scene Viewer that is the current tab.
+- Bake Light Mix: the shelf tool failed with a Python error below a LOP with an error. The node is kept and shows the
+  error, and bakes once its input cooks.
+- LPE presets: a preset pack saved with a UTF-8 BOM (Notepad, PowerShell) was skipped.
+- `cycles.exe` rendered from Cycles' default camera instead of the USD stage camera, and did not expand point instancers
+  and native instances. A stage camera there has no Cycles camera settings (panoramas) and no motion blur.
 
 **Up to build `4a943f3`**
 - Holes of subdivision meshes (USD hole indices) were rendered.
