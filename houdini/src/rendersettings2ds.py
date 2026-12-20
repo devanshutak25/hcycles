@@ -1665,12 +1665,13 @@ LIGHT_LAYOUT = [
           range=(0, 8192, True, False)),
         S("inputs:cycles:light:world_exposure", "Exposure",
           "Dome lights only: brightens or darkens the world by stops, the dome light's own "
-          "texture and color or its World Material (the strength of its Background shaders), "
-          "on top of the light's Intensity and Exposure.",
+          "texture and color or its World Material (the strength of its "
+          "Background and Emission shaders), on top of the light's Intensity and Exposure.",
           range=(-10, 10, False, False)),
         S("inputs:cycles:light:world_saturation", "Saturation",
           "Dome lights only: saturation of the world, 0 is gray, 1 unchanged, 2 doubled (the "
-          "color of the dome light or of the Background shaders of its World Material).",
+          "color of the dome light or of the Background and Emission "
+          "shaders of its World Material).",
           range=(0, 2, True, False)),
         S("inputs:cycles:light:world_rotation", "Rotation",
           "Dome lights only: turns the world around the light's +Y (its pole) in degrees, "

@@ -499,8 +499,8 @@ Notes:
 - The groups are read back from the render on every viewport update (twice a second with more
   than 4 groups), which costs CPU time and about 4 floats per pixel per group of memory (about
   140 MB for 4 groups at 2048 x 1080).
-- On a dome light with a [world material](world.md) the weight scales the Background shaders, like
-  the World Exposure. Weight 0 keeps the world volume.
+- On a dome light with a [world material](world.md) the weight scales the Background and
+  Emission shaders, like the World Exposure. Weight 0 keeps the world volume.
 - Viewport only. The settings are also on the Render Settings LOP's Cycles tab and the Cycles
   Render Settings LOP, where they only affect the viewport; `husk` ignores them.
 - Set `HD_CYCLES_DEBUG_RESTART=1` to print every render restart: one per edit burst.
