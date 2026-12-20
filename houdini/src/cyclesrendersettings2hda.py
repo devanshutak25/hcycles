@@ -636,6 +636,8 @@ for var_path in product.GetOrderedVarsRel().GetTargets():
     aov = stage.GetPrimAtPath(var_path).GetAttribute("driver:parameters:aov:husk:name").Get()
     split = UsdRender.Product.Define(
         stage, "%s/renderproduct_%s" % (parent, Tf.MakeValidIdentifier(aov)))
+    # A light group or LPE tag can have characters that a file name cannot
+    aov = aov.translate({ord(c): "_" for c in '<>:"/|?*' + chr(92)})
     split.CreateProductNameAttr().Set("%s_%s%s" % (stem, aov, ext), time)
     split.CreateOrderedVarsRel().SetTargets([var_path])
     products.append(split.GetPath())
