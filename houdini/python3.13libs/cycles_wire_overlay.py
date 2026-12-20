@@ -68,15 +68,16 @@ class _Overlay:
             return
         lop = self.viewer.pwd().displayNode()
         paths = tuple(str(p) for p in self.viewer.currentSceneGraphSelection()) if self.selected else ()
-        key = (lop.path() if lop else None, self.viewer.stageSerial(), paths)
+        # The frame: time samples of USD files move the meshes without a stage edit.
+        key = (lop.path() if lop else None, self.viewer.stageSerial(), hou.frame(), paths)
         viewport = self.viewer.curViewport()
         m = viewport.cameraToModelTransform()
         view_key = (tuple(round(v, 4) for v in m.asTuple()), viewport.defaultCamera().isOrthographic())
         if key == self.key and view_key == self.view_key:
             return
         if key != self.key:
-            # shortcut: rebuilds the whole wire geometry on every stage edit (at most every
-            # POLL_MS while dragging); upgrade to per-prim updates if large stages stutter.
+            # shortcut: rebuilds the whole wire geometry on every stage edit and frame (at most
+            # every POLL_MS while dragging); upgrade to per-prim updates if large stages stutter.
             pattern = selection_pattern(paths) if self.selected else "%type:Mesh"
             self.base = stage_wire_geometry(lop, pattern) if lop and pattern else hou.Geometry()
         self.key, self.view_key = key, view_key
