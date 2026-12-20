@@ -103,6 +103,7 @@ def has_cycles_surface(node):
 def can_add_settings(node):
     """True for a material builder (a VOP subnet) with a Cycles surface and without the settings."""
     return (isinstance(node, hou.VopNode) and node.isNetwork() and not node.isLockedHDA()
+            and (not node.isInsideLockedHDA() or node.isEditableInsideLockedHDA())
             and not has_settings(node) and has_cycles_surface(node))
 
 
