@@ -240,8 +240,8 @@ These change how existing scenes render (see also the README, [Look changes](REA
   warning names both ([aovs.md](doc/aovs.md#light-groups)).
 - Cycles Render Settings LOP, **Split per LPE Tag**: a light tag `emission` replaced the image of the emissive objects. It
   now has its own, `C_emission_2`.
-- Cycles Render Settings LOP, **Split Render Product by Render Var**: names with characters that a file name cannot have stopped husk, and
-  tags such as `Key` and `key` were written to one file. These files now get other names.
+- Cycles Render Settings LOP, **Split Render Product by Render Var**: names with characters that a file name cannot have
+  stopped husk, and tags such as `Key` and `key` were written to one file. These files now get other names.
 - Cycles Render Settings LOP: **Split per LPE Tag** left out the tags of geometry lights.
 - Bake Light Mix had no effect on dome lights with a world material (Cycles Sun & Sky, Cycles World). It now bakes into the
   Exposure of the dome's World folder. Geometry lights that shine with their own material cannot be baked and are named in a
@@ -274,6 +274,7 @@ These change how existing scenes render (see also the README, [Look changes](REA
   light group now wins.
 - Shader primvars with one value on a point instancer did not reach prototypes that are elsewhere in the stage.
 - Layered BSDF: `.tx` textures reflected by a smooth coat or metal were blurred.
+- The motion vector AOV of a subdivision mesh was wrong in frames where the mesh has no motion after a frame with motion.
 
 **After build `4a943f3`: crashes, viewport and tools**
 
@@ -338,6 +339,9 @@ material menu was tested in hython only.
   saved black images, or the picture of an earlier frame, with exit code 0. It now stops with exit code 1 and the reason in
   the log, and writes no wrong image. The viewport now reports "Cycles render failed" too
   ([troubleshooting.md](doc/troubleshooting.md#a-husk-job-fails-with-delegate-fatal-error-1-detected)).
+- A deep EXR that could not be written left only a line in the log, and husk ended with exit code 0. The render now fails,
+  a checkpoint is kept, and the other images of that frame are not written either.
+- The color space name `Non-Color` gave a warning and fell back to the automatic choice. It now means raw.
 - Final renders in tiles (above 2048 x 2048 pixels, or a smaller Tile Size) with adaptive sampling wrote past the memory of
   their AOVs while they updated. This could crash husk or damage other data. With several devices, or Use CPU Too, the
   tiles in progress were sheared. Finished images were right.
