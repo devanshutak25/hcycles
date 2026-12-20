@@ -335,7 +335,7 @@ product = UsdRender.Product(stage.GetPrimAtPath(
 ordered_vars = product.GetOrderedVarsRel()
 # The render var names and prim names authored so far
 added = set()
-# The name asked for by each render var prim
+# The name asked for by each render var prim, and its source
 var_prims = {}
 warnings = []
 
@@ -343,14 +343,15 @@ warnings = []
 def add_var(name, source, source_type, data_type, prim_name=None):
     prim_name = Tf.MakeValidIdentifier(prim_name or name)
     # Two names can give one prim name ("key light" and "key-light"). The second gets a number, also
-    # in its image name: husk gives names that only differ as these do the same image.
+    # in its image name: husk gives names that only differ as these do the same image. A light tag
+    # "emission" even has the name of the emissive objects' split.
     wanted, first = name, var_prims.get(prim_name)
-    while var_prims.setdefault(prim_name, wanted) != wanted:
+    while var_prims.setdefault(prim_name, (wanted, source)) != (wanted, source):
         prim_name += "_2"
         name += "_2"
     if name != wanted:
-        warnings.append("Render vars %%s and %%s have the same prim name: %%s is written as %%s"
-                        %% (first, wanted, wanted, name))
+        warnings.append("Render vars %%s and %%s have the same prim name: %%s (%%s) is written as %%s"
+                        %% (first[0], wanted, wanted, source, name))
     added.update((wanted, name, prim_name))
     var = UsdRender.Var.Define(stage, vars_path + "/" + prim_name)
     var.CreateSourceNameAttr(source)
@@ -674,12 +675,17 @@ name_attr = product.GetProductNameAttr()
 time = Usd.TimeCode(hou.frame()) if name_attr.GetNumTimeSamples() else Usd.TimeCode.Default()
 stem, ext = os.path.splitext(name_attr.Get(time))
 products = []
+files = set()
 for var_path in product.GetOrderedVarsRel().GetTargets():
     aov = stage.GetPrimAtPath(var_path).GetAttribute("driver:parameters:aov:husk:name").Get()
     split = UsdRender.Product.Define(
         stage, "%s/renderproduct_%s" % (parent, Tf.MakeValidIdentifier(aov)))
     # A light group or LPE tag can have characters that a file name cannot
     aov = aov.translate({ord(c): "_" for c in '<>:"/|?*' + chr(92)})
+    # "Key" and "key" are two render vars, but one file on Windows
+    while os.path.normcase(aov) in files:
+        aov += "_2"
+    files.add(os.path.normcase(aov))
     split.CreateProductNameAttr().Set("%s_%s%s" % (stem, aov, ext), time)
     split.CreateOrderedVarsRel().SetTargets([var_path])
     products.append(split.GetPath())
@@ -1548,6 +1554,21 @@ def main():
             ("combineddiffuse_key", "C<RD>.*<L.'key'>")]:
         raise RuntimeError("Unexpected Split per LPE Tag render vars %r" % split)
     test.parm("combineddiffuseperlpe").set(False)
+    # A light tag with the name of the emissive objects' split: an image each
+    emission = stage.createNode("pythonscript")
+    emission.parm("python").set("\n".join([
+        "import hou",
+        "from pxr import Sdf, UsdLux",
+        "UsdLux.SphereLight.Define(hou.pwd().editableStage(), '/light').GetPrim().CreateAttribute(",
+        "    'inputs:karma:light:lpetag', Sdf.ValueTypeNames.String).Set('emission')"]))
+    test.setInput(0, emission)
+    stage_prims = test.stage()
+    split = [tuple(stage_prims.GetPrimAtPath("/Render/%s/Vars/%s" % (test.name(), name)).GetAttribute(
+        attr).Get() for attr in ("driver:parameters:aov:husk:name", "sourceName"))
+        for name in ("beauty_emission", "beauty_emission_2")]
+    if split != [("C_emission", "C.*O"), ("C_emission_2", "C.*<L.'emission'>")]:
+        raise RuntimeError("Unexpected split render vars of the tag emission %r" % split)
+    test.setInput(0, lights)
     test.parm("beautyperlpe").set(False)
     # Bake Type: Glossy without Color is the raw pass
     bake_object = test.parm(hou.text.encodeParm("cycles:bake_object"))
