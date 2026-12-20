@@ -29,7 +29,8 @@ See [Karma Physical Sky](#karma-physical-sky).
 3. Render. The dome light's own Color, Intensity, Exposure and Texture are not used while the world
    material is found; set the strength on the Background shader instead. Hiding the dome light, or
    an Intensity of 0, turns the whole world off, its volume too. If the path is empty or no material
-   exists at that path, the dome light renders as usual.
+   exists at that path, or the material has no Cycles network (a Karma or preview material), the
+   dome light renders as usual.
 
 To keep the dome light's own look in a world material, use the **Dome Texture** node (Cycles >
 Input): its Color is the dome light's texture times its Color, Intensity and Exposure (its color
