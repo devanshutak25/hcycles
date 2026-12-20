@@ -1143,7 +1143,10 @@ def build_contents(subnet, sockets, ds_dir):
     for setting in rendersettings2ds.settings():
         socket = sockets[setting["name"]]
         parm_name = hou.text.encodeParm(setting["name"])
-        settings.parm(hou.text.encodeParm(setting["name"] + "_control")).set("set")
+        # Builds without DLSS do not know the Upscaler and warn about it: only authored when used
+        settings.parm(hou.text.encodeParm(setting["name"] + "_control")).set(
+            '`ifs(strcmp(chs("../%s"), "none"), "set", "none")`' % parm_name
+            if setting["name"] == "cycles:denoising_upscaler" else "set")
         # Every component of a color: <name>r, <name>g, <name>b.
         for parm in settings.parmTuple(parm_name):
             if socket["type"] in ("menu", "string", "file"):
