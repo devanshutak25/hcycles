@@ -62,6 +62,7 @@ node.setSelected(True)
 # Shade a sphere, rect, disk or distant light with a node network, like a Blender light's node
 # tree: a Material Library LOP with a USD Cycles Material Builder (Emission 1, white, so the light
 # looks unchanged) and an Assign Material LOP binding it to the light (doc/lights.md).
+import re
 import hou
 import loptoolutils
 import voptoolutils
@@ -85,8 +86,10 @@ for lop in hou.selectedNodes():
 # The whole path in the name: lights in two assets often have the same last name.
 name = prim.strip('/').replace('/', '_') + '_shader' if prim else 'lightshader'
 matlib = loptoolutils.genericTool(kwargs, 'materiallibrary', nodename='cycleslightmaterial')
+# Node names are ASCII, prim names are not
 net = voptoolutils._setupUsdPreviewBuilderSubnet(
-    destination_node=matlib, name=name, mask='cycles ' + voptoolutils.USDPREVIEW_TAB_MASK,
+    destination_node=matlib, name=re.sub('[^0-9A-Za-z_]', '_', name),
+    mask='cycles ' + voptoolutils.USDPREVIEW_TAB_MASK,
     folder_label='USD Cycles Material Builder', render_context='cycles')
 for child in net.children():
     if child.type().name() != 'subinput':
@@ -98,7 +101,7 @@ net.createNode('suboutput', 'output').setInput(0, emission)
 net.layoutChildren()
 matpath = '/materials/' + name
 matlib.parm('materials').set(1)
-matlib.parm('matnode1').set(name)
+matlib.parm('matnode1').set(net.name())
 matlib.parm('matpath1').set(matpath)
 kwargs['inputnodename'] = matlib.name()
 kwargs['inputs'] = [(matlib.name(), 0)]
