@@ -266,14 +266,6 @@ CPU and the GPU, and costs more than the Principled BSDF's coat.
 MaterialX `layer` nodes of a coat over a diffuse or metal base reach it by default (`HD_CYCLES_MTLX_LAYER_EXACT=0` turns it off, see
 [MaterialX](#materialx-and-karma-materials), BSDF layering).
 
-The node is one glossy BSDF, its diffuse base included. On a coated diffuse material this has three
-effects. The diffuse passes, light path expressions with `<RD>` and the Albedo AOV are black, and the
-whole object is in the glossy reflection passes. A light with **Specular** 0 does not light the
-object, and **Diffuse** 0 does not remove its color: leave both at 1, or set both to the same value.
-Light that the base reflects counts against the Glossy bounce limit, not the Diffuse one. The beauty
-is right. To get the separate passes back, start Houdini with `HD_CYCLES_MTLX_LAYER_EXACT=0`:
-MaterialX layers then use the approximate coat, which is brighter.
-
 ### Raycast node
 
 The **Raycast** node casts a ray and reads the hit point. Its **Attributes** panel has four slots:
