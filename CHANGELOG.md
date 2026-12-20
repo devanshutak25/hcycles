@@ -369,6 +369,8 @@ material menu was tested in hython only.
 - Viewport: a Sample Offset that was set while the render was paused was lost.
 - Cycles Light Mixer: a panel that was closed and opened again showed Light Mix off and all weights at 1, while the viewport
   kept the mix. It now shows the mix again.
+- Cycles Light Mixer: an edit after the render had finished often showed only when something else updated the viewport. It
+  now shows at once.
 - Cycles Light Mixer: a viewport render that was started anew did not get the mix of the panel (*untested* in the Houdini
   window).
 - Bake Light Mix and the Cycles Light Mixer find groups that come from the Karma LPE tag of single points of a point

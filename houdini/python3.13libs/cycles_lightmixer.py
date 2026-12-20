@@ -102,10 +102,13 @@ def set_viewport_light_mix(enable, weights):
         return None
     func.argtypes = (ctypes.c_int, ctypes.c_char_p)
     count = func(1 if enable else 0, weights.encode("utf-8"))
-    # A converged viewport renders again only when it redraws
+    # A converged viewport takes up the mix only at its next Hydra sync, and GeometryViewport.draw()
+    # causes none. Setting the same renderer again does, without a restart of the render. Not a
+    # display option: showingMaterials() can return False while the viewport shows materials.
+    # Once per edit: a drag is slower with fewer calls, Houdini then draws on its own in between.
     for viewer in _scene_viewers():
-        for viewport in viewer.viewports():
-            viewport.draw()
+        if viewer.currentHydraRenderer() == "Cycles":
+            viewer.setHydraRenderer("Cycles")
     return count
 
 
