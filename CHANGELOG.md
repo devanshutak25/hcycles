@@ -68,6 +68,9 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - Render Curves As Oriented Ribbons and Render Points As Discs / Oriented Discs; per-object Karma Render Curves
   As / Render Points As settings.
 - Karma's CPU Time and Indirect Ray Count AOVs; Cycles Ray Count passes.
+- **Refracted Cryptomatte**: `CryptoObjectRefract`, `CryptoMaterialRefract` and `CryptoAssetRefract` layers where
+  glass and transparent surfaces, rough glass included, are replaced by what is seen through them
+  ([aovs.md](doc/aovs.md#refracted-cryptomatte)).
 - husk EXR metadata and the husk render report like Karma's (camera matrices, clipping, memory, time, render stats).
 - Warnings for Karma object, light and render settings that Cycles cannot follow.
 - USD `motion:blurScale` (UsdGeomMotionAPI): per-object motion blur scale of transforms, points, velocities,

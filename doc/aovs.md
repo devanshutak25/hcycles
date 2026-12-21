@@ -32,7 +32,7 @@ At the top of the tab:
   | All Common | Beauty Breakdown + Utility + Shadow, Environment, Ambient Occlusion |
 
 - **Split Render Product by Render Var** (see [below](#split-render-product-by-render-var)), then
-  the film settings of the tab: Alpha Threshold, Mist Pass, Viewport Light Mix.
+  the film settings of the tab: Alpha Threshold, Mist Pass, Refracted Cryptomatte, Viewport Light Mix.
 
 ### AOV sections
 
@@ -256,6 +256,50 @@ Comp Import COP has no render stats, so nothing can help there.
 Use the Cryptomatte toggles of the Cycles Render Settings LOP. The Cryptomatte render vars of the
 Karma Render Settings LOP use Karma-specific sources and do not produce Cryptomatte with Cycles.
 
+#### Refracted Cryptomatte
+
+The **Refracted** section of the Cryptomatte folder adds a second set of layers,
+`CryptoObjectRefract`, `CryptoMaterialRefract` and `CryptoAssetRefract` (render vars
+`CryptoObjectRefract00`, ...), where glass and transparent surfaces are replaced by what is seen
+through them: the bottle in a product shot, the car seats behind a windscreen, the objects in a
+glass of water. The normal layers stay as they are (the glass covers what is behind it), and a
+render without Refract render vars is the same as before.
+
+| Parameter | Default | Description |
+|---|---|---|
+| Object, Material, Asset | Off | Render the Refracted layer of that type |
+| Levels | 8 | IDs per pixel, two per render var. A pixel sees more objects through glass than in front of it |
+| Reflections (AOVs tab, Refracted Cryptomatte) | Off | Also see through the outside reflections of glass: the reflected objects get the Fresnel share. Off, the glass keeps that share |
+| Throughput Weight (AOVs tab, Refracted Cryptomatte) | On | Weight each sample by the brightness of the light path where it ends, so mattes behind tinted or absorbing glass follow the beauty. Off, every sample counts the same |
+
+How a sample finds its ID: the camera path goes on through a surface when the surface's material
+has **Cryptomatte Pass Through** on (Material Settings, on by default, see
+[materials.md](materials.md#the-settings-tab)), the surface has transmission or transparency, and
+the path goes through it: a refraction (any roughness, so frosted glass passes like clear glass), a
+Transparent BSDF, or a reflection inside the object (total internal reflection). Any other surface
+takes the sample: an opaque object, a diffuse bounce, and the outside reflection of glass unless
+Reflections is on. A path that ends inside glass (bounce limits, Russian roulette, a volume that
+scatters it) or leaves to the background through glass gives its sample to the last glass surface
+it went through, so the coverage of a pixel always adds up to 1 where the camera sees geometry
+(the background seen directly has no ID, as in the normal layers).
+
+- Raise the **Transmission** and **Glossy** bounces when the Refract layers show glass where
+  objects are behind it: paths stopped by the limits go to the glass.
+- Turn **Cryptomatte Pass Through** off on a material to key it as itself in the Refract layers
+  (frosted glass, a light diffuser).
+- The render warns (`CryptoObjectRefract: some pixels fill all 8 ranks ...`) when a pixel uses
+  every level: IDs past them are merged into the last one. Raise Levels.
+- Memory is that of a second Cryptomatte: 2 x Levels floats per pixel and type, plus one float per
+  pixel (the sum of the sample weights). Object only at 8 levels in 4K UHD is about 0.55 GB.
+- The layers carry their own Cryptomatte metadata (`cryptomatte/<key>/name` =
+  `CryptoObjectRefract`, ...) with the manifests of the normal layers, so Nuke's Cryptomatte gizmo
+  and the Houdini Cryptomatte COP pick them by layer name like any Cryptomatte.
+- Not in the Refract layers: deep output (deep samples keep the first-hit IDs), and Gaussian
+  splats composited by depth peeling for camera rays (seen directly they are not in the Refract
+  layers; through glass they are).
+- Karma's Utility Path Expression attribute (`driver:parameters:aov:karma:utilitypathexpression`,
+  for example `C<TG>O`) is not read: use the Refract render vars.
+
 The Cryptomatte, Position, Normal, UV, Vector and denoising normal render vars are authored with
 float data types (not color types). This keeps `husk` from converting them from the OpenColorIO
 `scene_linear` role to the output color space, which would break the IDs with ACEScg
@@ -404,6 +448,7 @@ source is one Cycles knows:
 | A Cycles pass name, for example `diffuse_direct`, `mist`, `ao`, `shadow_catcher`, `emission`, `background`, `denoising_albedo` | `raw` | That Cycles pass, with a format that fits the pass. `denoising_backward_motion` and `denoising_specular_motion` work without a `motion` render var |
 | A light path expression | `lpe` | Its light paths, with albedo (see [Light Path Expressions](#light-path-expressions)) |
 | `CryptoObject00`, `CryptoMaterial01`, ... | `raw` | Cryptomatte ranks (two per render var) |
+| `CryptoObjectRefract00`, `CryptoMaterialRefract00`, `CryptoAssetRefract00`, ... | `raw` | [Refracted Cryptomatte](#refracted-cryptomatte) ranks |
 | `lightgroup:<name>` | `raw` | The light group `<name>` |
 | A primvar name, or `primvars:<name>` | `primvar` | Primvar AOV |
 | Any other name | `raw` | Shader AOV written by AOV Output nodes of that name |
