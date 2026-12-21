@@ -581,4 +581,5 @@ passes stay noisy with DLSS or the denoiser upscale.<!--/dlss--> Render vars tha
 neither the beauty, a light group nor a light pass (the data passes: depth, normal, position, UV,
 IDs, Cryptomatte, motion vectors, the color passes, AO and shader AOVs) are written noisy, with a
 warning in the husk output and the render stats (`cyclesWarnings`). The beauty is always denoised
-with Denoise on, also when the Karma list leaves it out.
+with Denoise on, also when the Karma list leaves it out, except with Karma's **Create Separate Denoised
+AOVs**: the list names `C_denoise`, which is denoised, and `C` stays noisy, as in Karma.

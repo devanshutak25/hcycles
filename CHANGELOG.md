@@ -167,6 +167,8 @@ These change how existing scenes render (see also the README, [Look changes](REA
 ### Fixed
 
 **After build `4a943f3`: existing scenes can look different or write other images**
+- Karma **Create Separate Denoised AOVs** denoised the beauty `C` too, so it matched `C_denoise`. `C` is now noisy,
+  as in Karma ([aovs.md](doc/aovs.md#denoising-and-passes)).
 - **Light Group per Light** kept no Karma LPE tags: each tagged light got a group of its own, tagged objects went into
   `Rest`, and the images split per LPE tag were black. A tag is now the group: lights and objects that share a tag
   share one `Combined_<tag>` image. The image list changes only in scenes with tags
