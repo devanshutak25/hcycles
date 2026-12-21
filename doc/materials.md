@@ -128,7 +128,7 @@ The Tab menu groups the nodes like Blender's Add menu:
 | Cycles > Input | Ambient Occlusion, Attribute, Bevel, Camera Data, Color Attribute, Curves Info, Dome Texture (world materials, see [world.md](world.md)), Fresnel, Geometry, Layer Weight, Light Path, Object Info, Outline (not in Blender, see [below](#outline-node)), Particle Info, Point Info, Raycast, Scene Time, Tangent, Texture Coordinate, UV Map, Volume Info, Wireframe |
 | Cycles > Input > Constant | Color, Value |
 | Cycles > Output | AOV Output |
-| Cycles > Shader | Add Shader, Background, Diffuse BSDF, Emission, Glass BSDF, Glossy BSDF, Hair BSDF, Holdout, Layered BSDF (not in Blender, see [below](#layered-bsdf-node)), Metallic BSDF, Mix Closure Weight, Mix Shader, Principled BSDF, Principled Hair BSDF, Principled Volume, Ray Portal BSDF, Refraction BSDF, Sheen BSDF, Subsurface Scattering, Toon BSDF, Translucent BSDF, Transparent BSDF, Volume Absorption, Volume Coefficients, Volume Scatter |
+| Cycles > Shader | Add Shader, Background, Diffuse BSDF, Emission, Glass BSDF, Glint BSDF (not in Blender, see [below](#glint-bsdf-node)), Glossy BSDF, Hair BSDF, Holdout, Layered BSDF (not in Blender, see [below](#layered-bsdf-node)), Metallic BSDF, Mix Closure Weight, Mix Shader, Principled BSDF, Principled Hair BSDF, Principled Volume, Ray Portal BSDF, Refraction BSDF, Sheen BSDF, Subsurface Scattering, Toon BSDF, Translucent BSDF, Transparent BSDF, Volume Absorption, Volume Coefficients, Volume Scatter |
 | Cycles > Displacement | Bump, Displacement, Normal Map, Vector Displacement |
 | Cycles > Color | Blackbody, Brightness/Contrast, Color Ramp, Combine Color, Gamma, Hue/Saturation/Value, Invert Color, Light Falloff, Mix (color), Mix (Legacy), RGB Curves, RGB to BW, Separate Color, Wavelength |
 | Cycles > Texture | Brick, Checker, Environment, Gabor, Gradient, IES, Image, Magic, Noise, Sky, Voronoi, Wave and White Noise Texture |
@@ -272,6 +272,30 @@ Light path expressions, the **Diffuse** and **Specular** multipliers of lights a
 follow the same split. With a metal base everything is glossy. Where a coated diffuse fills the image,
 a GPU render took about 20 % longer than with one closure for both parts (RTX 4090); a metal base and
 scenes without the node cost nothing more.
+
+### Glint BSDF node
+
+The **Glint BSDF** node (`cycles_glint_bsdf`, Cycles > Shader, not in Blender) is the Glossy BSDF (multiscatter GGX)
+made of a finite number of tiny mirror flakes, which sparkle: car paint flakes, snow, sand, glitter, brushed or
+blasted metal. Each pixel counts the flakes inside its footprint that face the half vector (the counting method of
+Deliot and Belcour, "Real-Time Rendering of Glinty Appearances using Distributed Binomial Laws on Anisotropic
+Grids", 2023), so the sparkles stay put when the camera moves and fade into the plain glossy look with distance.
+
+- **Vector** is the texture space of the flakes (the UV map by default); the footprint comes from its screen space
+  derivatives, so scaling the UVs scales the flakes.
+- **Density** is log10 of the flakes per unit of UV area (0 to 16, default 8): 8 is a hundred million flakes over the
+  0 to 1 UV square. Low values give few, bright sparkles; high values converge to the Glossy BSDF.
+- **Glint Roughness** is the angular size of one sparkle (0 to 1, default 0.2): small values give sharp pin points,
+  large ones soft, dense glitter.
+- **Randomness** varies the density from place to place (0 to 1).
+- **Color**, **Roughness**, **Anisotropy**, **Rotation**, **Normal** and **Tangent** are those of the Glossy BSDF.
+  Roughness is the spread of the flake directions.
+
+On average over many pixels the node reflects exactly the light of the Glossy BSDF with the same settings (white
+furnace test). For car paint, add it to a Principled BSDF with **Add Shader** (flakes in the coat) or mix it in;
+for snow, mix a little of it into a white Diffuse BSDF. It renders with SVM and OSL, on the CPU and the GPU. In
+reflections seen through a rough surface the sparkles turn into the plain glossy reflection when **Filter Glossy**
+is on. MaterialX, OpenPBR and the Principled BSDF have no glint input: use the node.
 
 ### Raycast node
 

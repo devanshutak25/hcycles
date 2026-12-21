@@ -26,6 +26,8 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - **Layered BSDF** node: exact stochastic layering of a coat over a base, with Energy Compensation; MaterialX `layer`
   nodes of a coat over a diffuse or metal base use it by default (`HD_CYCLES_MTLX_LAYER_EXACT=0` for Karma parity,
   which renders a coated diffuse brighter). **Diffuse Roughness**: an Oren-Nayar diffuse base.
+- **Glint BSDF** node: sparkling microfacets (car paint flakes, snow, glitter) that stay stable under camera
+  motion and average to the Glossy BSDF ([materials.md](doc/materials.md#glint-bsdf-node)).
 - **Ptex** textures in the Image Texture node, with SVM and OSL ([materials.md](doc/materials.md#ptex-textures)).
   Triangle-type files (Loop-subdivided assets) on triangle meshes, with or without bilinear or Catmull-Clark
   subdivision.
