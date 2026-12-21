@@ -183,6 +183,10 @@ These change how existing scenes render (see also the README, [Look changes](REA
   the MaterialX graph that Karma renders; such materials render up to 4 % darker (more at grazing angles).
   Coated metals with a `specular_weight` below 1 are a little less darkened by the coat
   ([materials.md](doc/materials.md)).
+- OpenPBR follows the OpenPBR paper in three more places: a metal `specular_weight` above 1 brightens
+  the metal (the Fresnel is clamped to 1, it was the weight); a rough coat roughens the specular under
+  it a third as much at a coat IOR of 1.5; subsurface light enters through `specular_ior` and
+  `specular_roughness` instead of a fixed IOR 1.4 ([materials.md](doc/materials.md)).
 - **Light Group per Light** kept no Karma LPE tags: each tagged light got a group of its own, tagged objects went into
   `Rest`, and the images split per LPE tag were black. A tag is now the group: lights and objects that share a tag
   share one `Combined_<tag>` image. The image list changes only in scenes with tags
