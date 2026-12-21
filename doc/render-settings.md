@@ -303,11 +303,11 @@ Light Candidates helps most in scenes with many constant, mostly visible lights 
 
 Volume Light Candidates helps volumes lit mainly through direct light sampling (light sampling set to next event estimation, or lights without MIS): 4 to 8 gives about half the noise at equal time in a fog with hundreds of lights. With multiple importance sampling (the default), the remaining volume noise comes from scattered rays hitting small lights, which the candidates do not change: about neutral at 2, noisier at 4 and more.
 
-Two experimental settings have no UI yet (set them as USD attributes on the render settings prim, both off by default):
-- `bool cycles:integrator:use_background_mis_compensation`: the dome's importance map samples only the directions
+Two settings have no UI yet (set them as USD attributes on the render settings prim):
+- `bool cycles:integrator:use_background_mis_compensation` (off by default, experimental): the dome's importance map samples only the directions
   brighter than the world's average, and BSDF sampling covers the rest (MIS compensation, Karlik et al. 2019). Helps
   low-contrast HDRIs, slightly worse (3 % more noise in a test) with a sun; unchanged when the world is uniform.
-- `bool cycles:integrator:use_light_tree_textured_emission`: with the Light Tree, the emission of every triangle of a
+- `bool cycles:integrator:use_light_tree_textured_emission` (on by default): with the Light Tree, the emission of every triangle of a
   mesh light with textured emission is estimated before the render (up to 64 points per triangle, about a million in
   all), so the light tree sends fewer light samples to dark parts of a texture. An instanced mesh uses the estimate of
   its first instance.

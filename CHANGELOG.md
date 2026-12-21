@@ -116,10 +116,11 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
   default): the dome's importance map samples only where the world is brighter than its average, and BSDF sampling
   covers the rest. Less noise from low-contrast HDRIs (1.5 times less on an interior HDRI in a test), 3 % more noise
   with a sun. No setting in the UI.
-- *Experimental, hidden:* textured mesh lights in the light tree (`bool cycles:integrator:use_light_tree_textured_emission`,
-  off by default): the light tree estimates the emission of every triangle of a mesh light with a textured emission
+- Textured mesh lights in the light tree (`bool cycles:integrator:use_light_tree_textured_emission`, on by default,
+  no UI): the light tree estimates the emission of every triangle of a mesh light with a textured emission
   (screens, signs) instead of one value per material, so dark parts of the texture get fewer light samples. 2 to 2.7
-  times less noise in tests with mostly dark textures. No setting in the UI.
+  times less noise in tests with mostly dark textures; renders with emissive Principled, OpenPBR or MaterialX
+  materials on meshes also change at noise level.
 
 **Viewport**
 - Render region and click-to-focus ([rendering.md](doc/rendering.md)).
