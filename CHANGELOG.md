@@ -98,6 +98,12 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - *Experimental:* **Volume Light Candidates** (Sampling > Lights, `int cycles:integrator:volume_light_candidates`, 1 = off
   by default, 1 to 16): the same for camera ray segments through volumes. Helps volumes lit mainly through direct light
   sampling (4 to 8); with multiple importance sampling about neutral at 2 and noisier at 4 and more.
+- **Denoised Threshold** (Sampling > Render, off by default): final renders stop sampling where the denoised image is
+  clean enough, from an error estimate made by denoising two halves of the samples
+  ([render-settings.md](doc/render-settings.md#sampling--render)).
+- *Experimental, hidden:* light candidates at camera hits (`int cycles:integrator:light_candidates`, 1 = off by default,
+  up to 32): direct light picks the best of several light samples, for less noise from many lights at low sample
+  counts. Textured and hidden lights gain little, and the gain shrinks with more samples. No setting in the UI.
 
 **Viewport**
 - Render region and click-to-focus ([rendering.md](doc/rendering.md)).

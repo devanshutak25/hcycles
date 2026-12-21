@@ -428,6 +428,14 @@ LAYOUT = [
               "setting based on the noise threshold. Final renders only.",
               range=(0, 4096, True, False),
               disablewhen="{ cycles:integrator:use_adaptive_sampling == 0 }"),
+            S("cycles:integrator:adaptive_denoised_threshold", "Denoised Threshold",
+              "Stop sampling where the denoised image is clean enough: the estimated relative error "
+              "of the denoised image to stop at, checked from time to time by denoising two halves "
+              "of the samples. 0 disables it. Needs Noise Threshold and denoising (OpenImageDenoise "
+              "or OptiX). Final renders only.",
+              range=(0, 0.1, True, False),
+              disablewhen="{ cycles:integrator:use_adaptive_sampling == 0 } "
+                          "{ cycles:integrator:use_denoise == 0 }"),
             S("cycles:use_preview_adaptive_sampling", "Viewport Noise Threshold",
               "Automatically reduce the number of samples per pixel based on estimated noise "
               "level, for viewport renders (Blender's viewport default On).",
