@@ -106,9 +106,6 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - **Denoised Threshold** (Sampling > Render, off by default): final renders stop sampling where the denoised image is
   clean enough, from an error estimate made by denoising two halves of the samples
   ([render-settings.md](doc/render-settings.md#sampling--render)).
-- *Experimental, hidden:* light candidates at camera hits (`int cycles:integrator:light_candidates`, 1 = off by default,
-  up to 32): direct light picks the best of several light samples, for less noise from many lights at low sample
-  counts. Textured and hidden lights gain little, and the gain shrinks with more samples. No setting in the UI.
 - **Guided Russian Roulette** (Path Guiding, off by default, CPU): paths end by the light the guiding cache expects from
   them instead of by their throughput alone; less noise per second in interiors lit through openings
   ([render-settings.md](doc/render-settings.md#sampling--path-guiding)).
