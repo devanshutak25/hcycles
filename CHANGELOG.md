@@ -484,6 +484,16 @@ material menu was tested in hython only.
 - LPE presets: a preset pack saved with a UTF-8 BOM (Notepad, PowerShell) was skipped.
 - `cycles.exe` rendered from Cycles' default camera instead of the USD stage camera, and did not expand point instancers
   and native instances. A stage camera there has no Cycles camera settings (panoramas) and no motion blur.
+- Viewport: a render setting that arrived while the viewport took in scene changes could be lost, or crash Houdini. So could
+  Reload Textures.
+- Viewport: Houdini's window froze during scene updates (BVH, images, light tree) with a Cryptomatte render var.
+- Viewport: pausing before the first image had no effect.
+- Viewport: a Karma stencil map added to geometry without a material made the geometry invisible until the render was
+  started again.
+- The warning that refracted Cryptomatte pixels fill all ranks stayed after the levels were raised.
+- Viewport: every light edit evaluated the emission of all textured mesh lights again (0.03 to 0.05 s per edit with a
+  million textured triangles).
+- Viewport: after the sample count was lowered, the render had 2 to 6 % more noise than one started with that count.
 
 **Up to build `4a943f3`**
 - Holes of subdivision meshes (USD hole indices) were rendered.
