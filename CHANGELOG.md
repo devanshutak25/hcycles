@@ -83,6 +83,7 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
   object instead of one object per instance, with less memory and faster updates
   ([render-settings.md](doc/render-settings.md)).
 - Gaussian splats: depth peeling (in every pass, deep and Cryptomatte) and relighting with scene lights.
+- Faster Gaussian splat depth peeling: about 1.6 to 1.7 times as fast with OptiX (1.2 to 1.5 times on the CPU), same images.
 - **OptiX temporal denoising** of husk frame sequences (Temporal, off by default).
 - The Vector pass (motion vectors) with motion blur on, from the motion over the shutter; DLSS in final renders
   and OptiX temporal denoising keep their history with motion blur ([motion-blur.md](doc/motion-blur.md#the-vector-pass)).

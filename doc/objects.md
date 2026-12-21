@@ -395,6 +395,9 @@ relit splats, holdouts and shadow catchers stay stochastic. Checked against Karm
 scenes and a 624k splat scan: tone, saturation and coverage within 3 % of Karma's depth peeling,
 with less grain at 4 samples than stochastic at 64. Splats inside a volume are hit stochastically, so
 that the volume dims them.
+Depth peeling collects the splats of a ray in rounds of 24 (OptiX) or 64 (CPU) in depth order, like
+3D Gaussian Ray Tracing: on a 624k splat scan and 1M synthetic splats it renders about 1.7 times as
+fast with OptiX as in earlier builds, with the same image.
 
 **Relighting:** splats normally show their captured radiance and ignore the scene's lights.
 Turn on **Relight** in the Gaussian Splats folder on the Cycles tab of a Render Geometry Settings
