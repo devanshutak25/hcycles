@@ -178,6 +178,11 @@ These change how existing scenes render (see also the README, [Look changes](REA
 **After build `4a943f3`: existing scenes can look different or write other images**
 - Karma **Create Separate Denoised AOVs** denoised the beauty `C` too, so it matched `C_denoise`. `C` is now noisy,
   as in Karma ([aovs.md](doc/aovs.md#denoising-and-passes)).
+- OpenPBR: a dark `specular_color` brightened the diffuse, subsurface and glass under it (a white diffuse with a
+  black `specular_color` was as bright as one without specular). The tint now absorbs, as in the OpenPBR paper and
+  the MaterialX graph that Karma renders; such materials render up to 4 % darker (more at grazing angles).
+  Coated metals with a `specular_weight` below 1 are a little less darkened by the coat
+  ([materials.md](doc/materials.md)).
 - **Light Group per Light** kept no Karma LPE tags: each tagged light got a group of its own, tagged objects went into
   `Rest`, and the images split per LPE tag were black. A tag is now the group: lights and objects that share a tag
   share one `Combined_<tag>` image. The image list changes only in scenes with tags
