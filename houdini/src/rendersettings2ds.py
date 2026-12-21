@@ -552,6 +552,13 @@ LAYOUT = [
               "Use guiding when sampling directions on a surface."),
             S("cycles:integrator:use_volume_guiding", "Volume",
               "Use guiding when sampling directions inside a volume."),
+            S("cycles:integrator:use_guided_russian_roulette", "Guided Russian Roulette",
+              "End paths by the light the guiding cache expects from them, compared with a "
+              "denoised estimate of the pixel, instead of by their throughput alone. Helps most "
+              "in interiors lit through openings and in long renders; at low sample counts in "
+              "dark rooms it can be slower for the same noise, since paths get longer. Needs "
+              "Surface guiding and a build with Open PGL radiance caches, otherwise it has no "
+              "effect."),
             P("Debug", [
                 S("cycles:integrator:guiding_distribution_type", "Distribution Type",
                   "Type of representation for the guiding distribution."),
