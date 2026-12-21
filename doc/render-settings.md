@@ -293,6 +293,9 @@ The **Sample Subset** toggle in the panel header turns the panel on; the other s
 |---|---|---|---|
 | Light Tree | `cycles:integrator:use_light_tree` | On | Sample multiple lights more efficiently based on estimated contribution at every shading point. |
 | Light Threshold | `cycles:integrator:light_sampling_threshold` | 0 | Probabilistically terminate light samples when the light contribution is below this threshold (more noise but faster rendering). 0 disables the test. |
+| Light Candidates | `cycles:integrator:light_candidates` | 1 | *Experimental.* Number of light samples drawn at each camera hit (1 to 16); direct light keeps the one with the highest estimated contribution (resampled importance sampling). 1 turns it off and renders exactly as before. 2 to 4 is recommended. |
+
+Light Candidates helps most in scenes with many constant, mostly visible lights at low sample counts. Textured lights (the estimate does not see the texture) and lights that are mostly hidden behind geometry (the candidates do not see shadows) can get noisier with it at high sample counts, and the gain shrinks as the sample count rises. Compare a render at 1 and 4 before using it in production.
 
 ### Light Paths > Max Bounces
 

@@ -80,9 +80,10 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - Faster scene updates: subdivision of meshes with millions of faces (2.8 times faster with 2 million quads), tangents of
   large meshes with normal maps, light and camera edits with hundreds of thousands of objects.
 - The viewport makes its Cycles session once at the start instead of up to five times.
-- *Experimental, hidden:* light candidates at camera hits (`int cycles:integrator:light_candidates`, 1 = off by default,
-  up to 32): direct light picks the best of several light samples, for less noise from many lights at low sample
-  counts. Textured and hidden lights gain little, and the gain shrinks with more samples. No setting in the UI.
+- *Experimental:* **Light Candidates** (Sampling > Lights, `int cycles:integrator:light_candidates`, 1 = off by default,
+  1 to 16, 2 to 4 recommended): direct light at camera hits picks the best of several light samples, for less noise
+  from many constant, mostly visible lights at low sample counts. Textured and mostly hidden lights can get noisier at
+  high sample counts, and the gain shrinks with more samples ([render-settings.md](doc/render-settings.md#sampling--lights)).
 
 **Viewport**
 - Render region and click-to-focus ([rendering.md](doc/rendering.md)).

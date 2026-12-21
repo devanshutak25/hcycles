@@ -458,6 +458,13 @@ LAYOUT = [
               "used with the light tree.",
               range=(0, 1, True, False),
               disablewhen="{ cycles:integrator:use_light_tree == 1 }"),
+            S("cycles:integrator:light_candidates", "Light Candidates",
+              "Number of light samples drawn at each camera hit, of which direct light keeps the "
+              "one with the highest estimated contribution (resampled importance sampling). 1 "
+              "turns it off. 2 to 4 is recommended: less noise in scenes with many constant, "
+              "mostly visible lights, at low sample counts. Textured lights and lights that are "
+              "mostly hidden can get noisier with it at high sample counts. Experimental.",
+              range=(1, 16, True, True)),
         ]),
         P("Advanced", [
             S("cycles:integrator:sampling_pattern", "Pattern",
