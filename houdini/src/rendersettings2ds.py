@@ -465,6 +465,13 @@ LAYOUT = [
               "mostly visible lights, at low sample counts. Textured lights and lights that are "
               "mostly hidden can get noisier with it at high sample counts. Experimental.",
               range=(1, 16, True, True)),
+            S("cycles:integrator:volume_light_candidates", "Volume Light Candidates",
+              "Number of light samples drawn for each camera ray segment through a volume, of "
+              "which direct light keeps the one with the highest estimated contribution along the "
+              "segment. 1 turns it off. Helps volumes lit mainly through direct light sampling "
+              "(4 to 8). With multiple importance sampling (the default) it is about neutral at "
+              "2 and noisier at 4 and more. Independent of Light Candidates. Experimental.",
+              range=(1, 16, True, True)),
         ]),
         P("Advanced", [
             S("cycles:integrator:sampling_pattern", "Pattern",
