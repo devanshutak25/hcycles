@@ -490,6 +490,23 @@ Node type `cycles_glass_bsdf`. Outputs: BSDF.
 | Thin Film > Thin Film Thickness | `thin_film_thickness` | 0 | slider 0 to 1000, minimum 0 | Float |
 | Thin Film > Thin Film IOR | `thin_film_ior` | 1.33 | slider 1 to 3, minimum 1 | Float |
 
+### Cycles Glint BSDF
+
+Node type `cycles_glint_bsdf`. Outputs: BSDF.
+
+| Input | Parameter | Default | Range or choices | Description |
+|---|---|---|---|---|
+| Color | `color` | 0.8, 0.8, 0.8 |  | Color |
+| Normal | `normal` | 0, 0, 0 |  | Normal |
+| Tangent | `tangent` | 0, 0, 0 |  | Vector |
+| Roughness | `roughness` | 0.3 | 0 to 1 | Float |
+| Anisotropy | `anisotropy` | 0 | -1 to 1 | Float |
+| Rotation | `rotation` | 0 |  | Float |
+| Vector | `vector` | 0, 0, 0 |  | Point |
+| Density | `density` | 8 | 0 to 16 | Float |
+| Glint Roughness | `glint_roughness` | 0.2 | 0 to 1 | Float |
+| Randomness | `randomness` | 0 | 0 to 1 | Float |
+
 ### Cycles Glossy BSDF
 
 Node type `cycles_glossy_bsdf`. Outputs: BSDF.
