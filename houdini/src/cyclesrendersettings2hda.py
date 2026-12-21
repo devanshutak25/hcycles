@@ -425,9 +425,9 @@ for parm, render_vars in PASSES:
             if render_var[2] == "lpe":
                 split_var(render_var[0], render_var[1], render_var[3])
 
-levels = top.evalParm("aov_cryptomatte_levels")
-for parm, layer in CRYPTOMATTE:
+for parm, layer, levels_parm in CRYPTOMATTE:
     if top.evalParm(parm):
+        levels = top.evalParm(levels_parm)
         for i in range((levels + 1) // 2):
             add_var("%%s%%02d" %% (layer, i), "%%s%%02d" %% (layer, i), "raw", "float4")
 
@@ -764,11 +764,16 @@ SOURCE_TYPES = [("lpe", "Light Path Expression"), ("aov", "Shader AOV"), ("primv
 DATA_TYPES = [("color3f", "Color"), ("color4f", "Color with Alpha"), ("float", "Float"),
               ("float3", "Vector")]
 
-# Cryptomatte layers: (parm, layer name). Each render var holds two ranks of a layer.
+# Cryptomatte layers: (parm, layer name, levels parm). Each render var holds two ranks of a layer.
+# The Refract layers see through glass and transparency (refracted Cryptomatte).
 CRYPTOMATTE = [
-    ("aov_cryptomatte_object", "CryptoObject"),
-    ("aov_cryptomatte_material", "CryptoMaterial"),
-    ("aov_cryptomatte_asset", "CryptoAsset"),
+    ("aov_cryptomatte_object", "CryptoObject", "aov_cryptomatte_levels"),
+    ("aov_cryptomatte_material", "CryptoMaterial", "aov_cryptomatte_levels"),
+    ("aov_cryptomatte_asset", "CryptoAsset", "aov_cryptomatte_levels"),
+    ("aov_cryptomatte_object_refract", "CryptoObjectRefract", "aov_cryptomatte_refract_levels"),
+    ("aov_cryptomatte_material_refract", "CryptoMaterialRefract",
+     "aov_cryptomatte_refract_levels"),
+    ("aov_cryptomatte_asset_refract", "CryptoAssetRefract", "aov_cryptomatte_refract_levels"),
 ]
 
 
@@ -888,14 +893,26 @@ def cryptomatte_folder():
     folder = collapsible("folder_aov_cryptomatte", "Cryptomatte")
     helps = {"CryptoObject": "objects (prim paths)", "CryptoMaterial": "materials (prim paths)",
              "CryptoAsset": "assets (parent prim paths)"}
-    for parm, layer in CRYPTOMATTE:
-        folder.addParmTemplate(hou.ToggleParmTemplate(
-            parm, layer.replace("Crypto", ""), default_value=False,
-            help="Render a Cryptomatte for %s: %s00, %s01, ... render vars." % (
-                helps[layer], layer, layer)))
+    refract = collapsible("folder_aov_cryptomatte_refract", "Refracted")
+    for parm, layer, _ in CRYPTOMATTE:
+        base = layer.replace("Refract", "")
+        target = refract if base != layer else folder
+        target.addParmTemplate(hou.ToggleParmTemplate(
+            parm, base.replace("Crypto", ""), default_value=False,
+            help=("Render a Cryptomatte for %s: %s00, %s01, ... render vars." % (
+                helps[base], layer, layer)) + (
+                " Glass and transparent surfaces are replaced by what is seen through them, "
+                "rough glass included (Material Settings > Cryptomatte Pass Through)."
+                if target is refract else "")))
     folder.addParmTemplate(hou.IntParmTemplate(
         "aov_cryptomatte_levels", "Levels", 1, default_value=(6,), min=2, max=16,
         help="Number of unique objects, materials or assets per pixel, two per render var."))
+    refract.addParmTemplate(hou.IntParmTemplate(
+        "aov_cryptomatte_refract_levels", "Levels", 1, default_value=(8,), min=2, max=16,
+        help="Number of unique objects, materials or assets per pixel of the Refracted layers, "
+             "two per render var. A pixel sees more objects through glass: the render warns when "
+             "a pixel fills all levels."))
+    folder.addParmTemplate(refract)
     return folder
 
 
@@ -1055,7 +1072,7 @@ def aov_passes():
 
 def quick_select_toggles():
     """Every toggle Quick Select sets."""
-    return [parm for parm, _ in aov_passes()] + [DEBUG_TOGGLE] + [p for p, _ in CRYPTOMATTE]
+    return [parm for parm, _ in aov_passes()] + [DEBUG_TOGGLE] + [p for p, _, _ in CRYPTOMATTE]
 
 
 def aov_count_expression():
@@ -1098,7 +1115,8 @@ def aov_parameters(passes_folder):
     labels = dict((p, label) for _, _, entries in AOV_SECTIONS
                   for p, label, _ in section_toggles(entries))
     labels.update((p, label) for p, label, _ in CYCLES_PASSES)
-    labels.update((p, "Cryptomatte " + layer[6:]) for p, layer in CRYPTOMATTE)
+    labels.update((p, "Cryptomatte " + layer[6:].replace("Refract", " Refracted"))
+                  for p, layer, _ in CRYPTOMATTE)
     for i, (token, label, on) in enumerate(QUICK_SELECT):
         button = hou.ButtonParmTemplate(
             "aov_quick_" + token, label,

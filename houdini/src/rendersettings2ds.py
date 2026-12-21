@@ -945,6 +945,18 @@ LAYOUT = [
               "quadratic).",
               range=(0, 4, True, False)),
         ], open=True),
+        P("Refracted Cryptomatte", [
+            S("cycles:film:use_cryptomatte_refract_reflect", "Reflections",
+              "The Refracted Cryptomatte layers (CryptoObjectRefract, ...) also see through the "
+              "outside reflections of glass, like the refractions: the reflected objects get "
+              "the share of the Fresnel reflection. Off, the glass keeps that share. Reflections "
+              "inside the glass (total internal reflection) always pass through."),
+            S("cycles:film:use_cryptomatte_refract_weight", "Throughput Weight",
+              "Weight every sample of the Refracted Cryptomatte by the brightness of the light "
+              "path where it ends, so the mattes follow what the beauty shows through tinted "
+              "or absorbing glass. Off, every sample counts the same. The coverage of a pixel "
+              "adds up to 1 either way."),
+        ]),
         P("Viewport Light Mix", [
             S("cycles:viewport_light_mix", "Light Mix",
               "Scale the light groups of the viewport render without restarting it, like V-Ray "

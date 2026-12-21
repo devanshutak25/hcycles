@@ -46,6 +46,11 @@ def settings_folder():
     surface.addParmTemplate(_toggle(
         "use_bump_map_correction", "Bump Map Correction", True,
         "Apply corrections to solve shadow terminator artifacts caused by bump mapping."))
+    surface.addParmTemplate(_toggle(
+        "use_cryptomatte_pass_through", "Cryptomatte Pass Through", True,
+        "The Refracted Cryptomatte layers (CryptoObjectRefract, ...) see through this material's "
+        "transmission and transparency, rough glass included. Turn off to keep the material's "
+        "own ID there, like an opaque surface (frosted glass to be keyed as itself)."))
 
     volume = hou.FolderParmTemplate("cycles_volume", "Volume",
                                     folder_type=hou.folderType.Collapsible)
