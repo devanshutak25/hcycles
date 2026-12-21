@@ -80,6 +80,9 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - Faster scene updates: subdivision of meshes with millions of faces (2.8 times faster with 2 million quads), tangents of
   large meshes with normal maps, light and camera edits with hundreds of thousands of objects.
 - The viewport makes its Cycles session once at the start instead of up to five times.
+- *Experimental, hidden:* light candidates at camera hits (`int cycles:integrator:light_candidates`, 1 = off by default,
+  up to 32): direct light picks the best of several light samples, for less noise from many lights at low sample
+  counts. Textured and hidden lights gain little, and the gain shrinks with more samples. No setting in the UI.
 
 **Viewport**
 - Render region and click-to-focus ([rendering.md](doc/rendering.md)).
@@ -137,8 +140,9 @@ These change how existing scenes render (see also the README, [Look changes](REA
   no longer overlap in depth, so Nuke flattens deep files to the beauty without DeepTidy
   ([render-settings.md](doc/render-settings.md)).
 - Viewport sync deferral is off by default (`HD_CYCLES_DEFER_SYNC=1` turns it on).
-- Viewport: the first picture after choosing Cycles comes about 180 ms sooner on CUDA and OptiX (443 instead of 627 ms
-  in a headless test of 1 million triangles): the device is made once, and the CUDA module loads while the scene syncs.
+- Viewport: the first picture after choosing Cycles comes about 225 ms sooner on CUDA and OptiX (about 400 instead of
+  627 ms in a headless test of 1 million triangles): the device is made once, the CUDA kernel is read while the device
+  is made, and the CUDA module loads while the scene syncs. The render stats name the device from the start.
 - The Cycles core is synced with Blender's Cycles of December 2026 (blender/cycles `main` `21981b16b` and 15 later
   Cycles commits of blender/blender). OpenPBR BSDF: specular reflection on the back side of a surface no
   longer inverts the IOR (only transmission does), so the gloss and specular lobes seen from inside an object or
