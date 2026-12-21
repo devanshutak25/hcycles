@@ -63,6 +63,8 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - Karma's CPU Time and Indirect Ray Count AOVs; Cycles Ray Count passes.
 - husk EXR metadata and the husk render report like Karma's (camera matrices, clipping, memory, time, render stats).
 - Warnings for Karma object, light and render settings that Cycles cannot follow.
+- USD `motion:blurScale` (UsdGeomMotionAPI): per-object motion blur scale of transforms, points, velocities,
+  instances and volume velocity, inherited, like Karma ([motion-blur.md](doc/motion-blur.md#blur-scale)).
 
 **Rendering and performance**
 - Native Hydra 2.0: materials, lights, geometry and instancers come straight from Houdini's scene index (on by

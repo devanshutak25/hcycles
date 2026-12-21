@@ -99,6 +99,17 @@ The Render Geometry Settings LOP's **Cycles** tab has Blender's object **Motion 
 - **Steps** gives the object its own motion steps (0 uses the render setting), for example more
   steps for a spinning wheel only.
 
+## Blur scale
+
+USD's `motion:blurScale` (UsdGeomMotionAPI, inherited by the prims below the one that authors it)
+scales the motion blur of an object: 0 renders it sharp, 0.5 halves its blur, 2 doubles it. It
+scales the shutter that the object's transforms, points, velocities and accelerations, instances
+and volume velocity fields (*untested*) are sampled over, about the frame: with a shutter of 0 to
+0.5, 2 samples the motion from 0 to 1, and 0 renders the object at the frame, like Karma. The Vector pass with
+motion blur on shows the scaled motion; with motion blur off (motion to the previous and next frame)
+the scale is not used. Unlike Karma 22, which leaves velocity blur unscaled, velocities and
+accelerations are scaled too, as the USD schema asks.
+
 ## Shutter curve
 
 The Camera LOP's **Cycles** tab has Blender's **Shutter Curve** (Motion Blur panel, see
