@@ -767,6 +767,11 @@ LAYOUT = [
               "long render times with big objects or small step sizes.",
               range=(2, 65536, True, False),
               hidewhen="{ cycles:integrator:volume_ray_marching == 0 }"),
+            S("cycles:integrator:volume_jackknife", "Jackknife Transmittance",
+              "Estimate the shadowing of heterogeneous volumes with a fixed number of density "
+              "lookups (jackknife estimator) instead of the unbiased estimator with a random "
+              "number. Slightly biased; fewer fireflies and less divergence on the GPU.",
+              hidewhen="{ cycles:integrator:volume_ray_marching == 1 }"),
         ], open=True),
         P("Curves", [
             S("cycles:curve_shape", "Shape",

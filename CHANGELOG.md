@@ -83,6 +83,8 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
   and OptiX temporal denoising keep their history with motion blur ([motion-blur.md](doc/motion-blur.md#the-vector-pass)).
 - **DLSS in Final Renders** (off by default), with **Final Upscale Mode** and **Final Upscale Filter** (Point by
   default, or the pixel filter around each frame's offset; *untested*); tiled renders keep the DLSS history.
+- **Jackknife Transmittance** for volumes (off by default): shadows through heterogeneous volumes with a fixed number
+  of density lookups: slightly biased, 3 to 20 % faster with OptiX (denser volumes gain more) ([volumes.md](doc/volumes.md#volume-settings)).
 - Faster AOV readback: several passes read in one sweep, page-locked GPU copies.
 - Faster scene updates: subdivision of meshes with millions of faces (2.8 times faster with 2 million quads), tangents of
   large meshes with normal maps, light and camera edits with hundreds of thousands of objects.

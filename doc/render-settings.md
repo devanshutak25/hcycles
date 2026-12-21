@@ -364,6 +364,7 @@ The **Fast GI Approximation** toggle in the panel header turns the panel on; the
 | Biased | `cycles:integrator:volume_ray_marching` | Off | Use the biased ray marching volume rendering instead of the unbiased null scattering method. |
 | Step Rate | `cycles:integrator:volume_step_rate` | 1 | Globally adjust detail for volume rendering, on top of automatically estimated step size. Higher values reduce render time, lower values render with more detail. |
 | Max Steps | `cycles:integrator:volume_max_steps` | 1024 | Maximum number of steps through the volume before giving up, to avoid extremely long render times with big objects or small step sizes. |
+| Jackknife Transmittance | `cycles:integrator:volume_jackknife` | Off | Estimate the shadowing of heterogeneous volumes with a fixed number of density lookups (jackknife estimator, Peters 2025) instead of the unbiased estimator with a random number. Slightly biased; fewer fireflies and less divergence on the GPU. Hidden when Biased is on. |
 
 ### Curves
 

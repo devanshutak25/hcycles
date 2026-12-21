@@ -74,6 +74,7 @@ Volume rendering is controlled in two places.
 | Biased | `cycles:integrator:volume_ray_marching` | Off | Use biased ray marching instead of Cycles' default unbiased null scattering |
 | Step Rate | `cycles:integrator:volume_step_rate` | 1 | With Biased on: global scale of the step size; higher is faster, lower is more detailed |
 | Max Steps | `cycles:integrator:volume_max_steps` | 1024 | With Biased on: maximum number of steps through a volume |
+| Jackknife Transmittance | `cycles:integrator:volume_jackknife` | Off | With Biased off: shadows through heterogeneous volumes (VDBs, textured density) use a fixed number of density lookups instead of a random number. Slightly biased (not measurable in the test scenes); with OptiX 3 % faster on a thin VDB cloud and 20 % faster on a dense one, at about the same noise per sample |
 
 The Light Paths panel's **Max Bounces > Volume** sets how many times light can scatter inside
 volumes: 7 on the Cycles Render Settings LOP. When neither it nor Karma's Volume Limit
