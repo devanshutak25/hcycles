@@ -57,7 +57,12 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - **Checkpoints** to resume a stopped husk render.
 - **Outline** node and outlines from the render settings, like Karma's ray-traced lines: secondary stencils, id
   threshold, debug AOVs like Karma's, outline ids from shader exports and textures (the node's **Id** input).
-- Light filters: barndoor and blocker, also on dome, distant and cylinder lights; light filter linking.
+- Light filters: barndoor and blocker, also on dome, distant and cylinder lights; light filter linking. Light filters
+  on geometry lights and their instances, like Karma 22 ([lights.md](doc/lights.md#light-filters)).
+- Karma's **Dicing Z-Importance** for adaptive subdivision: surfaces seen edge-on dice more coarsely
+  ([objects.md](doc/objects.md#karma-object-settings)).
+- Karma's **Stencil Map** and **Stencil Threshold** on meshes, with UDIM tiles and on instances
+  ([objects.md](doc/objects.md#karma-object-settings)).
 - Render Curves As Oriented Ribbons and Render Points As Discs / Oriented Discs; per-object Karma Render Curves
   As / Render Points As settings.
 - Karma's CPU Time and Indirect Ray Count AOVs; Cycles Ray Count passes.
@@ -128,6 +133,8 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - Layered BSDF Coat Energy Compensation is on by default, and renamed Energy Compensation.
 - OSL `microfacet("ggx")` is multi-scatter GGX, matching OSL and MaterialX.
 - 8-bit files tagged linear are read as sRGB by the automatic color space; 16-bit files tagged linear stay linear.
+- The Principled and Classic Shader's (VEX) displacement along the normal is in object space, as in Karma 22: it
+  scales with the object ([materials.md](doc/materials.md)).
 - No grey default world when emissive objects light the scene; the viewport's Dome Light Only has a transparent
   background.
 - Cryptomatte manifests leave out lights and unused shaders.

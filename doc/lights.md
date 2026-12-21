@@ -243,8 +243,10 @@ Limits:
 
 Karma's **gobo**, **gel**, **barndoor**, **blocker** and **attenuation** light filters (Light
 Filter Library LOP, or the Karma Blocker Light Filter LOP, assigned with the light's Light Filters
-parameter, `light:filters`) are supported on all lights except geometry lights
-(cylinder lights take no attenuation, as in Karma), matched against Karma CPU renders:
+parameter, `light:filters`) are supported on all lights (cylinder and geometry lights take no
+attenuation, as in Karma), matched against Karma CPU renders. On a geometry light they apply when
+the light emits instead of the material (Material Sync Mode No Material Response, or no material),
+also on its instances, and the gobo projects from the light's axis like on a cylinder light:
 
 - **Gel**: Tint, Intensity, Exposure, Diffuse and Specular as multipliers of the light. Gamma
   raises the light (color times intensity and exposure) to the power and Contrast scales it around
@@ -285,22 +287,23 @@ parameter, `light:filters`) are supported on all lights except geometry lights
   against Karma*). A Quadratic Polynomial that is 0 at D gives black, not infinity.
   Physically Correct (the default) changes nothing, nor does Ramp with Ramp Near not below Ramp
   Far. All ramp interpolations are read as for Karma ramps (Bezier and Hermite as Catmull-Rom).
-  *Not yet matched against Karma*. Ignored on dome, distant and cylinder lights.
+  *Not yet matched against Karma*. Ignored on dome, distant, cylinder and geometry lights.
 - A connected Tint or Intensity (for example a noise or ramp of the **Light Projection** VOP,
   `kma_light_projection`) is translated as MaterialX nodes in the light's shader. The projection
   node gives `uv`, `z` (the distance from the light) and `valid`; Orthographic is not supported.
 
 Limits: RenderMan's filters are ignored with a warning, and so are attenuations of dome,
-distant and cylinder lights (Karma ignores them too) and the connected inputs of blockers. A
+distant and cylinder lights (Karma ignores them too) and of geometry lights, and the connected inputs of
+blockers. A
 dome light's gobo projects the direction toward the light along its +Z (a half angle of 26.6
 degrees, as in Karma); its barndoors and a distant light's gobo only apply their tint, intensity
 and exposure. A distant light's barndoor cuts the part of the sun's disc beyond each door, as in
 Karma. A Light Projection VOP of a dome or distant light gives uv 0.5, z 1 and valid 1. Cylinder
 lights cut barndoors as a light without a cone, along their -Z, and project gobos along their -Z
 from the sampled point of the tube (a half angle of 26.6 degrees), so a long tube softens its gobo
-along its length, as in Karma. A gobo
+along its length, as in Karma. Geometry lights do the same from the sampled point of the surface. A gobo
 map that is not found (or a UDIM map) gives no gobo. Diffuse and Specular other than 0 or 1 (other
-than 1 on cylinder lights) count as 1, and connected inputs of cylinder light filters use their
+than 1 on cylinder and geometry lights) count as 1, and connected inputs of their filters use their
 defaults. A gel can make the light negative (contrast on a dim light): it then subtracts light, as in Karma.
 Light filter linking (USD `filterLink`, set with the Light Linker LOP) works: a linked filter applies
 only to the objects in its collection, an unlinked one to all objects. The Diffuse and Specular
