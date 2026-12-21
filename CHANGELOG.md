@@ -104,6 +104,9 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - *Experimental, hidden:* light candidates at camera hits (`int cycles:integrator:light_candidates`, 1 = off by default,
   up to 32): direct light picks the best of several light samples, for less noise from many lights at low sample
   counts. Textured and hidden lights gain little, and the gain shrinks with more samples. No setting in the UI.
+- *Experimental, hidden:* guided Russian roulette with path guiding (`bool cycles:integrator:use_guided_russian_roulette`,
+  off by default, CPU): paths end by the light the guiding cache expects from them instead of by their throughput alone.
+  Needs an Open PGL built with radiance caches ([developers.md](doc/developers.md)). No setting in the UI.
 
 **Viewport**
 - Render region and click-to-focus ([rendering.md](doc/rendering.md)).

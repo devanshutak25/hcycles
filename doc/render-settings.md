@@ -264,6 +264,13 @@ The **Path Guiding** toggle in the panel header turns the panel on; the other se
 | Guide Direct Light | `cycles:integrator:use_guiding_direct_light` | On | Consider the contribution of directly visible light sources during guiding. |
 | Use MIS Weights | `cycles:integrator:use_guiding_mis_weights` | On | Use the MIS weight to weight the contribution of directly visible light sources during guiding. |
 
+*Experimental, no parameter in the UI:* `bool cycles:integrator:use_guided_russian_roulette` (off by default) ends paths by
+the light the guiding cache expects from them against a denoised estimate of the pixel, instead of by their throughput alone
+(Open PGL guided Russian roulette, CPU). It needs Surface guiding and an Open PGL built with radiance caches and the image-space
+guiding buffer ([developers.md](developers.md)); otherwise it does nothing. In tests (equal time, CPU): 1.4 to 3 times less error in a room
+lit through an opening, about 1.1 times in a bright closed room; in a dark room about 15 % more error at 256 samples and
+1.5 times less at 2048 samples.
+
 ### Sampling > Advanced
 
 | Setting | USD attribute | Default | Description |

@@ -63,7 +63,7 @@ Cycles Script node.
 | Option | Purpose |
 |---|---|
 | `WITH_CYCLES_DEVICE_ONEAPI=ON`, `WITH_CYCLES_ONEAPI_BINARIES=OFF`, `CYCLES_ONEAPI_SYCL_TARGETS=spir64` | Intel GPUs. Uses the DPC++ compiler and Level Zero of Blender's precompiled libraries (`dpcpp`, `level-zero`); without `ocloc` (not in those libraries) only the SPIR-V kernel is built, which the Intel driver compiles on the first render. The plugin then needs `sycl8.dll`, so such a build is shipped only as the separate oneAPI zip, never in the standard one |
-| `WITH_CYCLES_PATH_GUIDING`, `openpgl_DIR` | Path guiding. The precompiled OpenPGL is static and fails to link next to a static Embree; either turn path guiding off or build OpenPGL as a shared library against Houdini's TBB. On by default since the guiding bias fix (KNOWN_ISSUES #30); CPU renders only |<!--dlss-->
+| `WITH_CYCLES_PATH_GUIDING`, `openpgl_DIR` | Path guiding. The precompiled OpenPGL is static and fails to link next to a static Embree; either turn path guiding off or build OpenPGL as a shared library against Houdini's TBB. On by default since the guiding bias fix (KNOWN_ISSUES #30); CPU renders only. Guided Russian roulette also needs OpenPGL built with `OPENPGL_EF_RADIANCE_CACHES=ON` and `OPENPGL_EF_IMAGE_SPACE_GUIDING_BUFFER=ON` (links Houdini's OpenImageDenoise); `hdCycles.dll` and `openpgl.dll` must then come from the same build |<!--dlss-->
 | `WITH_CYCLES_DLSS=ON`, `DLSS_SDK_ROOT` | DLSS Ray Reconstruction denoiser (off by default); see [Building with DLSS](#building-with-dlss) |<!--/dlss-->
 
 <!--dlss-->
