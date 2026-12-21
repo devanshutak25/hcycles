@@ -278,6 +278,7 @@ The **Path Guiding** toggle in the panel header turns the panel on; the other se
 | Min Light Bounces | `cycles:integrator:min_bounce` | 0 | Minimum number of light bounces. Setting this higher reduces noise in the first bounces, but can also be less efficient for more complex geometry like hair. |
 | Min Transparent Bounces | `cycles:integrator:transparent_min_bounce` | 0 | Minimum number of transparent bounces. Setting this higher reduces noise in the first bounces, but can also be less efficient for more complex geometry like hair. |
 | Depth Peel Gaussian Splats | `cycles:integrator:use_gsplat_peeling` | On | Composite Gaussian splats in depth order in their sRGB encoded space, like Karma XPU's default Depth Peeling: noise free, with the captured tone and saturation. Off, each sample hits one splat at random and blends in linear light, like Karma's Stochastic mode. See [objects.md](objects.md#gaussian-splats). |
+| Splat Transmittance Cutoff | `cycles:integrator:gsplat_peel_transmittance_min` | 0.0001 | Transmittance at which depth-peeled splats count as opaque and the ray stops, as in 3DGS. 0.001 renders splats 10-25 % faster and changes the image by about 0.05 %, but can drop up to 0.1 % of a bright background behind thin splats. |
 
 ### Sampling > Advanced > Sample Subset
 

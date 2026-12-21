@@ -526,6 +526,13 @@ LAYOUT = [
               "transmission rays, on the CPU and OptiX only. Peeled splats are in the deep "
               "output, Cryptomatte and the data passes; splats with a material, relit, holdout "
               "or shadow catcher splats stay stochastic."),
+            S("cycles:integrator:gsplat_peel_transmittance_min", "Splat Transmittance Cutoff",
+              "Transmittance at which depth-peeled Gaussian splats count as opaque and the ray "
+              "stops (0.0001, as 3DGS). 0.001 renders splats 10-25 % faster and changes the image "
+              "by about 0.05 %, but can drop up to 0.1 % of a bright background behind thin "
+              "splats.",
+              range=(0, 0.01, True, False),
+              disablewhen="{ cycles:integrator:use_gsplat_peeling == 0 }"),
             P("Sample Subset", [
                 S("cycles:integrator:use_sample_subset", "Sample Subset",
                   "Render a subset of the specified max samples. Typically used for distributed "
