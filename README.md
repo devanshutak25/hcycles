@@ -113,6 +113,18 @@ changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGE
 - The displacement of Houdini's VEX Principled and Classic Shader scales with the object, like Karma 22.
 - With Karma's Create Separate Denoised AOVs, the beauty `C` stays noisy, like Karma; `C_denoise` is the denoised one.
 - Karma's stencil maps, light filters on geometry lights and USD `motion:blurScale` apply (before: ignored).
+- A light filter's gamma, contrast and brightness work on the light including its color temperature, like Karma.
+- When a Cycles and a Karma setting disagree between an object and its instances, the Cycles one wins for motion blur
+  too. Motion blur off, Karma's Instance Time Samples and Fix Shadow Terminator off now work on instancers and
+  instances (before: ignored).
+- Subdivided meshes on point instancers with 1024 or more points, and subdivided meshes that move and deform, are
+  diced at their real place and size (before: at the origin, or at their place in the first frame).
+- Dome lights that share a World Material each keep their own rotation, exposure and saturation (before: one won).
+- Light filter images load from UDIM tiles, `.rat` files and USDZ packages; volumes pass their display color to
+  Object Info.
+- Light group images of Split per LPE Tag and Light Group per Light: missing and black images are gone, and a light
+  can move to another image. The beauty is unchanged.
+- A Sample Offset above 0 wins over Sample Subset (before: it depended on the order of the settings).
 
 **Compared with Blender:** lights are hidden from camera rays by default (like Karma). Light shadow color and
 shadow distance, Diffuse/Specular multipliers on lights, shutter-sampled camera optics and point lifetimes are
