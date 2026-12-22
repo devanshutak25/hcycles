@@ -420,12 +420,12 @@ if any(split_on(name) for name in LPE_SPLIT) or any(row[5] and row[2] == "lpe" f
     # tag that no light is in would give a black image
     found, used = set(), set()
     # Per prototype below its point instancer, the Cycles light groups of its points, "" for none:
-    # they beat the tag of a geometry light
+    # they beat the tag of a geometry light, and those of an outer instancer
     point_groups = {}
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
         if prim.IsA(UsdGeom.PointInstancer):
             group = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance("cycles:object:lightgroup")
-            values = group.ComputeFlattened() if group.HasAuthoredValue() else None
+            values = group.ComputeFlattened() if group else None
             if values and not isinstance(values, str):
                 instancer = UsdGeom.PointInstancer(prim)
                 indices = instancer.GetProtoIndicesAttr().Get() or []
@@ -442,7 +442,7 @@ if any(split_on(name) for name in LPE_SPLIT) or any(row[5] and row[2] == "lpe" f
                 found.add(prop.Get())
         groups = [""]
         if prim.IsA(UsdGeom.Gprim):
-            groups = next((point_groups[path] for path in prim.GetPath().GetPrefixes()
+            groups = next((point_groups[path] for path in reversed(prim.GetPath().GetPrefixes())
                            if path in point_groups), groups)
         used.update(cycles_group(prim) or group or light_tag(prim) for group in groups)
     found &= used
@@ -527,9 +527,9 @@ if top.evalParm("lightgroups_auto"):
             # empty one of the object beats only the object's tag (hydra/mesh_light.cpp)
             attr = prim.GetAttribute("primvars:karma:object:lpetag")
             tag = light_tag(prim) or (attr.Get() if attr else None)
+            group = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance("cycles:object:lightgroup")
             if isinstance(tag, str) and not own_group(prim) and (
-                    light_tag(prim) or not UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance(
-                        "cycles:object:lightgroup").HasAuthoredValue()):
+                    light_tag(prim) or not (group and group.HasAuthoredValue())):
                 tagged.append((prim, tag))
                 if tag and prim.IsInstanceProxy():
                     held.update(prim.GetPath().GetPrefixes())
@@ -537,10 +537,11 @@ if top.evalParm("lightgroups_auto"):
                 # Its group or else its tag, also a parent's: one value, or one per point
                 primvars = UsdGeom.PrimvarsAPI(prim)
                 group = primvars.FindPrimvarWithInheritance("cycles:object:lightgroup")
-                grouped = group.HasAuthoredValue()
+                # Invalid below a parent with values per point
+                grouped = bool(group) and group.HasAuthoredValue()
                 if not grouped:
                     group = primvars.FindPrimvarWithInheritance("karma:object:lpetag")
-                value = group.ComputeFlattened() if group.HasAuthoredValue() else None
+                value = group.ComputeFlattened() if group else None
                 if value and (isinstance(value, str) or any(value) and
                               group.GetInterpolation() != UsdGeom.Tokens.constant):
                     hold_prototypes(prim)
