@@ -439,62 +439,6 @@ def instance_groups(prim):
                  if path in point_groups), None)
 
 
-tags = []
-if splitting:
-    # The groups that hold a light: an expression finds a tag by the name of the light group, so a
-    # tag that no light is in would give a black image
-    found, used = set(), set()
-    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
-        if not prim.HasAPI(UsdLux.LightAPI):
-            continue
-        if UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible:
-            continue
-        for prop in prim.GetProperties():
-            if prop.GetName().endswith("karma:light:lpetag") and prop.Get():
-                found.add(prop.Get())
-        points = instance_groups(prim) if prim.IsA(UsdGeom.Gprim) else None
-        used.update(cycles_group(prim) or group or light_tag(prim)
-                    for group in ([""] if points is None else points))
-    found &= used
-    if top.evalParm("doomitlpes"):
-        found = [tag for tag in found if not hou.text.patternMatch(top.evalParm("omitlpes"), tag)]
-    tags = sorted(found)
-    limit = top.evalParm("lpeaovlimit")
-    if limit > 0 and len(tags) > limit:
-        warnings.append("%%d light tags, Split per LPE Tag uses the first %%d: %%s"
-                        %% (len(tags), limit, " ".join(tags[:limit])))
-        tags = tags[:limit]
-
-
-def split_var(name, source, data_type):
-    # Karma names the beauty's AOVs C_<tag>, its prims beauty_<tag>
-    aov = "C" if name == "beauty" else name
-    mode = LPE_SPLIT.get(name, 0)
-    if mode and tags and split_on(name):
-        if mode > 1:
-            add_var(aov + "_emission", source.replace("[LO]", "O").replace("L", "O"), "lpe",
-                    data_type, name + "_emission")
-        for tag in tags:
-            light = "<L.'%%s'>" %% tag
-            add_var(aov + "_" + tag, source.replace("[LO]", light) if "[LO]" in source else
-                    source.replace("L", light), "lpe", data_type, name + "_" + tag)
-
-
-split_var("beauty", "C.*[LO]", "color3f")
-debug = top.evalParm(DEBUG_TOGGLE)
-for parm, render_vars in PASSES:
-    if top.evalParm(parm) and (debug or parm not in DEBUG):
-        for render_var in render_vars:
-            add_var(*render_var)
-            if render_var[2] == "lpe":
-                split_var(render_var[0], render_var[1], render_var[3])
-
-for parm, layer, levels_parm in CRYPTOMATTE:
-    if top.evalParm(parm):
-        levels = top.evalParm(levels_parm)
-        for i in range((levels + 1) // 2):
-            add_var("%%s%%02d" %% (layer, i), "%%s%%02d" %% (layer, i), "raw", "float4")
-
 # Light groups, with Blender's pass names
 groups = [top.evalParm("lightgroup_name%%d" %% i)
           for i in range(1, top.evalParm("lightgroups") + 1)]
@@ -619,6 +563,64 @@ if top.evalParm("lightgroups_auto"):
         warnings.append("Objects without an LPE tag inside instanceable prims that hold LPE tags "
                         "are in no light group: %%s" %% " ".join(instances))
     groups.append("Rest")
+
+# After the automatic light groups, which can have the name of a tag
+tags = []
+if splitting:
+    # The groups that hold a light: an expression finds a tag by the name of the light group, so a
+    # tag that no light is in would give a black image
+    found, used = set(), set()
+    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+        if not prim.HasAPI(UsdLux.LightAPI):
+            continue
+        if UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible:
+            continue
+        for prop in prim.GetProperties():
+            if prop.GetName().endswith("karma:light:lpetag") and prop.Get():
+                found.add(prop.Get())
+        points = instance_groups(prim) if prim.IsA(UsdGeom.Gprim) else None
+        used.update(cycles_group(prim) or group or light_tag(prim)
+                    for group in ([""] if points is None else points))
+    found &= used
+    if top.evalParm("doomitlpes"):
+        found = [tag for tag in found if not hou.text.patternMatch(top.evalParm("omitlpes"), tag)]
+    tags = sorted(found)
+    limit = top.evalParm("lpeaovlimit")
+    if limit > 0 and len(tags) > limit:
+        warnings.append("%%d light tags, Split per LPE Tag uses the first %%d: %%s"
+                        %% (len(tags), limit, " ".join(tags[:limit])))
+        tags = tags[:limit]
+
+
+def split_var(name, source, data_type):
+    # Karma names the beauty's AOVs C_<tag>, its prims beauty_<tag>
+    aov = "C" if name == "beauty" else name
+    mode = LPE_SPLIT.get(name, 0)
+    if mode and tags and split_on(name):
+        if mode > 1:
+            add_var(aov + "_emission", source.replace("[LO]", "O").replace("L", "O"), "lpe",
+                    data_type, name + "_emission")
+        for tag in tags:
+            light = "<L.'%%s'>" %% tag
+            add_var(aov + "_" + tag, source.replace("[LO]", light) if "[LO]" in source else
+                    source.replace("L", light), "lpe", data_type, name + "_" + tag)
+
+
+split_var("beauty", "C.*[LO]", "color3f")
+debug = top.evalParm(DEBUG_TOGGLE)
+for parm, render_vars in PASSES:
+    if top.evalParm(parm) and (debug or parm not in DEBUG):
+        for render_var in render_vars:
+            add_var(*render_var)
+            if render_var[2] == "lpe":
+                split_var(render_var[0], render_var[1], render_var[3])
+
+for parm, layer, levels_parm in CRYPTOMATTE:
+    if top.evalParm(parm):
+        levels = top.evalParm(levels_parm)
+        for i in range((levels + 1) // 2):
+            add_var("%%s%%02d" %% (layer, i), "%%s%%02d" %% (layer, i), "raw", "float4")
+
 seen_groups = set()
 denoise_groups = top.evalParm("lightgroups_denoise")
 for name in groups:
