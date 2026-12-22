@@ -253,6 +253,7 @@ the other pages) do not reach Cycles yet: the headlight is always the one above.
   have no background closure.
 - Several dome lights are added into one world, like Karma adds them (their surfaces and
   volumes are summed). The first visible dome light in the stage samples it and gives its light
-  settings (ray visibility, Multiple Importance, light group) to the whole world.
+  settings (ray visibility, Multiple Importance, light group) to the whole world. Several dome lights
+  can share one World Material, each with its own rotation, exposure and saturation.
 - Karma does not read the World Material setting; for Karma the dome light renders with its own
   texture and color.

@@ -249,8 +249,10 @@ the light emits instead of the material (Material Sync Mode No Material Response
 also on its instances, and the gobo projects from the light's axis like on a cylinder light:
 
 - **Gel**: Tint, Intensity, Exposure, Diffuse and Specular as multipliers of the light. Gamma
-  raises the light (color times intensity and exposure) to the power and Contrast scales it around
-  0.5, both before the tint; Saturation scales the HSV saturation and Brightness is added after it.
+  raises the light (color times color temperature, intensity and exposure) to the power and Contrast
+  scales it around 0.5, both before the tint; Saturation scales the HSV saturation and Brightness is
+  added after it. On a geometry light with Normalize, Gamma, Contrast and Brightness work on the light
+  after the division by its area, as in Karma.
   Each is matched alone; combining several of them warns, their order is not verified.
 - **Gobo**: the Map projected from the light along its axis, with the light's Cone Angle as the
   half field of view (45 degrees for a cone of 90 or more): image right along the light's +X, up
@@ -291,6 +293,7 @@ also on its instances, and the gobo projects from the light's axis like on a cyl
 - A connected Tint or Intensity (for example a noise or ramp of the **Light Projection** VOP,
   `kma_light_projection`) is translated as MaterialX nodes in the light's shader. The projection
   node gives `uv`, `z` (the distance from the light) and `valid`; Orthographic is not supported.
+  Images there can be UDIM sets, `.rat` files and files inside a USDZ package.
 
 Limits: RenderMan's filters are ignored with a warning, and so are attenuations of dome,
 distant and cylinder lights (Karma ignores them too) and of geometry lights, and the connected inputs of
