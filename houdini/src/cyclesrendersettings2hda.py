@@ -414,24 +414,55 @@ def light_tag(prim):
     return None
 
 
-# Per prototype below its point instancer, the Cycles light groups of its points, "" for none: they
-# beat the tag of a geometry light, and those of an outer instancer
+# The roots of prototypes below an "over" (USD's way to hide them: only their point instancers show
+# them), and the prims above them. Prototypes below a "class" do not render
+hidden = set()
+
+
+def prototype_range(root):
+    return Usd.PrimRange(root, Usd.TraverseInstanceProxies(
+        Usd.PrimIsActive & Usd.PrimIsLoaded & ~Usd.PrimIsAbstract & Usd.PrimHasDefiningSpecifier))
+
+
+def scene_prims():
+    # stage.Traverse() and the hidden prototypes
+    done = set()
+    ranges = [stage.Traverse(Usd.TraverseInstanceProxies())]
+    for prims in ranges:
+        for prim in prims:
+            if prim.IsA(UsdGeom.PointInstancer):
+                for path in UsdGeom.PointInstancer(prim).GetPrototypesRel().GetForwardedTargets():
+                    root = stage.GetPrimAtPath(path)
+                    if root and not root.IsDefined() and path not in done:
+                        done.add(path)
+                        hidden.update(path.GetPrefixes())
+                        ranges.append(prototype_range(root))
+            yield prim
+
+
+# Per prototype below its point instancer or hidden, the Cycles light groups of its points, "" for
+# none: they beat the tag of a geometry light, and those of an outer instancer
 point_groups = {}
 splitting = any(split_on(name) for name in LPE_SPLIT) or any(
     row[5] and row[2] == "lpe" for row in extra)
 if splitting or top.evalParm("lightgroups_auto"):
-    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+    for prim in scene_prims():
         if not prim.IsA(UsdGeom.PointInstancer):
             continue
         group = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance("cycles:object:lightgroup")
         values = group.ComputeFlattened() if group else None
-        if values and not isinstance(values, str):
-            instancer = UsdGeom.PointInstancer(prim)
-            indices = instancer.GetProtoIndicesAttr().Get() or []
-            for i, path in enumerate(instancer.GetPrototypesRel().GetForwardedTargets()):
-                if path.HasPrefix(prim.GetPath()):
-                    point_groups[path] = {value for value, index in zip(values, indices)
-                                          if index == i}
+        instancer = UsdGeom.PointInstancer(prim)
+        indices = instancer.GetProtoIndicesAttr().Get() or []
+        for i, path in enumerate(instancer.GetPrototypesRel().GetForwardedTargets()):
+            inside = path.HasPrefix(prim.GetPath())
+            if not inside and path not in hidden:
+                continue
+            if values and not isinstance(values, str):
+                point_groups.setdefault(path, set()).update(
+                    value for value, index in zip(values, indices) if index == i)
+            elif not inside:
+                # Outside it, prototypes inherit nothing from the instancer
+                point_groups.setdefault(path, set()).add(values or "")
 
 
 def instance_groups(prim):
@@ -463,12 +494,12 @@ if top.evalParm("lightgroups_auto"):
             if not path.HasPrefix(instancer.GetPath()):
                 no_rest.add(path)
                 held.update(path.GetPrefixes()[:-1])
-            for prim in Usd.PrimRange(root, Usd.TraverseInstanceProxies()):
+            for prim in prototype_range(root):
                 if prim.IsA(UsdGeom.PointInstancer) and prim != instancer:
                     hold_prototypes(prim)
 
     # Also the lights inside instanceable prims, which can only be read.
-    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+    for prim in scene_prims():
         if not (prim.IsA(UsdLux.BoundableLightBase) or prim.IsA(UsdLux.NonboundableLightBase)):
             # A Cycles group of its own (object, point instancer, geometry light) also gets its
             # Combined image, so the light group images add up to the beauty (KNOWN_ISSUES #194)
@@ -528,18 +559,23 @@ if top.evalParm("lightgroups_auto"):
     # the tag as the group, or "Rest" would replace it. An empty tag clears the parent's.
     object_groups = {}
 
+    def children(prim):
+        return [child for child in prim.GetFilteredChildren(
+                    Usd.PrimIsActive & Usd.PrimIsLoaded & ~Usd.PrimIsAbstract)
+                if child.IsDefined() or child.GetPath() in hidden]
+
     def add_object_group(prim, name):
         # Objects inside an instance can't be edited and lose their tag to any group it inherits,
         # also a blocked one: write the group on the prims beside the instance.
         if prim.GetPath() in held:
-            for child in prim.GetChildren():
+            for child in children(prim):
                 if child.GetPath() not in no_rest:
                     add_object_group(child, name)
         elif not UsdGeom.PrimvarsAPI(prim).GetPrimvar(
                 "cycles:object:lightgroup").HasAuthoredValue():
             object_groups[prim] = name
 
-    for root in stage.GetPseudoRoot().GetChildren():
+    for root in children(stage.GetPseudoRoot()):
         if root.GetPath() not in no_rest:
             add_object_group(root, "Rest")
     for prim, tag in tagged:
@@ -570,7 +606,7 @@ if splitting:
     # The groups that hold a light: an expression finds a tag by the name of the light group, so a
     # tag that no light is in would give a black image
     found, used = set(), set()
-    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+    for prim in scene_prims():
         if not prim.HasAPI(UsdLux.LightAPI):
             continue
         if UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible:

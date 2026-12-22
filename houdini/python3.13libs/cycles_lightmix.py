@@ -95,17 +95,35 @@ def light_group(prim):
     return str(cycles or karma or "")
 
 
+def scene_prims(stage):
+    """The prims of the stage, and the prototypes below an "over", which only their point instancers
+    show. Prototypes below a "class" do not render."""
+    predicate = Usd.TraverseInstanceProxies(Usd.PrimIsActive & Usd.PrimIsLoaded &
+                                            ~Usd.PrimIsAbstract & Usd.PrimHasDefiningSpecifier)
+    done = set()
+    ranges = [stage.Traverse(Usd.TraverseInstanceProxies())]
+    for prims in ranges:
+        for prim in prims:
+            yield prim
+            if prim.IsA(UsdGeom.PointInstancer):
+                for path in UsdGeom.PointInstancer(prim).GetPrototypesRel().GetForwardedTargets():
+                    root = stage.GetPrimAtPath(path)
+                    if root and not root.IsDefined() and path not in done:
+                        done.add(path)
+                        ranges.append(Usd.PrimRange(root, predicate))
+
+
 def stage_groups(stage):
     """({group: [light prims]}, {groups also set on objects})."""
     lights, objects = {}, set()
-    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+    for prim in scene_prims(stage):
         if is_light(prim):
             group = light_group(prim)
             if group:
                 lights.setdefault(group, []).append(prim)
             continue
         # Not where it is authored: the prims below can be lights or have their own group. Point
-        # instancers stand for their prototypes, which Traverse() skips when they are overs.
+        # instancers can have a group per point.
         if prim.IsA(UsdGeom.Gprim) or prim.IsA(UsdGeom.PointInstancer):
             objects.update(object_groups(prim))
     return lights, objects
@@ -189,7 +207,8 @@ def bake_stage(stage, weights):
             # a geometry light or other prims below a light, those lights stay with intensity 0.
             lamps = [prim for prim in lights[group] if not prim.IsA(UsdGeom.Gprim)]
             for prim in lights[group]:
-                if set(Usd.PrimRange(prim)).difference(lamps):
+                # Usd.PrimRange() is empty for a prototype below an over
+                if not prim.IsDefined() or set(Usd.PrimRange(prim)).difference(lamps):
                     set_dark(prim)
                 else:
                     off.append(prim)
