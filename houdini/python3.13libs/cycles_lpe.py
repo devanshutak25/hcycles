@@ -210,15 +210,17 @@ def row_parms(node, index):
     return [node.parm(parm.replace("#", str(index))) for parm in ROW_PARMS]
 
 
+def read_row(node, index):
+    """An Extra Render Vars row of a node: a dict of a pack row plus `enable`."""
+    enable, name, source_type, source, data_type, split = row_parms(node, index)
+    return {"enable": bool(enable.eval()), "name": name.eval().strip(),
+            "source_type": source_type.evalAsString(), "expr": source.eval().strip(),
+            "type": data_type.evalAsString(), "split": bool(split.eval())}
+
+
 def rows(node):
-    """The Extra Render Vars rows of a node: dicts of a pack row plus `enable`."""
-    result = []
-    for i in range(1, node.evalParm("extrarendervars") + 1):
-        enable, name, source_type, source, data_type, split = row_parms(node, i)
-        result.append({"enable": bool(enable.eval()), "name": name.eval().strip(),
-                       "source_type": source_type.evalAsString(), "expr": source.eval().strip(),
-                       "type": data_type.evalAsString(), "split": bool(split.eval())})
-    return result
+    """All Extra Render Vars rows of a node, as dicts of read_row()."""
+    return [read_row(node, i) for i in range(1, node.evalParm("extrarendervars") + 1)]
 
 
 def set_row(node, index, row):

@@ -429,8 +429,10 @@ def author(node):
     def split_on(name):
         return (name != "beauty" and top.evalParm("lpe_split")) or top.evalParm(name + "perlpe")
 
-    # The enabled Extra Render Vars rows, with their numbers
-    extra = [(i, row) for i, row in enumerate(cycles_lpe.rows(top), 1) if row["enable"]]
+    # The enabled Extra Render Vars rows, with their numbers. The others are not read: an expression
+    # that fails in a disabled row must not stop the node
+    extra = [(i, cycles_lpe.read_row(top, i)) for i in range(1, top.evalParm("extrarendervars") + 1)
+             if top.evalParm("enable%d" % i)]
 
     splitting = any(split_on(name) for name in LPE_SPLIT) or any(
         row["split"] and row["source_type"] == "lpe" for _, row in extra)
