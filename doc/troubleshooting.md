@@ -26,6 +26,12 @@ see [rendering.md](rendering.md#render-stats)).
 - Another plugin's libraries clash with Cycles. The shareable build avoids the known case (the SYCL
   runtime shipped with Arnold); if you built from source, see [developers.md](developers.md).
 
+### The Cycles Render Settings LOP says that the Cycles package is not loaded
+
+The node calls Python code of the plugin when it cooks. The error comes up when the hip file or an
+`.hda` file brings the node to a Houdini without the plugin, or with an older version of it. Install
+the current version ([install.md](install.md)) and restart Houdini.
+
 ### The viewport stays black, or the render does not start
 
 - **First render:** the first GPU render after installing or a driver update loads the GPU kernels,

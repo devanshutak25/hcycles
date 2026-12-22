@@ -413,6 +413,7 @@ houdini/
   src/blender_layout.py             maps Blender layouts onto Cycles nodes
   src/rendersettings2ds.py          Cycles tabs (render settings, geometry) + viewport options (.ds)
   src/cyclesrendersettings2hda.py   Cycles Render Settings LOP
+  python3.13libs/cycles_rendervars.py  render vars, products and light groups of that LOP
   src/script2hda.py, script_node.py Cycles Script node (OSL)
   src/cyclessky2hda.py              Cycles Sun & Sky LOP (world material with a Sky Texture)
   husdplugins/shadertranslators/cycles.py  bakes ramps, writes angles in radians (Houdini shader translator)

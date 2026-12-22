@@ -182,6 +182,8 @@ repository's `houdini` folder, which the delegate's build adds.
 | `src/blender_layout.py` | Maps Blender's layouts onto the Cycles nodes (aliases, variants, Tab menus, ramps, angles, Raycast attributes); plain Python, testable without Houdini |
 | `src/rendersettings2ds.py` | `LAYOUT`, `GEOMETRY_LAYOUT`, `LIGHT_LAYOUT` and `CAMERA_LAYOUT`; writes the `HdCyclesPlugin_Global/Viewport/Geometry/Light/Camera.ds` dialog scripts |
 | `src/cyclesrendersettings2hda.py` | Builds the Cycles Render Settings LOP from the same layout, plus the AOV, bake, deep output and checkpointing parameters |
+| `python3.13libs/cycles_rendervars.py` | What that LOP writes when it cooks: the AOV tables, render vars, light groups, split products, checkpoint and deep products. Its Python Script LOPs only call it; `write_light_groups()` and `light_tags()` need just a stage |
+| `python3.13libs/cycles_lightmix.py` | Bake Light Mix, and `LightGroups`, the only copy of the delegate's light group rule in Python |
 | `src/script2hda.py`, `src/script_node.py` | The Cycles Script node and its Load Shader logic |
 | `src/node_help.py` | F1 help (wiki markup in each HDA's Help section) for the generated nodes, and the generated shader node reference `doc/nodes.md`; plain Python except `templates_wiki` |
 
@@ -207,8 +209,10 @@ that differ from the default):
    `_control` parameters.
 4. `cyclesrendersettings2hda.py` builds the Cycles Render Settings LOP: a subnet of a Render Product,
    Render Var, Python Script (pass render vars), Render Settings LOP (every Cycles parameter set and
-   referencing the top-level parameter), a split-products script and a Configure Layer LOP that
-   sets the default render settings prim. It renders a self-test of the authored prims.
+   referencing the top-level parameter), scripts for split products, checkpoint and deep output, and
+   a Configure Layer LOP that sets the default render settings prim. The scripts call
+   `cycles_rendervars.py`, so the node needs the installed package to cook, and an edit of the module
+   needs no new HDA. It checks the authored prims of a test node.
 5. `script2hda.py` builds the Cycles Script node.
 6. Every generator stores a help page in its HDAs' Help section with `node_help.py`: shader nodes
    from their laid out sockets, the LOPs and the Script node from their parameter templates. A
