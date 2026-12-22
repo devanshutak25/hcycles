@@ -339,7 +339,10 @@ the beauty. Notes:
   in some instances only can be in no group in the others, for example a prototype that also renders by
   itself; a warning names it.
 - An empty Light Group on an object is no group: it goes into `Rest`. Empty values of a point
-  instancer do too.
+  instancer do too, at every time sample.
+- Groups, tags and prototype indices can be animated. The images are the same for all frames: every group
+  that a light is in at some time gets one. A group on a prim that is empty at some times only stays as it
+  is; a warning names the prim.
 - The warnings show on the LOP and on the node inside it (`aovs`).
 
 Light group images are written noisy unless **Denoise Light Groups** (toggle above the list) is

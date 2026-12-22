@@ -114,143 +114,223 @@ class LightGroups:
                     self.prototypes[path].append((prim, i))
 
     @staticmethod
-    def value(attr):
-        """(whether it is per point, value) of an authored primvar, else None."""
+    def values(attr):
+        """The values of an attribute at all of its time samples."""
         if not attr or not attr.HasAuthoredValue():
-            return None
-        primvar = UsdGeom.Primvar(attr)
-        varying = primvar.GetInterpolation() != UsdGeom.Tokens.constant
-        time = Usd.TimeCode.EarliestTime()
-        return varying, primvar.ComputeFlattened(time) if varying else primvar.Get(time)
+            return []
+        return [attr.Get(time) for time in attr.GetTimeSamples() or [Usd.TimeCode.Default()]]
+
+    @staticmethod
+    def per_point(attr):
+        return bool(attr) and attr.HasAuthoredValue() and (
+            UsdGeom.Primvar(attr).GetInterpolation() != UsdGeom.Tokens.constant)
+
+    @staticmethod
+    def is_text(attr):
+        """Whether the delegate can read the attribute as a light group, or as one per point."""
+        return attr.GetTypeName().scalarType in (Sdf.ValueTypeNames.String,
+                                                 Sdf.ValueTypeNames.Token)
 
     def state(self, prim):
-        """(group, tag, box) of a prim: its own and inherited values, None for none, and what it
-        renders in: "/" the stage, the path of a prototype root or of a native instance's child, or
-        None, nothing by itself."""
+        """(groups, tags, box, visible) of a prim: its own and inherited values at all times, None
+        for none, and what it renders in: "/" the stage, the path of a prototype root or of a native
+        instance's child, or None, nothing by itself. Visible: at any time, in its box."""
         path = prim.GetPath()
         state = self._states.get(path)
         if state is None:
-            group, tag, box = self._outer(prim)
+            state = self._outer(prim)
+            authored = {"visibility", *OBJECT_GROUP_ATTRS}.intersection(
+                prim.GetAuthoredPropertyNames())
+            if path not in self.prototypes and not authored:
+                self._states[path] = state
+                return state
+            groups, tags, box, visible = state
             if path in self.prototypes:
-                box = path
+                box, visible = path, True
             for name in OBJECT_GROUP_ATTRS:
-                value = self.value(prim.GetAttribute(name))
-                if value is not None:
-                    # One per point is not inherited, and hides those of the parents
-                    value = None if value[0] else value[1]
-                    if name == OBJECT_GROUP_ATTRS[0]:
-                        group = tuple(value) if value and not isinstance(value, str) else value
-                    else:
-                        tag = value if isinstance(value, str) else None
-            state = self._states[path] = (group, tag, box)
+                attr = prim.GetAttribute(name) if name in authored else None
+                if not attr or not attr.HasAuthoredValue():
+                    continue
+                group = name == OBJECT_GROUP_ATTRS[0]
+                if self.per_point(attr):
+                    # Not inherited, and hides those of the parents
+                    values = {None}
+                elif not self.is_text(attr):
+                    # No light group, but hides that of the instance
+                    values = {""} if group else {None}
+                elif attr.GetTypeName().isArray:
+                    values = {tuple(value or ()) for value in self.values(attr)}
+                else:
+                    values = set(self.values(attr))
+                if group:
+                    groups = frozenset(values)
+                else:
+                    tags = frozenset(values)
+            if visible and "visibility" in authored:
+                values = self.values(prim.GetAttribute("visibility"))
+                visible = not values or any(value != "invisible" for value in values)
+            state = self._states[path] = (groups, tags, box, visible)
         return state
 
     def _outer(self, prim):
         """state() of a prim without its own values, and not as a prototype."""
         parent = prim.GetParent()
+        none = frozenset((None,))
         if not parent:
-            return None, None, prim.GetPath()
+            return none, none, prim.GetPath(), True
         path = parent.GetPath()
         outer = self._inherited.get(path)
         if outer is None:
             outer = self.state(parent)
             if parent.IsA(UsdGeom.PointInstancer):
-                outer = *outer[:2], None
+                outer = *outer[:2], None, False
             self._inherited[path] = outer
         if parent.IsInstance():
-            return None, None, prim.GetPath()
+            return none, none, prim.GetPath(), True
         if not prim.HasDefiningSpecifier() or prim.IsAbstract():
-            return *outer[:2], None
+            return *outer[:2], None, False
         return outer
 
-    def contexts(self, box):
-        """The (group, tag) that the instances around a box give, None for none."""
-        if box is None:
+    def contexts(self, box, visible=True, instancer=False):
+        """The (group, tag) that the instances around a box give, None for none. The delegate shows
+        what an invisible point instancer instances (`instancer`: for the contexts of one)."""
+        if box is None or not (visible or instancer):
             return set()
         if box.IsAbsoluteRootPath():
             return {(None, None)}
-        contexts = self._contexts.get(box)
+        contexts = self._contexts.get((box, instancer))
         if contexts is None:
-            contexts = self._contexts[box] = set()  # for a cycle of instancers
+            contexts = self._contexts[box, instancer] = set()  # for a cycle of instancers
             prim = self.stage.GetPrimAtPath(box)
             found = set()
             if box in self.prototypes:
-                found |= self.contexts(self._outer(prim)[2])  # it renders by itself too
-                for instancer, i in self.prototypes[box]:
-                    found |= self._compose(self.points(instancer).get(i, ()), instancer)
+                # It renders by itself too
+                found |= self.contexts(*self._outer(prim)[2:], instancer)
+                for parent, i in self.prototypes[box]:
+                    found |= self._compose(self.points(parent).get(i, ()), parent, True)
             else:
                 instance = prim.GetParent()
-                found |= self._compose({self._constants(instance)}, instance)
+                if self.state(instance)[3]:
+                    found |= self._compose(self._constants(instance), instance, instancer)
             contexts |= found
         return contexts
 
     def _constants(self, instancer):
-        group, tag, _ = self.state(instancer)
-        return "" if isinstance(group, tuple) else group, tag
+        """{(group, tag)} of an instancer's or native instance's constant values."""
+        columns = []
+        for values in self.state(instancer)[:2]:
+            column = set()
+            for value in values:
+                if isinstance(value, tuple):
+                    # A native instance takes one of the elements, which one depends on the others
+                    column.add("")
+                    if not instancer.IsA(UsdGeom.PointInstancer):
+                        column.update(value)
+                else:
+                    column.add(value)
+            columns.append(column)
+        return {(group, tag) for group in columns[0] for tag in columns[1]}
 
-    def _compose(self, values, instancer):
-        outer = self.contexts(self.state(instancer)[2])
+    def _compose(self, values, prim, instancer):
+        outer = self.contexts(*self.state(prim)[2:], instancer)
         return {(out_group if group is None else group, out_tag if tag is None else tag)
                 for group, tag in values for out_group, out_tag in outer}
 
     def points(self, instancer):
-        """{prototype index: {(group, tag) of its points}} of a point instancer."""
+        """{prototype index: {(group, tag) of its points}} of a point instancer, at all times."""
         points = self._points.get(instancer.GetPath())
         if points is None:
             points = self._points[instancer.GetPath()] = {}
-            attr = UsdGeom.PointInstancer(instancer).GetProtoIndicesAttr()
-            indices = attr.Get(Usd.TimeCode.EarliestTime()) or []
+            schema = UsdGeom.PointInstancer(instancer)
+            attr = schema.GetProtoIndicesAttr()
+            times = set(attr.GetTimeSamples()) | set(schema.GetInvisibleIdsAttr().GetTimeSamples())
             columns = []
-            for name, constant in zip(OBJECT_GROUP_ATTRS, self._constants(instancer)):
-                value = self.value(instancer.GetAttribute(name))
-                if value and value[0]:
-                    values = list(value[1] or [])[:len(indices)]
-                    columns.append(values + [None] * (len(indices) - len(values)))
+            for name in OBJECT_GROUP_ATTRS:
+                column = instancer.GetAttribute(name)
+                varying = self.per_point(column)
+                columns.append(UsdGeom.Primvar(column) if varying else None)
+                if varying:
+                    times.update(columns[-1].GetTimeSamples())
+            rows = set()
+            count = None
+            for time in sorted(times) or [Usd.TimeCode.Default()]:
+                indices = attr.Get(time) or []
+                if count is None and len(times) * len(indices) > 2000000:
+                    # shortcut: too much to match the points at all times, any prototype can have
+                    # any of the values. It can name a group too many.
+                    count = len(schema.GetPrototypesRel().GetForwardedTargets())
+                values = [self._column(column, time, len(indices)) for column in columns]
+                if count is not None:
+                    rows.update((i, group, tag) for i in range(count)
+                                for group in set(values[0]) for tag in set(values[1]))
+                    continue
+                mask = schema.ComputeMaskAtTime(time)
+                if mask and len(mask) == len(indices):
+                    rows.update(row for row, shown in zip(zip(indices, *values), mask) if shown)
                 else:
-                    columns.append([constant] * len(indices))
-            rows = set(zip(indices, *columns))
-            if attr.GetNumTimeSamples() > 1:
-                # Points come and go: any prototype can have any of the groups
-                values = {row[1:] for row in rows} or {self._constants(instancer)}
-                count = len(UsdGeom.PointInstancer(instancer).GetPrototypesRel().GetTargets())
-                rows = {(i, *value) for i in range(count) for value in values}
-            for i, *value in rows:
-                points.setdefault(i, set()).add(tuple(value))
+                    rows.update(zip(indices, *values))
+            constants = self._constants(instancer)
+            for i, group, tag in rows:
+                points.setdefault(i, set()).update(
+                    (group if columns[0] else constant[0], tag if columns[1] else constant[1])
+                    for constant in constants)
         return points
 
-    def light_tag(self, prim):
-        for name in LIGHT_GROUP_ATTRS[1:]:
+    def _column(self, primvar, time, count):
+        values = []
+        if primvar and primvar.GetTypeName().isArray:
+            values = list(primvar.ComputeFlattened(time) or ())[:count]
+            if not self.is_text(primvar.GetAttr()):
+                values = [""] * len(values)
+        return values + [None] * (count - len(values))
+
+    def light_values(self, prim, names):
+        """The light group or LPE tag of a light at all times, "" for none."""
+        for name in names:
             attr = prim.GetAttribute(name)
-            tag = attr.Get(Usd.TimeCode.EarliestTime()) if attr else None
-            if tag is not None:
-                return str(tag)
-        return ""
+            if attr and attr.GetTypeName() == Sdf.ValueTypeNames.String:
+                values = self.values(attr)
+                if values:
+                    return {value or "" for value in values}
+        return {""}
 
     def groups(self, prim):
-        """The light groups of all renders of a light or object, "" for none. Empty when it does not
-        render."""
-        group, tag, box = self.state(prim)
-        contexts = self.contexts(box)
-        light = prim.HasAPI(UsdLux.LightAPI)
-        if light and contexts:
-            attr = prim.GetAttribute(LIGHT_GROUP_ATTRS[0])
-            own = attr.Get(Usd.TimeCode.EarliestTime()) if attr else None
-            if own or not prim.IsA(UsdGeom.Gprim):
-                return {str(own or self.light_tag(prim))}
-        if group is not None:
+        """The light groups of all renders of a light or object at all times, "" for none. Empty when
+        it does not render."""
+        groups, tags, box, visible = self.state(prim)
+        contexts = self.contexts(box, visible)
+        if not contexts:
+            return set()
+        light_tags = frozenset(("",))
+        found = set()
+        if prim.HasAPI(UsdLux.LightAPI):
+            light_tags = frozenset(self.light_values(prim, LIGHT_GROUP_ATTRS[1:]))
+            own = self.light_values(prim, LIGHT_GROUP_ATTRS[:1])
+            if not prim.IsA(UsdGeom.Gprim):
+                return own - {""} | (light_tags if "" in own else set())
+            found = own - {""}
+            if "" not in own:
+                return found
+        key = groups, tags, light_tags, box
+        if key not in self._groups:
+            self._groups[key] = {self._group(group, tag, light_tag, *context)
+                                 for group in groups for tag in tags for light_tag in light_tags
+                                 for context in contexts}
+        return found | self._groups[key]
+
+    @staticmethod
+    def _group(group, tag, light_tag, instance_group, instance_tag):
+        if isinstance(group, tuple):
             # An array is no light group, but its first element hides the light's tag
-            array = not isinstance(group, str)
-            if light and not (len(group) and group[0] if array else group):
-                return {self.light_tag(prim) or ""} if contexts else set()
-            return {"" if array else group} if contexts else set()
-        light = self.light_tag(prim) if light else ""
-        found = self._groups.get((light, tag, box))
-        if found is None:
-            found = self._groups[light, tag, box] = {
-                group or light if light else
-                next((value for value in (group, tag, instance_tag) if value is not None), "")
-                for group, instance_tag in contexts}
-        return found
+            return "" if group and group[0] else light_tag
+        if group is not None:
+            return group or light_tag
+        if light_tag:
+            return instance_group or light_tag
+        if isinstance(tag, tuple):
+            tag = None
+        return next((value for value in (instance_group, tag, instance_tag) if value is not None),
+                    "")
 # ---- end of the light group rule
 
 

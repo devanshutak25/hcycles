@@ -321,8 +321,11 @@ def light_group_rule():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "python3.13libs",
                         "cycles_lightmix.py")
     with open(path, encoding="utf-8") as f:
-        return f.read().split("# ---- light group rule", 1)[1].split("\n", 1)[1].split(
-            "# ---- end of the light group rule")[0]
+        _, start, text = f.read().partition("# ---- light group rule")
+    text, end, _ = text.partition("# ---- end of the light group rule")
+    if not start or not end:
+        raise RuntimeError("No light group rule in " + path)
+    return text.split("\n", 1)[1]
 
 
 # Python Script LOP inside the node: authors a render var for every enabled AOV and Extra Render
@@ -424,7 +427,13 @@ if auto_groups:
                 for instancer, _ in scene.prototypes.get(path, ()):
                     hold(instancer, held)
 
-    rest, mixed = [], []
+    def set_always(attr, name):
+        # An animated empty group: the time samples win over the default
+        for time in attr.GetTimeSamples():
+            attr.Set(name, time)
+        attr.Set(name)
+
+    rest, mixed, mixed_lamps = [], [], []
     # Point instancers whose empty groups leave a light to its tag
     tagged = set()
     for row, (prim, found) in enumerate(rows):
@@ -435,31 +444,40 @@ if auto_groups:
                     warnings.append("Light %%s is inside an instanceable prim: no light group"
                                     %% prim.GetPath())
                     continue
+                attr = prim.CreateAttribute(LIGHT_GROUP_ATTRS[0], Sdf.ValueTypeNames.String)
+                if attr.GetTypeName() != Sdf.ValueTypeNames.String:
+                    mixed_lamps.append(prim)
+                    continue
                 dome = prim.GetTypeName() in ("DomeLight", "DomeLight_1")
                 name = "Environment" if dome else prim.GetName()
                 if not dome and named.setdefault(name, prim.GetPath()) != prim.GetPath():
                     warnings.append("Lights %%s and %%s share light group %%s"
                                     %% (named[name], prim.GetPath(), name))
-                prim.CreateAttribute(LIGHT_GROUP_ATTRS[0], Sdf.ValueTypeNames.String).Set(name)
+                set_always(attr, name)
                 found = {name}
                 rows[row] = prim, found
-            groups.extend(found)
+            groups.extend(sorted(found))
+            if "" in found:
+                mixed_lamps.append(prim)
             continue
         groups.extend(sorted(found))
         if found == {""}:
             rest.append(prim)
         elif found:
-            own = light and prim.GetAttribute(LIGHT_GROUP_ATTRS[0])
-            if not (own and own.Get() or scene.state(prim)[0]):
+            own = {""}
+            if light:
+                own = scene.light_values(prim, LIGHT_GROUP_ATTRS[:1])
+            # Not when its own group always decides. An empty one leaves a light to its tag
+            if "" in own and not all(scene.state(prim)[0]):
                 hold(prim)
-                if light and scene.light_tag(prim):
+                if light and scene.light_values(prim, LIGHT_GROUP_ATTRS[1:]) != {""}:
                     hold(prim, tagged)
             if "" in found:
                 mixed.append(prim)
     # A group per point is not inherited and hides those of the parents
+    above = {path for prim in rest for path in prim.GetPath().GetPrefixes()}
     for prim in scene.instancers:
-        if (scene.value(prim.GetAttribute(group_attr)) or (False,))[0] and any(
-                other.GetPath().HasPrefix(prim.GetPath()) for other in rest):
+        if prim.GetPath() in above and scene.per_point(prim.GetAttribute(group_attr)):
             hold(prim)
 
     def children(prim):
@@ -467,19 +485,21 @@ if auto_groups:
                     Usd.PrimIsActive & Usd.PrimIsLoaded & ~Usd.PrimIsAbstract)
                 if child.HasDefiningSpecifier() or child.GetPath() in scene.hidden]
 
-    def is_array(prim, name=group_attr):
+    def writable(prim, name=group_attr):
         attr = prim.GetAttribute(name)
-        return bool(attr) and attr.GetTypeName().isArray
+        return not prim.IsInstanceProxy() and (
+            not attr or attr.GetTypeName() == Sdf.ValueTypeNames.String and not scene.per_point(attr))
 
     def set_rest(prim, name=group_attr):
-        UsdGeom.PrimvarsAPI(prim).CreatePrimvar(name, Sdf.ValueTypeNames.String,
-                                                UsdGeom.Tokens.constant).Set("Rest")
+        primvar = UsdGeom.PrimvarsAPI(prim).CreatePrimvar(name, Sdf.ValueTypeNames.String,
+                                                          UsdGeom.Tokens.constant)
+        set_always(primvar.GetAttr(), "Rest")
 
     def write_rest(prim):
-        varying, value = scene.value(prim.GetAttribute(group_attr)) or (False, "")
-        if value and not varying:
+        attr = prim.GetAttribute(group_attr)
+        if not scene.per_point(attr) and any(scene.values(attr)):
             return
-        if is_array(prim) or prim.GetPath() in held:
+        if not writable(prim) or prim.GetPath() in held:
             for child in children(prim):
                 write_rest(child)
         else:
@@ -487,41 +507,49 @@ if auto_groups:
 
     for root in children(stage.GetPseudoRoot()):
         write_rest(root)
-    unsure = list(mixed)
+    unsure = mixed + mixed_lamps
     for prim in rest:
         if prim.IsInstanceProxy():
             unsure.append(prim)
-        elif scene.state(prim)[0] is not None:
+        elif scene.state(prim)[0] != {None}:
             # An authored empty group below
-            while not prim.GetAttribute(group_attr).HasAuthoredValue():
-                prim = prim.GetParent()
-            if prim.IsInstanceProxy() or is_array(prim):
+            author = prim
+            while not author.GetAttribute(group_attr).HasAuthoredValue():
+                author = author.GetParent()
+            if not writable(author):
                 unsure.append(prim)
-            elif prim.GetPath() not in held:
-                set_rest(prim)
+            elif author.GetPath() not in held:
+                set_rest(author)
     # Groups for some of the renders only: name the others at their point instancers. The prim's
     # tag is weaker than a group, but beats the tags of the instances.
     if mixed:
         for prim in scene.instancers:
+            if prim.IsInstanceProxy():
+                continue
             for name in (tag_attr, group_attr):
                 attr = prim.GetAttribute(name)
-                varying, values = scene.value(attr) or (False, None)
-                if varying and values and "" in values and not prim.IsInstanceProxy() and (
-                        name == tag_attr or prim.GetPath() not in tagged):
-                    primvar = UsdGeom.Primvar(attr)
+                if not scene.per_point(attr) or not attr.GetTypeName().isArray or (
+                        not scene.is_text(attr) or name == group_attr and
+                        prim.GetPath() in tagged):
+                    continue
+                primvar = UsdGeom.Primvar(attr)
+                # At every time sample, a default would lose to them or hide them
+                samples = [(time, primvar.ComputeFlattened(time) or [])
+                           for time in primvar.GetTimeSamples() or [Usd.TimeCode.Default()]]
+                if any("" in values for _, values in samples):
                     primvar.BlockIndices()
-                    primvar.Set([value or "Rest" for value in values])
+                    for time, values in samples:
+                        primvar.Set([value or "Rest" for value in values], time)
         for prim in mixed:
-            if not prim.IsInstanceProxy() and not is_array(prim, tag_attr) and (
-                    scene.state(prim)[1] in (None, "")) and not any(
-                        tag and not group
-                        for group, tag in scene.contexts(scene.state(prim)[2])):
+            _, own_tags, box, visible = scene.state(prim)
+            if writable(prim, tag_attr) and not any(own_tags) and not any(
+                    tag and not group for group, tag in scene.contexts(box, visible)):
                 set_rest(prim, tag_attr)
     if unsure:
         after = LightGroups(stage)
         left = [str(prim.GetPath()) for prim in unsure if "" in after.groups(prim)]
         if left:
-            warnings.append("Objects in no light group, their instances or an array decide: %%s"
+            warnings.append("Objects in no light group, their instances or animated or unreadable groups decide: %%s"
                             %% " ".join(left))
     groups.append("Rest")
 
@@ -532,13 +560,11 @@ if splitting:
     # tag that no light is in would give a black image
     found, used = set(), set()
     for prim, names in rows:
-        if not prim.HasAPI(UsdLux.LightAPI) or (
-                UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible):
-            continue
-        used |= names
-        for prop in prim.GetProperties():
-            if prop.GetName().endswith("karma:light:lpetag") and prop.Get():
-                found.add(prop.Get())
+        if names and prim.HasAPI(UsdLux.LightAPI):
+            used |= names
+            for prop in prim.GetAttributes():
+                if prop.GetName().endswith("karma:light:lpetag"):
+                    found.update(value for value in scene.values(prop) if value)
     found &= used
     if top.evalParm("doomitlpes"):
         found = [tag for tag in found if not hou.text.patternMatch(top.evalParm("omitlpes"), tag)]
