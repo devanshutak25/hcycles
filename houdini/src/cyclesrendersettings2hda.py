@@ -366,7 +366,7 @@ def add_var(name, source, source_type, data_type, prim_name=None):
 
 
 # Split per LPE Tag, like Karma's LOP (husd/karmautils.py _create_aov): a render var per light
-# tag (karma:light:lpetag of the visible lights, geometry lights included) but the omitted ones, the
+# tag (light_tag() of the visible lights, geometry lights included) but the omitted ones, the
 # first LPE Tag AOV Limit of them by name, and one for the emissive objects. Per AOV (<aov>perlpe,
 # Karma's names) or all.
 
@@ -381,6 +381,32 @@ extra = [(i, top.evalParm("name%%d" %% i).strip(), top.parm("sourceType%%d" %% i
           top.evalParm("split%%d" %% i))
          for i in range(1, top.evalParm("extrarendervars") + 1) if top.evalParm("enable%%d" %% i)]
 
+group_attr = "inputs:cycles:light:lightgroup"
+
+
+def own_group(prim):
+    attr = prim.GetAttribute(group_attr)
+    return attr.Get() if attr else None
+
+
+def light_tag(prim):
+    # Nothing is in a light's tag when it has a Cycles light group, for geometry lights also one of
+    # the object: it wins, as in the delegate (hydra/light.cpp, mesh_light.cpp)
+    group = own_group(prim)
+    if not group and prim.IsA(UsdGeom.Gprim):
+        primvar = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance("cycles:object:lightgroup")
+        group = primvar.Get() if primvar else None
+    if group:
+        return None
+    # The older name first, like the delegate (hydra/util.h GetKarmaLightValue)
+    for attr_name in ("karma:light:lpetag", "inputs:karma:light:lpetag"):
+        attr = prim.GetAttribute(attr_name)
+        tag = attr.Get() if attr else None
+        if tag is not None:
+            return tag
+    return None
+
+
 tags = []
 if any(split_on(name) for name in LPE_SPLIT) or any(row[5] and row[2] == "lpe" for row in extra):
     found = set()
@@ -389,9 +415,8 @@ if any(split_on(name) for name in LPE_SPLIT) or any(row[5] and row[2] == "lpe" f
             continue
         if UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible:
             continue
-        for prop in prim.GetProperties():
-            if prop.GetName().endswith("karma:light:lpetag") and prop.Get():
-                found.add(prop.Get())
+        if light_tag(prim):
+            found.add(light_tag(prim))
     if top.evalParm("doomitlpes"):
         found = [tag for tag in found if not hou.text.patternMatch(top.evalParm("omitlpes"), tag)]
     tags = sorted(found)
@@ -438,17 +463,6 @@ if top.evalParm("lightgroups_auto"):
     # A group per light without one, named after the light, dome lights in "Environment", and
     # the objects without a group in "Rest": a constant primvar on the root prims, inherited by
     # every object below that has none of its own. A Karma LPE tag is a group, as in the delegate.
-    group_attr = "inputs:cycles:light:lightgroup"
-
-    def light_tag(prim):
-        # The older name first, like the delegate (hydra/util.h GetKarmaLightValue)
-        for attr_name in ("karma:light:lpetag", "inputs:karma:light:lpetag"):
-            attr = prim.GetAttribute(attr_name)
-            tag = attr.Get() if attr else None
-            if tag is not None:
-                return tag
-        return None
-
     named = {}
     tagged = []
     # Instanceable prims with a tagged object inside, and the prims above them
@@ -505,8 +519,7 @@ if top.evalParm("lightgroups_auto"):
                         if prim.IsInstanceProxy():
                             held.update(prim.GetPath().GetPrefixes())
             continue
-        attr = prim.GetAttribute(group_attr)
-        name = (attr.Get() if attr else None) or light_tag(prim)
+        name = own_group(prim) or light_tag(prim)
         if not name:
             if prim.IsInstanceProxy():
                 warnings.append("Light %%s is inside an instanceable prim: no light group"

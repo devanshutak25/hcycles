@@ -78,7 +78,8 @@ The Depth, ID, Normal, UV and Motion Vector passes only see surfaces whose alpha
 `<AOV>_<tag>`, with the light event `L` (or `[LO]`) replaced by `<L.'tag'>`, and for all but the
 Diffuse Shadow rows and Visible Lights also `<AOV>_emission`, with `O` for the light (the emissive
 objects). The tags are the Karma LPE Tags (`inputs:karma:light:lpetag`) of the visible lights above
-the node, geometry lights included, sorted by name. **Advanced > LPE Tag Options** has **Split All
+the node, geometry lights included, sorted by name; a light in a Cycles Light Group is in that group
+instead of its tag, which then gets no image. **Advanced > LPE Tag Options** has **Split All
 per LPE Tag** (every enabled AOV with the toggle), **Split Beauty per LPE Tag** (`beautyperlpe`:
 Karma's `C_<tag>`, `C.*<L.'tag'>`, and `C_emission`, `C.*O`), **LPE Tag AOV Limit** (default 100, as
 Karma's; 0 = all: keeps the first tags and warns on the node about the rest, which Karma drops
