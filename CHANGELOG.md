@@ -348,6 +348,38 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - Geometry subsets whose indices are animated kept the faces of the first frame in a sequence rendered in one husk run.
 - A World Material without a Cycles network (a UsdPreviewSurface or Karma material) gave a black world, also in a new
   viewport. It is now skipped: the material bound to the dome light or the dome's own color is the world.
+- Render vars that have the name of another shader AOV, primvar AOV or Cryptomatte layer showed the data of that one.
+- Gels: **Gamma**, **Contrast** and **Brightness** did not take the light's color temperature into account. They now do, as
+  in Karma. Only lights that have both change ([lights.md](doc/lights.md#light-filters)).
+- Images connected to a light filter's Tint or Intensity had the missing image color when they were UDIM sets, `.rat` files
+  or files inside a USDZ package.
+- Dome lights that share one World Material all had the rotation, exposure and saturation of one of them. Each now has its
+  own ([world.md](doc/world.md#limits)).
+- Subdivided meshes in large point instancers were diced as if they were at the origin, and subdivided meshes that move and
+  deform in a sequence were diced where they were in the first frame. Both are now diced where they are.
+- Karma's **Fix Shadow Terminator** had no effect on instances.
+- A Cycles **Motion Blur** setting on an instance or a prototype now wins over Karma's Enable Motion Blur on the other, like
+  the other object settings. Only scenes that set both, with different values, change ([objects.md](doc/objects.md)).
+- Turning motion blur off had no effect on outer instancers, as an integer per point, or for one of several prototypes of a
+  point instancer. Karma's Instance Time Samples had no effect on outer instancers. All of them now work.
+- Object Info **Color** and **Alpha** of volumes ignored `displayColor` and `displayOpacity`.
+- Models with the USD draw mode bounds or origin were invisible.
+- Relit Gaussian splats wrote no primvar AOVs.
+- **Light Candidates** and **Volume Light Candidates** above 1: a colored light with a texture could lose light when its
+  color is rare in the texture. Volume Light Candidates also has less noise with textured lights, and with a uniform dome
+  light that is light linked.
+- **Sample Offset** (`cycles:sample_offset`) and **Sample Subset** in one scene gave a result that depended on the order in
+  which they arrived. A Sample Offset above 0 now wins.
+- Cycles Render Settings LOP, **Split per LPE Tag**: a light with a Cycles light group and a Karma LPE tag, or with two
+  spellings of the tag, gave black images. A tag now gets an image only when a light is in a group of its name
+  ([aovs.md](doc/aovs.md#aov-sections)).
+- Cycles Render Settings LOP, **Light Group per Light**: geometry lights with a light group of their own gave an empty
+  `Combined_<tag>` image, and an empty light group on the object lost the image of the light's tag. Objects with an empty
+  light group are now in `Rest`. A group that nothing renders in gets no image.
+- Light group images with point instancers: nested instancers, groups per point and prototypes below an `over` gave missing
+  or black images, or an error on the node. The Light Mixer and Bake Light Mix missed lights below an `over` too.
+- Animated light groups and LPE tags, also per point, now get an image for every group that a light is in at some time. Bake
+  Light Mix leaves lights that change their group alone and says so ([aovs.md](doc/aovs.md#light-groups)).
 
 **After build `4a943f3`: crashes, viewport and tools**
 
@@ -494,6 +526,26 @@ material menu was tested in hython only.
 - Viewport: every light edit evaluated the emission of all textured mesh lights again (0.03 to 0.05 s per edit with a
   million textured triangles).
 - Viewport: after the sample count was lowered, the render had 2 to 6 % more noise than one started with that count.
+- Viewport: possible crashes, and lost edits of the light mix, the purpose, trace sets and render pass collections, while
+  Houdini takes in scene changes in the background.
+- Viewport: editing, adding or removing a light filter did not update geometry lights. An animated filter stayed at the first
+  frame on them in a sequence rendered in one husk run.
+- Viewport: a geometry light wrote its prim and instance IDs into other AOVs after the render vars changed.
+- Viewport: a dome light did not follow its World Material or its bound material when they appeared, or got a Cycles network,
+  later.
+- Viewport: every edit of a World Material that many dome lights share also prepared it for the hidden ones.
+- Viewport: with more than 32 light filter link collections, a waiting filter was not linked when a collection became free.
+- Viewport: a finished render did not show changes of Karma's denoised AOVs and of Add Holdout Shadows To Beauty.
+- Viewport: removing the shutter render settings did not give back the camera's shutter, and removing the Fast GI settings
+  lost the authored AO settings.
+- Viewport: the studio light did not load an image inside a USDZ package.
+- Viewport: sending a render setting again with the same value restarted the render.
+- husk: the deep EXR was missing for the frames of a sequence in which nothing changes.
+- Karma's checkpoint render var and other render vars without a Cycles pass raised an error at each update.
+- Volumes with a velocity field vanished in stages with a frame rate of 0.
+- Karma's **Cull Backface** gave no warning on an instanced asset.
+- Linux and macOS: the Cycles Light Mixer did not find the running render (*untested*).
+- Light LOP: the help of **Camera** visibility says that dome lights are visible to the camera by default.
 
 **Up to build `4a943f3`**
 - Holes of subdivision meshes (USD hole indices) were rendered.
