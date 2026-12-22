@@ -290,6 +290,8 @@ The **Sample Subset** toggle in the panel header turns the panel on; the other s
 | Offset | `cycles:integrator:sample_subset_offset` | 0 | 0-based index of sample to start rendering from. |
 | Length | `cycles:integrator:sample_subset_length` | 16777216 | The number of samples to render in this subset. |
 
+A `cycles:sample_offset` above 0 ([Settings without a UI](#settings-without-a-ui)) wins over these settings.
+
 ### Sampling > Lights
 
 | Setting | USD attribute | Default | Description |
@@ -299,9 +301,9 @@ The **Sample Subset** toggle in the panel header turns the panel on; the other s
 | Light Candidates | `cycles:integrator:light_candidates` | 1 | *Experimental.* Number of light samples drawn at each camera hit (1 to 16); direct light keeps the one with the highest estimated contribution (resampled importance sampling). 1 turns it off and renders exactly as before. 2 to 4 is recommended. |
 | Volume Light Candidates | `cycles:integrator:volume_light_candidates` | 1 | *Experimental.* Number of light samples drawn for each camera ray segment through a volume (1 to 16); direct light in the volume keeps the one with the highest estimated contribution along the segment. 1 turns it off and renders exactly as before. Independent of Light Candidates. |
 
-Light Candidates helps most in scenes with many constant, mostly visible lights at low sample counts. Textured lights (the estimate does not see the texture) and lights that are mostly hidden behind geometry (the candidates do not see shadows) can get noisier with it at high sample counts, and the gain shrinks as the sample count rises. Compare a render at 1 and 4 before using it in production.
+Light Candidates helps most in scenes with many constant, mostly visible lights at low sample counts. Textured mesh lights (the estimate does not see their texture; it does for light prims) and lights that are mostly hidden behind geometry (the candidates do not see shadows) can get noisier with it at high sample counts, and the gain shrinks as the sample count rises. Compare a render at 1 and 4 before using it in production.
 
-Volume Light Candidates helps volumes lit mainly through direct light sampling (light sampling set to next event estimation, or lights without MIS): 4 to 8 gives about half the noise at equal time in a fog with hundreds of lights. With multiple importance sampling (the default), the remaining volume noise comes from scattered rays hitting small lights, which the candidates do not change: about neutral at 2, noisier at 4 and more.
+Volume Light Candidates helps volumes lit mainly through direct light sampling (light sampling set to next event estimation, or lights without MIS): 4 to 8 gives about half the noise at equal time in a fog with hundreds of lights. With multiple importance sampling (the default), the remaining volume noise comes from scattered rays hitting small lights, which the candidates do not change: about neutral at 2, noisier at 4 and more. The estimate follows the textures of light prims, not those of mesh lights. Large lights in or close to the volume can get noisier with it and can cause fireflies.
 
 Two settings have no UI yet (set them as USD attributes on the render settings prim):
 - `bool cycles:integrator:use_background_mis_compensation` (off by default, experimental): the dome's importance map samples only the directions
@@ -535,7 +537,7 @@ white world:
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
 | Studio Light | `cycles:viewport_studio_light` | `forest` | World of the viewport's Dome Light Only: one of Blender's studio HDRIs (`city`, `courtyard`, `forest`, `interior`, `night`, `studio`, `sunrise`, `sunset`), `file`, or `white`. |
-| File | `cycles:viewport_studio_file` | (empty) | Latitude-longitude image of the `file` studio light (`.rat` too). |
+| File | `cycles:viewport_studio_file` | (empty) | Latitude-longitude image of the `file` studio light (`.rat` files and images inside a USDZ too). |
 | Strength | `cycles:viewport_studio_strength` | 1 | Strength of the studio light. |
 | Rotation | `cycles:viewport_studio_rotation` | 0 | Rotation around the up axis, in degrees. |
 | World Opacity | `cycles:viewport_studio_opacity` | 0 | How much the camera sees of the studio light; 0 leaves the background transparent. |
@@ -708,7 +710,7 @@ The delegate reads a few more settings that have no parameter in the generated U
 
 | USD attribute | Type | Purpose |
 |---|---|---|
-| `cycles:sample_offset` | int | Sample to start from; a value above 0 renders a subset of the samples, from that sample on |
+| `cycles:sample_offset` | int | Sample to start from; a value above 0 renders a subset of the samples, from that sample on, and wins over Sample Subset |
 | `cycles:integrator:<socket>`, `cycles:film:<socket>`, `cycles:background:<socket>` | any | Every socket of Cycles' Integrator, Film and Background nodes can be set by its Cycles name, also those that are not in the UI |
 | `disableMotionBlur` | bool | USD's render settings attribute: turns motion blur off for the render |
 | `instantaneousShutter` | bool | USD's older name of `disableMotionBlur`: also turns motion blur off. *Untested* |
