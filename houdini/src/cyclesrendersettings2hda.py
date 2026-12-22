@@ -366,7 +366,7 @@ def add_var(name, source, source_type, data_type, prim_name=None):
 
 
 # Split per LPE Tag, like Karma's LOP (husd/karmautils.py _create_aov): a render var per light
-# tag (light_tag() of the visible lights, geometry lights included) but the omitted ones, the
+# tag (karma:light:lpetag of the visible lights, geometry lights included) but the omitted ones, the
 # first LPE Tag AOV Limit of them by name, and one for the emissive objects. Per AOV (<aov>perlpe,
 # Karma's names) or all.
 
@@ -389,14 +389,21 @@ def own_group(prim):
     return attr.Get() if attr else None
 
 
-def light_tag(prim):
-    # Nothing is in a light's tag when it has a Cycles light group, for geometry lights also one of
-    # the object: it wins, as in the delegate (hydra/light.cpp, mesh_light.cpp)
+def cycles_group(prim):
+    # A light's Cycles light group, for geometry lights also the object's (hydra/mesh_light.cpp, of
+    # an array the first element)
     group = own_group(prim)
     if not group and prim.IsA(UsdGeom.Gprim):
         primvar = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance("cycles:object:lightgroup")
         group = primvar.Get() if primvar else None
-    if group:
+        if group and not isinstance(group, str):
+            group = group[0]
+    return group
+
+
+def light_tag(prim):
+    # A Cycles light group wins over the tag, as in the delegate
+    if cycles_group(prim):
         return None
     # The older name first, like the delegate (hydra/util.h GetKarmaLightValue)
     for attr_name in ("karma:light:lpetag", "inputs:karma:light:lpetag"):
@@ -409,14 +416,36 @@ def light_tag(prim):
 
 tags = []
 if any(split_on(name) for name in LPE_SPLIT) or any(row[5] and row[2] == "lpe" for row in extra):
-    found = set()
+    # The groups that hold a light: an expression finds a tag by the name of the light group, so a
+    # tag that no light is in would give a black image
+    found, used = set(), set()
+    # Per prototype below its point instancer, the Cycles light groups of its points, "" for none:
+    # they beat the tag of a geometry light
+    point_groups = {}
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+        if prim.IsA(UsdGeom.PointInstancer):
+            group = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance("cycles:object:lightgroup")
+            values = group.ComputeFlattened() if group.HasAuthoredValue() else None
+            if values and not isinstance(values, str):
+                instancer = UsdGeom.PointInstancer(prim)
+                indices = instancer.GetProtoIndicesAttr().Get() or []
+                for i, path in enumerate(instancer.GetPrototypesRel().GetForwardedTargets()):
+                    if path.HasPrefix(prim.GetPath()):
+                        point_groups[path] = {value for value, index in zip(values, indices)
+                                              if index == i}
         if not prim.HasAPI(UsdLux.LightAPI):
             continue
         if UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible:
             continue
-        if light_tag(prim):
-            found.add(light_tag(prim))
+        for prop in prim.GetProperties():
+            if prop.GetName().endswith("karma:light:lpetag") and prop.Get():
+                found.add(prop.Get())
+        groups = [""]
+        if prim.IsA(UsdGeom.Gprim):
+            groups = next((point_groups[path] for path in prim.GetPath().GetPrefixes()
+                           if path in point_groups), groups)
+        used.update(cycles_group(prim) or group or light_tag(prim) for group in groups)
+    found &= used
     if top.evalParm("doomitlpes"):
         found = [tag for tag in found if not hou.text.patternMatch(top.evalParm("omitlpes"), tag)]
     tags = sorted(found)
