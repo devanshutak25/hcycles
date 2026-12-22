@@ -494,11 +494,13 @@ if top.evalParm("lightgroups_auto"):
                 value = own.Get() if own and own.HasAuthoredValue() else None
                 groups.extend(sorted(set(value)) if value and not isinstance(value, str) else
                               [value])
-            # An object's tag, for geometry lights the light's
+            # An object's tag, for geometry lights the light's, unless a Cycles group beats it. An
+            # empty one of the object beats only the object's tag (hydra/mesh_light.cpp)
             attr = prim.GetAttribute("primvars:karma:object:lpetag")
             tag = light_tag(prim) or (attr.Get() if attr else None)
-            if isinstance(tag, str) and not UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance(
-                    "cycles:object:lightgroup").HasAuthoredValue():
+            if isinstance(tag, str) and not own_group(prim) and (
+                    light_tag(prim) or not UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance(
+                        "cycles:object:lightgroup").HasAuthoredValue()):
                 tagged.append((prim, tag))
                 if tag and prim.IsInstanceProxy():
                     held.update(prim.GetPath().GetPrefixes())
