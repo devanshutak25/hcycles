@@ -139,7 +139,11 @@ def bake_parameters(bake_folder):
 
 
 # The Python Script LOPs inside the node: their code is in python3.13libs/cycles_rendervars.py
-NODE_SCRIPT = """import cycles_rendervars
+NODE_SCRIPT = """try:
+    import cycles_rendervars
+except ImportError as error:
+    raise hou.NodeError("The Cycles package for Houdini (packages/cycles.json) is not loaded, or "
+                        "it is older than this node: " + str(error)) from None
 cycles_rendervars.%s(hou.pwd())
 """
 
