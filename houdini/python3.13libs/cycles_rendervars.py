@@ -607,52 +607,44 @@ def split_products(node):
         products)
 
 
+def disk_product(node, name, product_type, file_parm, attributes):
+    """Add a product of the beauty that the delegate writes itself (UsdRenderers.json
+    diskproducttypes), with (name, type, value) attributes."""
+    top = node.parent()
+    stage = node.editableStage()
+    product = UsdRender.Product.Define(
+        stage, top.evalParm("renderproductsparentprimpath") + "/" + name)
+    file_name = top.parm(file_parm)
+    time = Usd.TimeCode(hou.frame()) if file_name.isTimeDependent() else Usd.TimeCode.Default()
+    product.CreateProductNameAttr().Set(file_name.evalAsString(), time)
+    product.CreateProductTypeAttr().Set(product_type)
+    product.CreateOrderedVarsRel().SetTargets(
+        [Sdf.Path(top.evalParm("rendervarsparentprimpath") + "/beauty")])
+    for attribute, value_type, value in attributes:
+        product.GetPrim().CreateAttribute(attribute, value_type).Set(value)
+    UsdRender.Settings(stage.GetPrimAtPath(top.evalParm("primpath"))).GetProductsRel().AddTarget(
+        product.GetPath())
+
+
 def checkpoint(node):
-    """Checkpointing, like Karma's LOP (husd/karmautils.py): a disk product the delegate writes
-    (UsdRenderers.json diskproducttypes), with Karma's saveFrequency and resume attributes. It
-    targets the beauty var: the checkpoint holds all Cycles passes anyway."""
+    """Checkpointing, like Karma's LOP (husd/karmautils.py): a product with Karma's saveFrequency and
+    resume attributes. It targets the beauty var: the checkpoint holds all Cycles passes anyway."""
     top = node.parent()
     if top.evalParm("outputcheckpoint"):
-        stage = node.editableStage()
-        product = UsdRender.Product.Define(
-            stage, top.evalParm("renderproductsparentprimpath") + "/checkpoint")
-        name = top.parm("productName")
-        time = Usd.TimeCode(hou.frame()) if name.isTimeDependent() else Usd.TimeCode.Default()
-        product.CreateProductNameAttr().Set(name.evalAsString(), time)
-        product.CreateProductTypeAttr().Set("cycles:checkpoint")
-        product.CreateOrderedVarsRel().SetTargets(
-            [Sdf.Path(top.evalParm("rendervarsparentprimpath") + "/beauty")])
-        prim = product.GetPrim()
-        prim.CreateAttribute("saveFrequency", Sdf.ValueTypeNames.Float).Set(
-            top.evalParm("savefrequency"))
-        prim.CreateAttribute("resume", Sdf.ValueTypeNames.Bool).Set(bool(top.evalParm("resume")))
-        UsdRender.Settings(stage.GetPrimAtPath(top.evalParm("primpath"))).GetProductsRel().AddTarget(
-            product.GetPath())
+        disk_product(node, "checkpoint", "cycles:checkpoint", "productName", [
+            ("saveFrequency", Sdf.ValueTypeNames.Float, top.evalParm("savefrequency")),
+            ("resume", Sdf.ValueTypeNames.Bool, bool(top.evalParm("resume")))])
 
 
 def deep(node):
-    """Deep output, like Karma's Deep Camera Map: a deep product the delegate writes
-    (UsdRenderers.json diskproducttypes) from the beauty, with the slot settings as cycles:deep_*
+    """Deep output, like Karma's Deep Camera Map: a product with the slot settings as cycles:deep_*
     attributes."""
     top = node.parent()
     if top.evalParm("outputdeep"):
-        stage = node.editableStage()
-        product = UsdRender.Product.Define(
-            stage, top.evalParm("renderproductsparentprimpath") + "/deep")
-        name = top.parm("dcmfilename")
-        time = Usd.TimeCode(hou.frame()) if name.isTimeDependent() else Usd.TimeCode.Default()
-        product.CreateProductNameAttr().Set(name.evalAsString(), time)
-        product.CreateProductTypeAttr().Set("cycles:deep")
-        product.CreateOrderedVarsRel().SetTargets(
-            [Sdf.Path(top.evalParm("rendervarsparentprimpath") + "/beauty")])
-        prim = product.GetPrim()
-        prim.CreateAttribute("cycles:deep_slots", Sdf.ValueTypeNames.Int).Set(
-            top.evalParm("deepslots"))
-        prim.CreateAttribute("cycles:deep_z_tolerance", Sdf.ValueTypeNames.Float).Set(
-            top.evalParm("deepztolerance"))
-        prim.CreateAttribute("cycles:deep_exclude_holdouts", Sdf.ValueTypeNames.Bool).Set(
-            bool(top.evalParm("deepexcludeholdouts")))
-        prim.CreateAttribute("cycles:deep_world_depth", Sdf.ValueTypeNames.Float).Set(
-            top.evalParm("deepworlddepth"))
-        UsdRender.Settings(stage.GetPrimAtPath(top.evalParm("primpath"))).GetProductsRel().AddTarget(
-            product.GetPath())
+        disk_product(node, "deep", "cycles:deep", "dcmfilename", [
+            ("cycles:deep_slots", Sdf.ValueTypeNames.Int, top.evalParm("deepslots")),
+            ("cycles:deep_z_tolerance", Sdf.ValueTypeNames.Float, top.evalParm("deepztolerance")),
+            ("cycles:deep_exclude_holdouts", Sdf.ValueTypeNames.Bool,
+             bool(top.evalParm("deepexcludeholdouts"))),
+            ("cycles:deep_world_depth", Sdf.ValueTypeNames.Float,
+             top.evalParm("deepworlddepth"))])
