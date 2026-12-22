@@ -326,6 +326,7 @@ def write_light_groups(scene, rows):
     for root in children(scene.stage.GetPseudoRoot()):
         write_rest(root)
     unsure = mixed + mixed_lamps
+    replaced = set()
     for prim in rest:
         if prim.IsInstanceProxy():
             unsure.append(prim)
@@ -336,8 +337,10 @@ def write_light_groups(scene, rows):
                 author = author.GetParent()
             if not writable(author):
                 unsure.append(prim)
-            elif author.GetPath() not in held:
-                set_rest(author)
+            elif author.GetPath() not in replaced:
+                # Not reached above when a parent has a group
+                replaced.add(author.GetPath())
+                write_rest(author)
     # Groups for some of the renders only: name the others at their point instancers. The prim's
     # tag is weaker than a group, but beats the tags of the instances.
     if mixed:
