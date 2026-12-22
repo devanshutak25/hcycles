@@ -180,7 +180,7 @@ repository's `houdini` folder, which the delegate's build adds.
 | `src/shader2hda.py` | One VOP HDA per shader node, with Blender's layout; writes `shader_defaults.json` |
 | `src/blender_node_layouts.py`, `blender_node_layouts.json` | Run inside Blender to dump how Blender draws each shader node (labels, order, panels, menus, defaults, ranges, hide rules); the JSON is the committed result |
 | `src/blender_layout.py` | Maps Blender's layouts onto the Cycles nodes (aliases, variants, Tab menus, ramps, angles, Raycast attributes); plain Python, testable without Houdini |
-| `src/rendersettings2ds.py` | `LAYOUT`, `GEOMETRY_LAYOUT` and `LIGHT_LAYOUT`; writes the `HdCyclesPlugin_Global/Viewport/Geometry/Light.ds` dialog scripts |
+| `src/rendersettings2ds.py` | `LAYOUT`, `GEOMETRY_LAYOUT`, `LIGHT_LAYOUT` and `CAMERA_LAYOUT`; writes the `HdCyclesPlugin_Global/Viewport/Geometry/Light/Camera.ds` dialog scripts |
 | `src/cyclesrendersettings2hda.py` | Builds the Cycles Render Settings LOP from the same layout, plus the AOV, bake, deep output and checkpointing parameters |
 | `src/script2hda.py`, `src/script_node.py` | The Cycles Script node and its Load Shader logic |
 | `src/node_help.py` | F1 help (wiki markup in each HDA's Help section) for the generated nodes, and the generated shader node reference `doc/nodes.md`; plain Python except `templates_wiki` |
@@ -201,9 +201,10 @@ that differ from the default):
    creates.
 3. `rendersettings2ds.py` writes the render settings tabs to `houdini/soho/parameters`. Houdini
    loads `<plugin name>_Global.ds` (Render Settings LOP tab), `_Viewport.ds` (display options),
-   `_Geometry.ds` (Render Geometry Settings LOP) and `_Light.ds` (Light LOP) for each render
-   delegate. Each `cycles:...` parameter name is encoded with `hou.text.encodeParm`, and the
-   Global, Geometry and Light tabs get Edit Properties style `_control` parameters.
+   `_Geometry.ds` (Render Geometry Settings LOP), `_Light.ds` (Light LOP) and `_Camera.ds` (Camera
+   LOP) for each render delegate. Each `cycles:...` parameter name is encoded with
+   `hou.text.encodeParm`, and the Global, Geometry, Light and Camera tabs get Edit Properties style
+   `_control` parameters.
 4. `cyclesrendersettings2hda.py` builds the Cycles Render Settings LOP: a subnet of a Render Product,
    Render Var, Python Script (pass render vars), Render Settings LOP (every Cycles parameter set and
    referencing the top-level parameter), a split-products script and a Configure Layer LOP that
@@ -236,8 +237,8 @@ The Cycles Render Settings LOP and all `.ds` files pick the new entry up on the 
 itself):
 
 1. Add its token to `HD_CYCLES_RENDER_SETTINGS_TOKENS` in `render_delegate.h`.
-2. Handle it in `HdCyclesDelegate::SetRenderSetting` (and return it in `GetRenderSetting`). An
-   empty value means the setting was removed: go back to the default.
+2. Handle it in `HdCyclesDelegate::ApplyRenderSetting`, which `SetRenderSetting` calls (and return
+   it in `GetRenderSetting`). An empty value means the setting was removed: go back to the default.
 3. If it can only be applied when the session is created, read it in `GetSessionParams` or
    `GetSceneParams`, add it to `IsSessionSetting`, and add it to `restartrendersettings` in
    `UsdRenderers.json` so Houdini restarts the delegate when it changes.

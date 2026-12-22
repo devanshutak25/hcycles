@@ -13,6 +13,7 @@ $HOUDINI_PATH/soho/parameters:
   HdCyclesPlugin_Viewport.ds  Cycles section of the viewport display options.
   HdCyclesPlugin_Geometry.ds  Cycles tab of the Render Geometry Settings LOP (per object).
   HdCyclesPlugin_Light.ds     Cycles tab of the Light LOP (per light).
+  HdCyclesPlugin_Camera.ds    Cycles tab of the Camera LOP.
 
 Each parameter is a "cycles:..." render setting forwarded to the delegate.
 Types, defaults and menus come from the Cycles node sockets dumped to
