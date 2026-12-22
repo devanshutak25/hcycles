@@ -51,7 +51,6 @@ def parse_weights(text):
     return weights, bad
 
 
-# ---- light group rule: the generator of the Render Settings LOP copies this part into the node
 # Where a light's group comes from, in the order the delegate reads them (hydra/light.cpp): the
 # Karma LPE tag has an older name, which goes first (hydra/util.h GetKarmaLightValue)
 LIGHT_GROUP_ATTRS = ("inputs:cycles:light:lightgroup", "karma:light:lpetag",
@@ -331,7 +330,6 @@ class LightGroups:
             tag = None
         return next((value for value in (instance_group, tag, instance_tag) if value is not None),
                     "")
-# ---- end of the light group rule
 
 
 def is_light(prim):

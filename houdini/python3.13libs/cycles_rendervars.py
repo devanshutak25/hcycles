@@ -12,6 +12,7 @@ import os
 import hou
 from pxr import Sdf, Tf, Usd, UsdGeom, UsdLux, UsdRender
 
+import cycles_lpe
 from cycles_lightmix import LIGHT_GROUP_ATTRS, OBJECT_GROUP_ATTRS, LightGroups
 
 # The AOV toggles, in Karma's sections (Karma Render Settings LOP, Image Output > AOVs) with Karma's
@@ -190,12 +191,6 @@ BAKE_LIGHT_TYPES = [
 ]
 
 
-def bake_tables():
-    """(data types, light types) by token, for the AOV script."""
-    return ({token: var for token, _, var in BAKE_DATA_TYPES},
-            {token: var for token, _, var in BAKE_LIGHT_TYPES})
-
-
 # Cryptomatte layers: (parm, layer name, levels parm). Each render var holds two ranks of a layer.
 # The Refract layers see through glass and transparency (refracted Cryptomatte).
 CRYPTOMATTE = [
@@ -263,14 +258,11 @@ def author(node):
     def split_on(name):
         return (name != "beauty" and top.evalParm("lpe_split")) or top.evalParm(name + "perlpe")
 
-    # The enabled Extra Render Vars rows: (index, name, source type, source, data type, split)
-    extra = [(i, top.evalParm("name%d" % i).strip(), top.parm("sourceType%d" % i).evalAsString(),
-              top.evalParm("sourceName%d" % i).strip(), top.parm("dataType%d" % i).evalAsString(),
-              top.evalParm("split%d" % i))
-             for i in range(1, top.evalParm("extrarendervars") + 1) if top.evalParm("enable%d" % i)]
+    # The enabled Extra Render Vars rows, with their numbers
+    extra = [(i, row) for i, row in enumerate(cycles_lpe.rows(top), 1) if row["enable"]]
 
     splitting = any(split_on(name) for name in LPE_SPLIT) or any(
-        row[5] and row[2] == "lpe" for row in extra)
+        row["split"] and row["source_type"] == "lpe" for _, row in extra)
     auto_groups = top.evalParm("lightgroups_auto")
     # The lights and objects with the light groups of their renders
     rows = []
@@ -491,12 +483,13 @@ def author(node):
                 prim.CreateAttribute("driver:parameters:aov:cycles:denoise",
                                      Sdf.ValueTypeNames.Bool).Set(True)
 
-    bake_data, bake_light = bake_tables()
     # Blender's Bake Type: one more render var, the light ones by their Direct, Indirect and Color
     # influence (Blender's session.cpp bake passes; with Color, the light passes include the albedo)
     bake_type = top.parm("bake_type").evalAsString()
     if bake_type != "none" and not top.evalParm(hou.text.encodeParm("cycles:bake_object")):
         warnings.append("Bake type " + bake_type + " needs a Bake Object")
+    bake_data = {token: render_var for token, _, render_var in BAKE_DATA_TYPES}
+    bake_light = {token: parts for token, _, parts in BAKE_LIGHT_TYPES}
     if bake_type in bake_data:
         # Shadow: the delegate makes the Bake Object a shadow catcher, like Blender
         add_var(*bake_data[bake_type])
@@ -523,19 +516,13 @@ def author(node):
     # light event [LO] (or a last L) per tag, and [LO] also as O for the emissive objects. Shader
     # AOVs (AOV Output names) and Cycles passes are raw sources, primvars are written to their AOV by
     # every shader.
-    try:
-        import cycles_lpe
-    except ImportError:
-        cycles_lpe = None
-
     def taken(name):
         return name in added or Tf.MakeValidIdentifier(name) in added
 
-    SOURCE_TYPES = {"lpe": "lpe", "aov": "raw", "primvar": "primvar", "pass": "raw"}
-    for i, name, source_type, source, data_type, split in extra:
+    for i, row in extra:
+        source_type, source = row["source_type"], row["expr"]
         # An empty name (a row set from Python) is filled from the source, like the Source callback
-        name = name or (cycles_lpe.auto_name(source) if cycles_lpe else
-                        Tf.MakeValidIdentifier(source))
+        name = row["name"] or cycles_lpe.auto_name(source)
         if not name or not source:
             warnings.append("Extra render var %d needs a name and a source" % i)
             continue
@@ -545,12 +532,13 @@ def author(node):
             continue
         error = None
         if source_type == "lpe":
-            error = cycles_lpe.check(source) if cycles_lpe else None
+            error = cycles_lpe.check(source)
             if error:
                 warnings.append("Extra render var %s (%s) does not render as written: %s"
                                 % (name, source, error))
-        add_var(name, source, SOURCE_TYPES.get(source_type, "raw"), data_type)
-        if source_type != "lpe" or not split or error:
+        add_var(name, source, source_type if source_type in ("lpe", "primvar") else "raw",
+                row["type"])
+        if source_type != "lpe" or not row["split"] or error:
             continue
         if "[LO]" in source:
             variants = [("emission", source.replace("[LO]", "O"))]
@@ -565,7 +553,7 @@ def author(node):
                 warnings.append("Extra render var %s: split %s_%s skipped: a render var of that "
                                 "name exists already" % (name, name, suffix))
                 continue
-            add_var(name + "_" + suffix, variant, "lpe", data_type)
+            add_var(name + "_" + suffix, variant, "lpe", row["type"])
 
     # Image filter lists (slap comps) husk applies to the rendered AOVs
     filters = top.evalParm("imagefilters").split()
