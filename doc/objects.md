@@ -157,9 +157,10 @@ delegate applies them per instance where the prototype has no setting of its own
 prototype's value wins, like for shader primvars). Karma's LPE Tag works the same way; a
 Cycles Light Group wins over it. A setting on a point instancer applies to all its instances, also
 when the prototypes are elsewhere in the stage, and per-point values apply to single instances.
-Karma's Render Visibility, Holdout Mode and Dielectric Priority work the same way; a Cycles setting
-wins over them. Turning motion blur off, with Karma's or Cycles' setting, needs the same value on all
-instances of a prototype: instances that differ all keep their blur.
+Karma's Render Visibility, Holdout Mode, Dielectric Priority and Fix Shadow Terminator work the same
+way; a Cycles setting wins over them, also for motion blur. Turning motion blur off, with Karma's or
+Cycles' setting, needs the same value on all instances of a prototype: instances that differ all keep
+their blur. It can also be set on an outer instancer, or per point.
 
 ### Gaussian Splats
 
@@ -389,9 +390,9 @@ the denoising passes (the splats have no albedo or normal: what is behind them c
 transmittance), as stochastic splats. Depth-peeled splats are also in the AO pass<!--dlss--> and in DLSS-RR's specular motion of
 reflections<!--/dlss-->, with the expected values of stochastic splats (one splat per ray picked at random, so the
 noise is that of stochastic splats). The default splat shader writes no shader
-AOVs in either mode. Deep samples of peeled splats add up to the beauty also with a direct light
-clamp. Splats with a bound material,
-relit splats, holdouts and shadow catchers stay stochastic. Checked against Karma XPU on synthetic
+AOVs in either mode (primvar AOVs, and the `primId` and `instanceId` used for picking); relit splats
+and splats with a bound material write them. Deep samples of peeled splats add up to the beauty also
+with a direct light clamp. Splats with a bound material, relit splats, holdouts and shadow catchers stay stochastic. Checked against Karma XPU on synthetic
 scenes and a 624k splat scan: tone, saturation and coverage within 3 % of Karma's depth peeling,
 with less grain at 4 samples than stochastic at 64. Splats inside a volume are hit stochastically, so
 that the volume dims them.
