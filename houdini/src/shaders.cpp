@@ -138,86 +138,6 @@ static std::string socket_type_str(SocketType::Type type)
 }
 
 /* ------------------------------------------------------------------ */
-/* Min/max heuristic (matching osl2hda.py patterns)                    */
-/* ------------------------------------------------------------------ */
-
-struct MinMax {
-  bool has_min = false;
-  bool has_max = false;
-  float min_val = 0.0f;
-  float max_val = 1.0f;
-  bool soft_min = false;
-  bool soft_max = false;
-};
-
-static MinMax infer_range(const std::string &name)
-{
-  std::string lower = name;
-  std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
-
-  MinMax r;
-
-  /* Parameters that are [0, 1] by nature */
-  if (lower.find("roughness") != std::string::npos ||
-      lower.find("metallic") != std::string::npos ||
-      lower.find("alpha") != std::string::npos ||
-      lower.find("weight") != std::string::npos ||
-      lower.find("specular") != std::string::npos ||
-      lower.find("coat") != std::string::npos ||
-      lower.find("sheen") != std::string::npos ||
-      lower.find("transmission") != std::string::npos ||
-      lower.find("subsurface") != std::string::npos ||
-      lower.find("fac") != std::string::npos ||
-      lower.find("blend") != std::string::npos ||
-      lower.find("factor") != std::string::npos ||
-      lower.find("anisotropy") != std::string::npos ||
-      lower.find("rotation") != std::string::npos) {
-    r.has_min = true;
-    r.has_max = true;
-    r.min_val = 0.0f;
-    r.max_val = 1.0f;
-    return r;
-  }
-
-  /* Parameters that are >= 0 */
-  if (lower.find("ior") != std::string::npos ||
-      lower.find("scale") != std::string::npos ||
-      lower.find("radius") != std::string::npos ||
-      lower.find("thickness") != std::string::npos ||
-      lower.find("strength") != std::string::npos ||
-      lower.find("samples") != std::string::npos ||
-      lower.find("distance") != std::string::npos ||
-      lower.find("density") != std::string::npos ||
-      lower.find("intensity") != std::string::npos ||
-      lower.find("size") != std::string::npos ||
-      lower.find("detail") != std::string::npos ||
-      lower.find("distortion") != std::string::npos ||
-      lower.find("wavelength") != std::string::npos ||
-      lower.find("temperature") != std::string::npos ||
-      lower.find("height") != std::string::npos ||
-      lower.find("depth") != std::string::npos ||
-      lower.find("brightness") != std::string::npos) {
-    r.has_min = true;
-    r.has_max = false;
-    r.min_val = 0.0f;
-    return r;
-  }
-
-  /* Angles in radians: typically [0, 2*pi] or similar */
-  if (lower.find("angle") != std::string::npos ||
-      lower.find("elevation") != std::string::npos ||
-      lower.find("rotation") != std::string::npos) {
-    r.has_min = true;
-    r.has_max = true;
-    r.min_val = 0.0f;
-    r.max_val = 6.28318f;
-    return r;
-  }
-
-  return r;
-}
-
-/* ------------------------------------------------------------------ */
 /* Socket default value extraction                                     */
 /* ------------------------------------------------------------------ */
 
@@ -361,21 +281,6 @@ static void write_node(std::ostream &out, const NodeType *nt)
         out << "\"" << json_escape(token) << "\": \"" << json_escape(display) << "\"";
       }
       out << "}";
-    }
-
-    /* Min/max range inference */
-    if (type_str == "float" && socket.type != SocketType::ENUM) {
-      MinMax mm = infer_range(sname);
-      if (mm.has_min) {
-        char buf[32];
-        snprintf(buf, sizeof(buf), "%g", (double)mm.min_val);
-        out << ",\n          \"min\": " << buf;
-      }
-      if (mm.has_max) {
-        char buf[32];
-        snprintf(buf, sizeof(buf), "%g", (double)mm.max_val);
-        out << ",\n          \"max\": " << buf;
-      }
     }
 
     out << "\n        }";

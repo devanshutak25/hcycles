@@ -192,7 +192,7 @@ UI defaults always equal what the delegate uses for unauthored values (Houdini o
 that differ from the default):
 
 1. The build runs `shaders_node_dump`, which iterates Cycles' node type registry and writes
-   `shader_nodes.json` and `render_settings.json` (socket names, types, defaults, menus, ranges)
+   `shader_nodes.json` and `render_settings.json` (socket names, types, defaults, menus)
    into the build folder.
 2. `shader2hda.py` builds one HDA per user-facing shader node (`convert_*` and the output node are
    skipped) into `houdini/otls`, laid out with `blender_node_layouts.json`, and writes
