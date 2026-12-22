@@ -10,8 +10,9 @@ of 0 instead. A Python LOP does it, so the bake is part of the network and its w
 (its Light Mix Weights parameter); bypassing or deleting it undoes it.
 
 Groups that also hold objects (emissive objects, the "Rest" group of Light Group per Light) or
-geometry lights that shine with their material cannot be baked onto lights, nor negative weights:
-they are skipped with a warning. Used by the Bake Light Mix shelf tool (toolbar/cycles.shelf).
+geometry lights that shine with their material cannot be baked onto lights, nor groups of lights
+that other instances put in another group, nor negative weights: they are skipped with a warning.
+Used by the Bake Light Mix shelf tool (toolbar/cycles.shelf).
 """
 
 import math
@@ -19,13 +20,6 @@ import math
 import hou
 from pxr import Sdf, Usd, UsdGeom, UsdLux, UsdShade, UsdVol
 
-# Where a light's group comes from, in the order the delegate reads them (hydra/light.cpp): the
-# Karma LPE tag has an older name, which goes first (hydra/util.h GetKarmaLightValue)
-LIGHT_GROUP_ATTRS = ("inputs:cycles:light:lightgroup", "karma:light:lpetag",
-                     "inputs:karma:light:lpetag")
-# The light group of objects (inherited, so authored on a parent such as the root prims), in the
-# order the delegate reads them (hydra/geometry.inl)
-OBJECT_GROUP_ATTRS = ("primvars:cycles:object:lightgroup", "primvars:karma:object:lpetag")
 WORLD_MATERIAL = "inputs:cycles:light:world_material"
 WEIGHTS_SETTING = "cycles:viewport_light_mix_weights"
 WEIGHTS_PARM = "lightmix_weights"
@@ -57,75 +51,233 @@ def parse_weights(text):
     return weights, bad
 
 
+# ---- light group rule: the generator of the Render Settings LOP copies this part into the node
+# Where a light's group comes from, in the order the delegate reads them (hydra/light.cpp): the
+# Karma LPE tag has an older name, which goes first (hydra/util.h GetKarmaLightValue)
+LIGHT_GROUP_ATTRS = ("inputs:cycles:light:lightgroup", "karma:light:lpetag",
+                     "inputs:karma:light:lpetag")
+# The light group and tag of objects, inherited
+OBJECT_GROUP_ATTRS = ("primvars:cycles:object:lightgroup", "primvars:karma:object:lpetag")
+
+
+class LightGroups:
+    """The light groups that the delegate gives to the lights and objects of a stage. The value a
+    render uses, first match (hydra/light.cpp, mesh_light.cpp, geometry.inl, instancer.cpp):
+    lamp:           its light group, its LPE tag
+    geometry light: its light group, the prim's group, the instance's group, its LPE tag, then as an
+                    object. Empty ones do not count, but an empty group of the prim hides the
+                    instance's
+    object:         the prim's group, the instance's group, the prim's tag, the instance's tag. An
+                    authored empty one counts: no light group
+    The prim's values are inherited, up to a native instance. The instance's are those of a native
+    instance or point instancer (per point or constant), of the innermost that has the primvar."""
+
+    def __init__(self, stage):
+        self.stage = stage
+        # Every prim that can render once, also prototypes below an "over", which only their point
+        # instancers show. Those below a "class" do not render.
+        self.prims = []
+        self.instancers = []
+        # {prototype root: [(point instancer, prototype index)]}
+        self.prototypes = {}
+        # Prototype roots below an "over" and the prims above them
+        self.hidden = set()
+        self._states = {}
+        self._inherited = {}
+        self._contexts = {}
+        self._points = {}
+        self._groups = {}
+        predicate = Usd.TraverseInstanceProxies(Usd.PrimIsActive & Usd.PrimIsLoaded &
+                                                ~Usd.PrimIsAbstract & Usd.PrimHasDefiningSpecifier)
+        ranges = [stage.Traverse(Usd.TraverseInstanceProxies())]
+        seen = set()
+        for prims in ranges:
+            for prim in prims:
+                if prims is not ranges[0]:  # one range can be inside another
+                    if prim.GetPath() in seen:
+                        continue
+                    seen.add(prim.GetPath())
+                self.prims.append(prim)
+                if not prim.IsA(UsdGeom.PointInstancer):
+                    continue
+                self.instancers.append(prim)
+                targets = UsdGeom.PointInstancer(prim).GetPrototypesRel().GetForwardedTargets()
+                for i, path in enumerate(targets):
+                    root = stage.GetPrimAtPath(path)
+                    if not root:
+                        continue
+                    if path not in self.prototypes:
+                        self.prototypes[path] = []
+                        if not root.IsDefined():
+                            self.hidden.update(path.GetPrefixes())
+                            ranges.append(Usd.PrimRange(root, predicate))
+                    self.prototypes[path].append((prim, i))
+
+    @staticmethod
+    def value(attr):
+        """(whether it is per point, value) of an authored primvar, else None."""
+        if not attr or not attr.HasAuthoredValue():
+            return None
+        primvar = UsdGeom.Primvar(attr)
+        varying = primvar.GetInterpolation() != UsdGeom.Tokens.constant
+        time = Usd.TimeCode.EarliestTime()
+        return varying, primvar.ComputeFlattened(time) if varying else primvar.Get(time)
+
+    def state(self, prim):
+        """(group, tag, box) of a prim: its own and inherited values, None for none, and what it
+        renders in: "/" the stage, the path of a prototype root or of a native instance's child, or
+        None, nothing by itself."""
+        path = prim.GetPath()
+        state = self._states.get(path)
+        if state is None:
+            group, tag, box = self._outer(prim)
+            if path in self.prototypes:
+                box = path
+            for name in OBJECT_GROUP_ATTRS:
+                value = self.value(prim.GetAttribute(name))
+                if value is not None:
+                    # One per point is not inherited, and hides those of the parents
+                    value = None if value[0] else value[1]
+                    if name == OBJECT_GROUP_ATTRS[0]:
+                        group = tuple(value) if value and not isinstance(value, str) else value
+                    else:
+                        tag = value if isinstance(value, str) else None
+            state = self._states[path] = (group, tag, box)
+        return state
+
+    def _outer(self, prim):
+        """state() of a prim without its own values, and not as a prototype."""
+        parent = prim.GetParent()
+        if not parent:
+            return None, None, prim.GetPath()
+        path = parent.GetPath()
+        outer = self._inherited.get(path)
+        if outer is None:
+            outer = self.state(parent)
+            if parent.IsA(UsdGeom.PointInstancer):
+                outer = *outer[:2], None
+            self._inherited[path] = outer
+        if parent.IsInstance():
+            return None, None, prim.GetPath()
+        if not prim.HasDefiningSpecifier() or prim.IsAbstract():
+            return *outer[:2], None
+        return outer
+
+    def contexts(self, box):
+        """The (group, tag) that the instances around a box give, None for none."""
+        if box is None:
+            return set()
+        if box.IsAbsoluteRootPath():
+            return {(None, None)}
+        contexts = self._contexts.get(box)
+        if contexts is None:
+            contexts = self._contexts[box] = set()  # for a cycle of instancers
+            prim = self.stage.GetPrimAtPath(box)
+            found = set()
+            if box in self.prototypes:
+                found |= self.contexts(self._outer(prim)[2])  # it renders by itself too
+                for instancer, i in self.prototypes[box]:
+                    found |= self._compose(self.points(instancer).get(i, ()), instancer)
+            else:
+                instance = prim.GetParent()
+                found |= self._compose({self._constants(instance)}, instance)
+            contexts |= found
+        return contexts
+
+    def _constants(self, instancer):
+        group, tag, _ = self.state(instancer)
+        return "" if isinstance(group, tuple) else group, tag
+
+    def _compose(self, values, instancer):
+        outer = self.contexts(self.state(instancer)[2])
+        return {(out_group if group is None else group, out_tag if tag is None else tag)
+                for group, tag in values for out_group, out_tag in outer}
+
+    def points(self, instancer):
+        """{prototype index: {(group, tag) of its points}} of a point instancer."""
+        points = self._points.get(instancer.GetPath())
+        if points is None:
+            points = self._points[instancer.GetPath()] = {}
+            attr = UsdGeom.PointInstancer(instancer).GetProtoIndicesAttr()
+            indices = attr.Get(Usd.TimeCode.EarliestTime()) or []
+            columns = []
+            for name, constant in zip(OBJECT_GROUP_ATTRS, self._constants(instancer)):
+                value = self.value(instancer.GetAttribute(name))
+                if value and value[0]:
+                    values = list(value[1] or [])[:len(indices)]
+                    columns.append(values + [None] * (len(indices) - len(values)))
+                else:
+                    columns.append([constant] * len(indices))
+            rows = set(zip(indices, *columns))
+            if attr.GetNumTimeSamples() > 1:
+                # Points come and go: any prototype can have any of the groups
+                values = {row[1:] for row in rows} or {self._constants(instancer)}
+                count = len(UsdGeom.PointInstancer(instancer).GetPrototypesRel().GetTargets())
+                rows = {(i, *value) for i in range(count) for value in values}
+            for i, *value in rows:
+                points.setdefault(i, set()).add(tuple(value))
+        return points
+
+    def light_tag(self, prim):
+        for name in LIGHT_GROUP_ATTRS[1:]:
+            attr = prim.GetAttribute(name)
+            tag = attr.Get(Usd.TimeCode.EarliestTime()) if attr else None
+            if tag is not None:
+                return str(tag)
+        return ""
+
+    def groups(self, prim):
+        """The light groups of all renders of a light or object, "" for none. Empty when it does not
+        render."""
+        group, tag, box = self.state(prim)
+        contexts = self.contexts(box)
+        light = prim.HasAPI(UsdLux.LightAPI)
+        if light and contexts:
+            attr = prim.GetAttribute(LIGHT_GROUP_ATTRS[0])
+            own = attr.Get(Usd.TimeCode.EarliestTime()) if attr else None
+            if own or not prim.IsA(UsdGeom.Gprim):
+                return {str(own or self.light_tag(prim))}
+        if group is not None:
+            # An array is no light group, but its first element hides the light's tag
+            array = not isinstance(group, str)
+            if light and not (len(group) and group[0] if array else group):
+                return {self.light_tag(prim) or ""} if contexts else set()
+            return {"" if array else group} if contexts else set()
+        light = self.light_tag(prim) if light else ""
+        found = self._groups.get((light, tag, box))
+        if found is None:
+            found = self._groups[light, tag, box] = {
+                group or light if light else
+                next((value for value in (group, tag, instance_tag) if value is not None), "")
+                for group, instance_tag in contexts}
+        return found
+# ---- end of the light group rule
+
+
 def is_light(prim):
     return prim.HasAPI(UsdLux.LightAPI)
 
 
-def object_groups(prim, names=OBJECT_GROUP_ATTRS):
-    """The light groups of an object: one, or those of the points of a point instancer with
-    per-point values (hydra/instancer.cpp). Arrays on other prims are none, like the delegate. An
-    empty Cycles group beats the Karma tag too."""
-    primvars = UsdGeom.PrimvarsAPI(prim)
-    for name in names:
-        primvar = primvars.FindPrimvarWithInheritance(name)
-        value = primvar.Get() if primvar else None
-        if isinstance(value, str):
-            return {value} - {""}
-        if value is not None:
-            return {str(v) for v in value if v} if prim.IsA(UsdGeom.PointInstancer) else set()
-    return set()
-
-
-def object_group(prim, names=OBJECT_GROUP_ATTRS):
-    """The light group of an object, "" for none."""
-    return next(iter(object_groups(prim, names)), "")
-
-
-def light_group(prim):
-    """The light group of a light prim, "" for none."""
-    cycles, old_karma, karma = (prim.GetAttribute(name).Get() if prim.HasAttribute(name) else None
-                                for name in LIGHT_GROUP_ATTRS)
-    if old_karma is not None:  # also an empty one
-        karma = old_karma
-    if prim.IsA(UsdGeom.Gprim):
-        # A geometry light is an object too: its Cycles group beats the light's Karma tag, its
-        # Karma tag comes last (hydra/mesh_light.cpp)
-        return str(cycles or object_group(prim, OBJECT_GROUP_ATTRS[:1]) or karma or
-                   object_group(prim))
-    return str(cycles or karma or "")
-
-
-def scene_prims(stage):
-    """The prims of the stage, and the prototypes below an "over", which only their point instancers
-    show. Prototypes below a "class" do not render."""
-    predicate = Usd.TraverseInstanceProxies(Usd.PrimIsActive & Usd.PrimIsLoaded &
-                                            ~Usd.PrimIsAbstract & Usd.PrimHasDefiningSpecifier)
-    done = set()
-    ranges = [stage.Traverse(Usd.TraverseInstanceProxies())]
-    for prims in ranges:
-        for prim in prims:
-            yield prim
-            if prim.IsA(UsdGeom.PointInstancer):
-                for path in UsdGeom.PointInstancer(prim).GetPrototypesRel().GetForwardedTargets():
-                    root = stage.GetPrimAtPath(path)
-                    if root and not root.IsDefined() and path not in done:
-                        done.add(path)
-                        ranges.append(Usd.PrimRange(root, predicate))
+def light_groups(stage):
+    """([(light prim, its groups)], {groups of objects}). A light in point instancers or instances
+    can be in several groups, "" for none."""
+    scene = LightGroups(stage)
+    lights, objects = [], set()
+    for prim in scene.prims:
+        if is_light(prim):
+            lights.append((prim, scene.groups(prim)))
+        elif prim.IsA(UsdGeom.Gprim):
+            objects |= scene.groups(prim)
+    return lights, objects - {""}
 
 
 def stage_groups(stage):
     """({group: [light prims]}, {groups also set on objects})."""
-    lights, objects = {}, set()
-    for prim in scene_prims(stage):
-        if is_light(prim):
-            group = light_group(prim)
-            if group:
-                lights.setdefault(group, []).append(prim)
-            continue
-        # Not where it is authored: the prims below can be lights or have their own group. Point
-        # instancers can have a group per point.
-        if prim.IsA(UsdGeom.Gprim) or prim.IsA(UsdGeom.PointInstancer):
-            objects.update(object_groups(prim))
+    rows, objects = light_groups(stage)
+    lights = {}
+    for prim, groups in rows:
+        for group in sorted(groups - {""}):
+            lights.setdefault(group, []).append(prim)
     return lights, objects
 
 
@@ -180,7 +332,13 @@ def bake_stage(stage, weights):
     """Add log2(weight) to the exposure of the lights of each weighted group, deactivate the
     lights of groups weighted 0 (intensity 0 where that would remove more than lights). Returns
     ({group: [baked light paths]}, {group: why it was skipped})."""
-    lights, objects = stage_groups(stage)
+    rows, objects = light_groups(stage)
+    lights, shared = {}, set()
+    for prim, groups in rows:
+        for group in groups - {""}:
+            lights.setdefault(group, []).append(prim)
+            if len(groups) > 1:
+                shared.add(prim.GetPath())
     baked, skipped, off = {}, {}, []
     for group, weight in sorted(weights.items()):
         if weight == 1.0:
@@ -200,6 +358,11 @@ def bake_stage(stage, weights):
         if keep:
             skipped[group] = "%d of its geometry lights shine with their material: %s" % (
                 len(keep), " ".join(keep))
+        # One exposure for all instances of the light
+        mixed = [str(prim.GetPath()) for prim in lights.get(group, ()) if prim.GetPath() in shared]
+        if mixed:
+            skipped[group] = "%d of its lights are in other light groups or in none as well: %s" % (
+                len(mixed), " ".join(mixed))
         if group in skipped:
             continue
         if weight == 0.0:

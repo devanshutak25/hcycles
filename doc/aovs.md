@@ -333,10 +333,13 @@ the beauty. Notes:
   proxies cannot be edited) and a warning names them. Their light is in no group.
 - Lights with the same name under different parents share one group; a warning names them.
 - Objects inside instanceable prims keep their Karma LPE tag. The objects without a tag in such an
-  instance are in no group; a warning names the instance.
+  instance are in no group; a warning names them.
 - A point instancer's Light Group or Karma LPE tag, also one per point, is the group of its
-  instances. Its prototypes get no `Rest` group, which would win over it: a prototype that also
-  renders by itself is in no group there.
+  instances. Its prototypes get no `Rest` group, which would win over it. An object that is in a group
+  in some instances only can be in no group in the others, for example a prototype that also renders by
+  itself; a warning names it.
+- An empty Light Group on an object is no group: it goes into `Rest`. Empty values of a point
+  instancer do too.
 - The warnings show on the LOP and on the node inside it (`aovs`).
 
 Light group images are written noisy unless **Denoise Light Groups** (toggle above the list) is
@@ -587,7 +590,8 @@ instead, so that the geometry stays, and so does one light when no other light w
 volume of a world material, which the viewport mix keeps at weight 0. The weights stay on the LOP (**Light Mix Weights**) for later
 edits; bypass or delete the LOP to undo the bake. Groups that also hold objects (emissive objects,
 by their Light Group or Karma LPE tag, `Rest`), groups with
-[geometry lights](lights.md#geometry-lights) that shine with their own material, negative weights
+[geometry lights](lights.md#geometry-lights) that shine with their own material, negative weights,
+groups with a geometry light that is in another group in some of its instances
 and groups with lights inside instanceable prims cannot be baked and are named in a warning. Then set
 the viewport weights back to 1 (clear **Weights**): the lights carry them now.
 
