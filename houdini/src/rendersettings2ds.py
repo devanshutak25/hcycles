@@ -1688,8 +1688,9 @@ LIGHT_LAYOUT = [
     P("Visibility", [
         P("Ray Visibility", [
             S("inputs:cycles:light:visible_camera", "Camera",
-              "Light visibility for camera rays. Off by default, like with Karma (in Blender it is "
-              "on)."),
+              "Light visibility for camera rays. Not set, Karma's Render Light Geometry decides, "
+              "else it is off like with Karma (in Blender it is on), but on for dome lights: the "
+              "camera sees the world."),
             S("inputs:cycles:light:visible_diffuse", "Diffuse",
               "Light contribution to diffuse reflection."),
             S("inputs:cycles:light:visible_glossy", "Glossy",
