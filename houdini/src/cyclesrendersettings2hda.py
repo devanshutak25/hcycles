@@ -414,25 +414,37 @@ def light_tag(prim):
     return None
 
 
+# Per prototype below its point instancer, the Cycles light groups of its points, "" for none: they
+# beat the tag of a geometry light, and those of an outer instancer
+point_groups = {}
+splitting = any(split_on(name) for name in LPE_SPLIT) or any(
+    row[5] and row[2] == "lpe" for row in extra)
+if splitting or top.evalParm("lightgroups_auto"):
+    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+        if not prim.IsA(UsdGeom.PointInstancer):
+            continue
+        group = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance("cycles:object:lightgroup")
+        values = group.ComputeFlattened() if group else None
+        if values and not isinstance(values, str):
+            instancer = UsdGeom.PointInstancer(prim)
+            indices = instancer.GetProtoIndicesAttr().Get() or []
+            for i, path in enumerate(instancer.GetPrototypesRel().GetForwardedTargets()):
+                if path.HasPrefix(prim.GetPath()):
+                    point_groups[path] = {value for value, index in zip(values, indices)
+                                          if index == i}
+
+
+def instance_groups(prim):
+    return next((point_groups[path] for path in reversed(prim.GetPath().GetPrefixes())
+                 if path in point_groups), None)
+
+
 tags = []
-if any(split_on(name) for name in LPE_SPLIT) or any(row[5] and row[2] == "lpe" for row in extra):
+if splitting:
     # The groups that hold a light: an expression finds a tag by the name of the light group, so a
     # tag that no light is in would give a black image
     found, used = set(), set()
-    # Per prototype below its point instancer, the Cycles light groups of its points, "" for none:
-    # they beat the tag of a geometry light, and those of an outer instancer
-    point_groups = {}
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
-        if prim.IsA(UsdGeom.PointInstancer):
-            group = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance("cycles:object:lightgroup")
-            values = group.ComputeFlattened() if group else None
-            if values and not isinstance(values, str):
-                instancer = UsdGeom.PointInstancer(prim)
-                indices = instancer.GetProtoIndicesAttr().Get() or []
-                for i, path in enumerate(instancer.GetPrototypesRel().GetForwardedTargets()):
-                    if path.HasPrefix(prim.GetPath()):
-                        point_groups[path] = {value for value, index in zip(values, indices)
-                                              if index == i}
         if not prim.HasAPI(UsdLux.LightAPI):
             continue
         if UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible:
@@ -440,11 +452,9 @@ if any(split_on(name) for name in LPE_SPLIT) or any(row[5] and row[2] == "lpe" f
         for prop in prim.GetProperties():
             if prop.GetName().endswith("karma:light:lpetag") and prop.Get():
                 found.add(prop.Get())
-        groups = [""]
-        if prim.IsA(UsdGeom.Gprim):
-            groups = next((point_groups[path] for path in reversed(prim.GetPath().GetPrefixes())
-                           if path in point_groups), groups)
-        used.update(cycles_group(prim) or group or light_tag(prim) for group in groups)
+        points = instance_groups(prim) if prim.IsA(UsdGeom.Gprim) else None
+        used.update(cycles_group(prim) or group or light_tag(prim)
+                    for group in ([""] if points is None else points))
     found &= used
     if top.evalParm("doomitlpes"):
         found = [tag for tag in found if not hou.text.patternMatch(top.evalParm("omitlpes"), tag)]
@@ -530,9 +540,15 @@ if top.evalParm("lightgroups_auto"):
             group = UsdGeom.PrimvarsAPI(prim).FindPrimvarWithInheritance("cycles:object:lightgroup")
             if isinstance(tag, str) and not own_group(prim) and (
                     light_tag(prim) or not (group and group.HasAuthoredValue())):
-                tagged.append((prim, tag))
-                if tag and prim.IsInstanceProxy():
-                    held.update(prim.GetPath().GetPrefixes())
+                points = instance_groups(prim)
+                if points and any(points) and (light_tag(prim) or "" not in points):
+                    # Not written: a group of its own would replace those of the points
+                    if "" in points:
+                        groups.append(tag)
+                else:
+                    tagged.append((prim, tag))
+                    if tag and prim.IsInstanceProxy():
+                        held.update(prim.GetPath().GetPrefixes())
             if prim.IsA(UsdGeom.PointInstancer):
                 # Its group or else its tag, also a parent's: one value, or one per point
                 primvars = UsdGeom.PrimvarsAPI(prim)
