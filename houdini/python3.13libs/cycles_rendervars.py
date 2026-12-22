@@ -5,6 +5,9 @@ here with themselves: author() after the beauty render var, then behind the rend
 order, split_products() (only with Split Render Product by Render Var), checkpoint() and deep(),
 whose products must not be split. Each reads the parameters of the LOP around it and edits the stage
 of its node.
+
+Unlocked nodes and definitions embedded in hip files keep their calls and their parameters: the four
+names must stay, and a parameter added to the LOP later must be read with a fallback.
 """
 
 import os

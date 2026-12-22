@@ -154,6 +154,7 @@ SOURCE_TYPES = [("lpe", "Light Path Expression"), ("aov", "Shader AOV"), ("primv
 DATA_TYPES = [("color3f", "Color"), ("color4f", "Color with Alpha"), ("float", "Float"),
               ("float3", "Vector")]
 
+
 def advanced_parameters(advanced_folder):
     """Add the deep output and checkpointing folders to the Advanced tab."""
     # Karma's Checkpointing parameters (names, labels, default file and frequency), but off by
