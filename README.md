@@ -104,6 +104,15 @@ changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGE
 - Curves in scenes with a Karma Render Settings LOP render as round tubes (3D Curves), like Karma: the
   LOP authors Karma's Render Curves As (default Rounded Curves), which now picks the curve shape while no Cycles
   Shape is set (before: flat ribbons). Karma's Width Scale and Fix Shadow Terminator off now apply too.
+- OpenPBR follows the OpenPBR paper more closely: a dark `specular_color` darkens the diffuse, subsurface and glass
+  under it (up to 4 %, more at grazing angles; before: it brightened them), a metal `specular_weight` above 1
+  brightens the metal, a rough coat roughens the specular under it less, and subsurface light enters through
+  `specular_ior` and `specular_roughness`.
+- Meshes with an emissive material, textured ones above all, have a different noise pattern and the same brightness:
+  the light tree estimates the emission of every triangle. Less noise where most of the texture is dark.
+- The displacement of Houdini's VEX Principled and Classic Shader scales with the object, like Karma 22.
+- With Karma's Create Separate Denoised AOVs, the beauty `C` stays noisy, like Karma; `C_denoise` is the denoised one.
+- Karma's stencil maps, light filters on geometry lights and USD `motion:blurScale` apply (before: ignored).
 
 **Compared with Blender:** lights are hidden from camera rays by default (like Karma). Light shadow color and
 shadow distance, Diffuse/Specular multipliers on lights, shutter-sampled camera optics and point lifetimes are
