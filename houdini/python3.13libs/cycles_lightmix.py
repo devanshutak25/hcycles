@@ -190,27 +190,25 @@ class LightGroups:
             return *outer[:2], None, False
         return outer
 
-    def contexts(self, box, visible=True, instancer=False):
-        """The (group, tag) that the instances around a box give, None for none. The delegate shows
-        what an invisible point instancer instances (`instancer`: for the contexts of one)."""
-        if box is None or not (visible or instancer):
+    def contexts(self, box, visible=True):
+        """The (group, tag) that the instances around a box give, None for none."""
+        if box is None or not visible:
             return set()
         if box.IsAbsoluteRootPath():
             return {(None, None)}
-        contexts = self._contexts.get((box, instancer))
+        contexts = self._contexts.get(box)
         if contexts is None:
-            contexts = self._contexts[box, instancer] = set()  # for a cycle of instancers
+            contexts = self._contexts[box] = set()  # for a cycle of instancers
             prim = self.stage.GetPrimAtPath(box)
             found = set()
             if box in self.prototypes:
                 # It renders by itself too
-                found |= self.contexts(*self._outer(prim)[2:], instancer)
+                found |= self.contexts(*self._outer(prim)[2:])
                 for parent, i in self.prototypes[box]:
-                    found |= self._compose(self.points(parent).get(i, ()), parent, True)
+                    found |= self._compose(self.points(parent).get(i, ()), parent)
             else:
                 instance = prim.GetParent()
-                if self.state(instance)[3]:
-                    found |= self._compose(self._constants(instance), instance, instancer)
+                found |= self._compose(self._constants(instance), instance)
             contexts |= found
         return contexts
 
@@ -230,8 +228,8 @@ class LightGroups:
             columns.append(column)
         return {(group, tag) for group in columns[0] for tag in columns[1]}
 
-    def _compose(self, values, prim, instancer):
-        outer = self.contexts(*self.state(prim)[2:], instancer)
+    def _compose(self, values, prim):
+        outer = self.contexts(*self.state(prim)[2:])
         return {(out_group if group is None else group, out_tag if tag is None else tag)
                 for group, tag in values for out_group, out_tag in outer}
 
