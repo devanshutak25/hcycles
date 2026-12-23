@@ -125,6 +125,22 @@ changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGE
 - Light group images of Split per LPE Tag and Light Group per Light: missing and black images are gone, and a light
   can move to another image. The beauty is unchanged.
 - A Sample Offset above 0 wins over Sample Subset (before: it depended on the order of the settings).
+- Scenes with light linking render darker, 3 % to 38 % less direct light in tests: a light that does not light every
+  object made other lights count twice (before: too bright). With three or more different links, lights that were
+  missing on an object are there, and a shadow link no longer changes the noise of a plain dome light.
+- Point instancers that are invisible, themselves or through a parent, no longer render their instances and lights.
+- Meshes that deform under motion blur keep their sharp edges (Cusp Angle) and their authored normals (before: smooth).
+- Use Camera Cull and Use Distance Cull work on instances. Instances with Cast Shadow Caustics get no Karma fake
+  caustics on top, and Karma's fake caustics settings on a point instancer reach all its prototypes. In nested point
+  instancers, points without a value of their own take the one of the outer instancer.
+- Render vars: `int` holds the right numbers (before: garbage in husk's images), `i8` and `color3i8` hold 0 to 1
+  (before: half as bright), and `ray:primid`, `ray:element` and `ray:objectid` with several channels hold the ID in
+  the first one, all like Karma. One shader AOV can be bound twice, also as float and as color (before: black, or
+  the later AOVs were wrong, and meshes without a material could be black in the beauty). An empty light path
+  expression is black.
+- Without a dome light, the background's ray visibility and light group settings work, also with Override Lighting Dome
+  Light (before: ignored).
+- Light Group per Light puts objects with an empty light group into `Rest` also below a parent with a group.
 
 **Compared with Blender:** lights are hidden from camera rays by default (like Karma). Light shadow color and
 shadow distance, Diffuse/Specular multipliers on lights, shutter-sampled camera optics and point lifetimes are
