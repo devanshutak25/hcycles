@@ -399,9 +399,12 @@ These change how existing scenes render (see also the README, [Look changes](REA
 - Render vars of type `i8` and `color3i8` were half as bright. They now hold 0 to 1, as in Karma.
 - `ray:primid` and `ray:element` were -1 or 0 everywhere in render vars with two or more channels. These and `ray:objectid`
   now hold the ID in the first channel and 0 in the others, as in Karma ([aovs.md](doc/aovs.md#karmas-aovs)).
-- Two render vars that read the same shader AOV, for example `primId` and `ray:objectid`, broke the AOVs after them. One shader
+- Two render vars that read the same shader AOV, for example `primId` and `ray:objectid`, broke the AOVs after them, and meshes
+  without a material could render black in the beauty too. One shader
   AOV bound as `float` and as a color was black in both. An AOV Output node with only a value was black in color render vars
   and is now gray.
+- The background's ray visibility and light group (`cycles:background:visibility`, `cycles:background:lightgroup`) had no effect
+  in scenes without a dome light. They now work there, also on the white world of **Override Lighting** Dome Light.
 - A render var with an empty light path expression could show another AOV. It is now black, with a warning.
 - Cycles Render Settings LOP, **Light Group per Light**: objects with an empty light group below a grouped parent could be in no
   group. They are now in `Rest`. What a hidden point instancer instances no longer adds a group image.
