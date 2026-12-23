@@ -394,6 +394,35 @@ The **Attribute**, **UV Map**, **Color Attribute**, **Normal Map** and **Tangent
 primvars by name, including Houdini's names (`Cd`, `uv`, `Alpha`, ...) and per-instance primvars of
 instancers. See [objects.md](objects.md#primvars-in-shaders).
 
+## Brushed metal
+
+The **Cycles Brushed Metal** LOP (Tab menu: **Cycles > Cycles Brushed Metal**) creates a brushed
+metal material with procedural brush lines, without image files, and assigns it to the primitives
+in **Assign To**.
+
+| Parameter | Default | Description |
+|---|---|---|
+| Material Path | `/materials/$OS` | Material to create |
+| Assign To | (empty) | Primitives that get the material. Empty: only create it |
+| Metal Color | 0.6, 0.6, 0.6 | Color of the reflection |
+| Roughness | 0.35 | Roughness of the metal |
+| Anisotropy | 0.8 | How much highlights stretch across the brush lines. 0: round highlights |
+| Brush Pattern | Linear | Linear: straight lines in the UV map. Radial: circles around the middle of the UV map (0.5, 0.5), for turned parts |
+| Brush Angle | 0 | Direction of straight lines in the UV map, in degrees: 0 along U, 90 along V |
+| Line Scale | 200 | About how many brush lines there are across the UV map |
+| Line Strength | 0.5 | How much the lines change the roughness and tilt the surface. 0: no visible lines |
+
+- **UVs:** the lines and the highlight direction follow the object's default UV map. For the
+  Radial pattern project the UVs flat along the axis of the part, with the axis at 0.5, 0.5.
+  Without UVs the metal has no lines and round highlights. Curves have round highlights as well.
+- **Far from the camera** many lines share a pixel and average out to a smooth surface with the
+  same stretched highlight. If a render with few samples is noisier there, lower Line Strength or
+  Line Scale.
+- For textures or other changes, build your own network: the Tangent node of a Cycles material
+  gives the UV direction (UV Map), or circles around the middle of the object's bounding box
+  (Radial), not around the middle of the UV map. The Metallic and Principled BSDFs stretch the
+  highlight **along** the tangent, so it has to run across the brush lines.
+
 ## UsdPreviewSurface
 
 UsdPreviewSurface materials are translated to a Principled BSDF, UsdUVTexture to an Image Texture
