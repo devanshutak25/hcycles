@@ -191,6 +191,17 @@ install(CODE "
     message(WARNING \"cyclesworld2hda.py failed with exit code \${_world_result}\")
   endif()
 
+  message(STATUS \"Generating Cycles Brushed Metal LOP\")
+  execute_process(
+    COMMAND \"${HYTHON_EXECUTABLE}\"
+            \"${CMAKE_CURRENT_SOURCE_DIR}/src/cyclesbrushedmetal2hda.py\"
+            --hda-install-dir \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\"
+    RESULT_VARIABLE _brushed_result
+  )
+  if(NOT _brushed_result EQUAL 0)
+    message(WARNING \"cyclesbrushedmetal2hda.py failed with exit code \${_brushed_result}\")
+  endif()
+
   message(STATUS \"Generating Cycles Cryptomatte Properties COP\")
   execute_process(
     COMMAND \"${HYTHON_EXECUTABLE}\"
