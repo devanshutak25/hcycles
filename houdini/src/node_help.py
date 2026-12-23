@@ -284,6 +284,8 @@ def markdown(nodes, layouts):
 
 def node_params(node_data, layouts):
     """shader2hda.node_params without Houdini."""
+    if "params" in node_data:
+        return node_data["label"], [], node_data["params"]
     label, panels, params = blender_layout.node_layout(node_data, layouts, [])
     blender_layout.name_params(params)
     return label, panels, params
@@ -299,6 +301,8 @@ def main():
         nodes = [n for n in json.load(f)["nodes"]
                  if not (n["name"].startswith("convert_") or n["name"] == "output" or
                          n["name"] in blender_layout.HIDDEN_NODES)]
+    import wetness2hda  # it imports this module
+    nodes.append(wetness2hda.reference())
     with open(args.layouts) as f:
         layouts = json.load(f)
     with open(args.markdown, "w", newline="\n", encoding="utf-8") as f:

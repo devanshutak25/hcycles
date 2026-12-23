@@ -169,6 +169,18 @@ install(CODE "
     message(WARNING \"script2hda.py failed with exit code \${_script_result}\")
   endif()
 
+  # After the shader nodes: this one is made of them.
+  message(STATUS \"Generating Cycles Wetness node\")
+  execute_process(
+    COMMAND \"${HYTHON_EXECUTABLE}\"
+            \"${CMAKE_CURRENT_SOURCE_DIR}/src/wetness2hda.py\"
+            --hda-install-dir \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\"
+    RESULT_VARIABLE _wetness_result
+  )
+  if(NOT _wetness_result EQUAL 0)
+    message(WARNING \"wetness2hda.py failed with exit code \${_wetness_result}\")
+  endif()
+
   message(STATUS \"Generating Cycles Sun & Sky LOP\")
   execute_process(
     COMMAND \"${HYTHON_EXECUTABLE}\"
