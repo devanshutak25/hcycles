@@ -44,7 +44,7 @@ yet. They are expected to work as described; report what you find.
 | [osl.md](osl.md) | Open Shading Language: the render setting, the Cycles Script node, Houdini's OSL nodes |
 | [lights.md](lights.md) | USD lights, intensities, per-light settings, light and shadow linking, dome lights |
 | [world.md](world.md) | World and environment shaders |
-| [cameras.md](cameras.md) | Camera settings: panoramic cameras, aperture blades, rolling shutter, exposure |
+| [cameras.md](cameras.md) | Camera settings: panoramic cameras, aperture blades, rolling shutter, exposure, glass with rain, frost and dirt in front of the camera |
 | [objects.md](objects.md) | Per-object settings, primvars in shaders, instances, implicit shapes, curves, points, subdivision |
 | [volumes.md](volumes.md) | VDB and Houdini volumes, volume shaders and volume settings |
 | [aovs.md](aovs.md) | Render passes, light path expressions, Cryptomatte, light groups, shader and primvar AOVs |

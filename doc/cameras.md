@@ -114,6 +114,66 @@ camera rigs). Karma has no stereo camera settings to map. *Untested*
 Blender also offsets the noise pattern of each eye (seed per view): both eyes here use the same
 seed unless their Seed render settings differ.
 
+## Glass in front of the camera
+
+The **Cycles Camera Glass LOP** (Tab > Cycles) puts a pane of glass in front of a camera, with rain
+drops, frost and dirt. Connect it after the camera and set **Camera** to the camera prim. All
+patterns are procedural, no image files are used. The three amounts can be mixed; with all of them at
+0 the node adds nothing to the stage.
+
+| Parameter | Default | Description |
+|---|---|---|
+| Camera | `/cameras/camera1` | Camera that looks through the glass. The glass is a child of it, with the name of the node |
+| Distance | 0.1 | Distance of the glass from the camera, in scene units |
+| Overscan | 1.5 | How far the glass continues outside the frame on each side, in widths of the frame. The default covers images up to 4 times as wide as high or as high as wide |
+| Seed | 0 | Another arrangement of drops, frost and dirt |
+| Rain Drops: Amount, Size | 0.5, 0.04 | How much of the glass has drops, and the width of a large drop as a part of the frame's width |
+| Frost: Amount, Size | 0, 0.05 | How far the frost has grown from the edges of the frame to the middle, and the size of the crystals |
+| Dirt: Amount, Size, Color | 0, 0.05, brown | Smudges, dust and specks |
+
+- **It follows the camera:** its movement, focal length, apertures, aperture offsets and projection,
+  also when they are animated, and it stays sharp with motion blur. The drops keep their place and
+  size in the frame, also during a zoom.
+- **Near clipping:** the camera does not see anything closer than its Clipping Range. The Camera
+  LOP's default is 1, so glass at 0.1 would be cut. The node then moves the glass just behind the
+  near clipping and shows a warning. Lower the Clipping Range for closer glass.
+- **Depth of field:** the glass blurs like any object at its distance. To focus on it, set the
+  camera's Focus Distance to the distance of the glass.
+- **Only camera rays see it:** it casts no shadows, blocks no light and is not in reflections. Every
+  camera sees it, so another camera that looks at this one sees the pane too: use the node only for
+  the camera you render, or turn the glass off for the other camera's render.
+- Frost and dirt are lit by the lights of the scene, from both sides. In a dark scene they are dark.
+- Sizes are relative to the camera's Horizontal Aperture. An image that is wider than the camera's
+  aspect ratio shows more of the glass.
+- Amounts and sizes can be animated, for example to let the frost grow. The drops do not run down
+  the glass.
+- Karma renders nothing in place of the glass. Houdini's OpenGL viewport should not show it either: its
+  purpose is `render` (*untested*).
+- Panoramic cameras are not covered (the node warns). A camera inside an instance cannot have a glass.
+  If the camera prim is invisible, so is the glass (the node warns).
+
+**Render passes.** The drops and the frost bend the camera ray with a Ray Portal BSDF, which Cycles
+treats like transparency. The ray stays a camera ray, so the scene behind is in the same passes as
+without the glass (not in the transmission passes), and objects hidden from the camera stay hidden:
+
+| Pass | With the glass |
+|---|---|
+| Alpha | The alpha of the scene, seen through the drops. Dirt, frost and the rims of the drops add the share of the light that they block |
+| Depth, position, IDs (first sample) | The scene, bent by the drops. Under frost and dirt a pixel holds either the scene or the glass, by chance: the more they block, the more pixels have the glass |
+| Normal, UV, vector (motion) | The scene. Where frost or dirt block more than the Alpha Threshold (0.5), the glass. Normals and UVs under frost and dirt are weaker by the share that they block |
+| Cryptomatte | The scene, and the glass with the share that it blocks |
+| Refracted Cryptomatte | The same, but the background seen through the glass has the ID of the glass. The normal layers see through the glass already: use those |
+
+For clean data passes, render them separately with the three amounts at 0: that is the scene without
+the glass.
+
+**Bounce limits:** the glass uses one of the **Transparent** bounces of the render settings, whatever is
+on it. With a limit of 0 or 1 the surfaces behind the glass are black. A scene that needs all of
+its transparent bounces (hair cards, leaves) needs one more.
+
+**Noise:** frost and smudges blur what is behind them with random directions. Small bright lamps behind
+them need more samples or a denoiser.
+
 ## Limits
 
 - Changing a Cycles camera setting while the viewport renders does not update the render yet:
