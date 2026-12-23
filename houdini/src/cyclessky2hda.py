@@ -126,6 +126,12 @@ def sun_angles(node):
     # (north) is -Z.
     rotation = azimuth - 90.0
     return math.radians(elevation), math.radians(rotation)
+
+
+def wind_velocity(speed, direction):
+    """Wind in units per second from the compass direction (degrees) it blows toward."""
+    return (speed * math.sin(math.radians(direction)), 0.0,
+            -speed * math.cos(math.radians(direction)))
 '''
 
 
@@ -154,7 +160,11 @@ def shader(name, node_id, inputs, parent=material_path):
     s = UsdShade.Shader.Define(stage, parent + "/" + name)
     s.CreateIdAttr(node_id)
     for input_name, value_type, value in inputs:
-        s.CreateInput(input_name, value_type).Set(value)
+        socket = s.CreateInput(input_name, value_type)
+        if isinstance(value, UsdShade.Output):
+            socket.ConnectToSource(value)
+        else:
+            socket.Set(value)
     return s
 
 
@@ -204,9 +214,64 @@ if top.evalParm("sunlight"):
 if top.evalParm("fog"):
     fog_path = top.evalParm("fogpath")
     fog_material = UsdShade.Material.Define(stage, fog_path + "_material")
+    density = top.evalParm("fogdensity")
+    falloff = top.evalParm("fogfalloff")
+    noise_amount = top.evalParm("fognoise")
+
+    def node(name, node_id, inputs, output, output_type=T.Float):
+        return shader(name, node_id, inputs, parent=fog_path + "_material").CreateOutput(
+            output, output_type)
+
+    def math_node(name, math_type, *values):
+        return node(name, "cycles_math", [("math_type", T.String, math_type)] + [
+            ("value%d" % (i + 1), T.Float, value) for i, value in enumerate(values)], "value")
+
+    # World space: moving the box does not move the fog.
+    if falloff > 0 or noise_amount > 0:
+        position = node("position", "cycles_geometry", [], "position", T.Point3f)
+    if falloff > 0:
+        # density * exp(-max(height above the ground, 0) / falloff)
+        height = node("height", "cycles_separate_xyz", [("vector", T.Vector3f, position)], "y")
+        exponent = math_node("exponent", "multiply_add", height, -1.0 / falloff,
+                             top.evalParm("fogground") / falloff)
+        below = math_node("below_ground", "minimum", exponent, 0.0)
+        density = math_node("height_density", "multiply",
+                            math_node("falloff", "exponent", below), density)
+    if noise_amount > 0:
+        speed = top.evalParm("fogwindspeed")
+        if speed != 0:
+            # The offset is linear in time: far apart time samples move the noise at every frame,
+            # without a cook per frame. The one at 0 keeps the interpolation precise.
+            velocity = top.hdaModule().wind_velocity(
+                speed, top.evalParm("fogwinddirection") + top.evalParm("northoffset"))
+            wind = shader("wind", "cycles_vector_math", [
+                ("math_type", T.String, "subtract"),
+                ("vector1", T.Vector3f, position),
+            ], parent=fog_path + "_material")
+            offset = wind.CreateInput("vector2", T.Vector3f)
+            for frame in (-1000000, 0, 1000000):
+                seconds = frame / stage.GetTimeCodesPerSecond()
+                offset.Set(tuple(v * seconds for v in velocity), frame)
+            position = wind.CreateOutput("vector", T.Vector3f)
+        noise = node("noise", "cycles_noise_texture", [
+            ("vector", T.Point3f, position),
+            ("scale", T.Float, 1.0 / top.evalParm("fognoisesize")),
+            ("detail", T.Float, top.evalParm("fognoisedetail")),
+        ], "fac")
+        # The noise is symmetric around 0.5, mostly within 0.3 to 0.7: a factor around 1 keeps
+        # the average density.
+        breakup = node("breakup", "cycles_map_range", [
+            ("range_type", T.String, "smoothstep"),
+            ("value", T.Float, noise),
+            ("from_min", T.Float, 0.3),
+            ("from_max", T.Float, 0.7),
+            ("to_min", T.Float, 1.0 - noise_amount),
+            ("to_max", T.Float, 1.0 + noise_amount),
+        ], "result")
+        density = math_node("noise_density", "multiply", breakup, density)
     fog = shader("fog", "cycles_scatter_volume", [
         ("color", T.Color3f, top.evalParmTuple("fogcolor")),
-        ("density", T.Float, top.evalParm("fogdensity")),
+        ("density", T.Float, density),
         ("anisotropy", T.Float, top.evalParm("foganisotropy")),
     ], parent=fog_path + "_material")
     fog_material.CreateOutput("cycles:volume", T.Token).ConnectToSource(
@@ -372,6 +437,32 @@ def parameters():
     fog.addParmTemplate(float_parm(
         "foganisotropy", "Anisotropy", 0.0, -1, 1, "Scattering direction: negative back, "
         "positive forward.", strict_low=True, strict_high=True, disable_when="{ fog == 0 }"))
+    fog.addParmTemplate(float_parm(
+        "fogfalloff", "Height Falloff", 0.0, 0, 200, "Thins the fog out with height (+Y): full "
+        "density up to the Ground Height, 37 % one Height Falloff above it, 5 % three above it. "
+        "0 is off (the same density everywhere).", strict_low=True, disable_when="{ fog == 0 }"))
+    fog.addParmTemplate(float_parm(
+        "fogground", "Ground Height", 0.0, -100, 100, "World height (Y) where the Height Falloff "
+        "starts.", disable_when="{ fog == 0 } { fogfalloff == 0 }"))
+    no_noise = "{ fog == 0 } { fognoise == 0 }"
+    fog.addParmTemplate(float_parm(
+        "fognoise", "Noise Amount", 0.0, 0, 1, "Breaks the fog up into patches: 0 is even fog, 1 "
+        "has clear gaps and patches of twice the Density. The average density stays about the "
+        "same.", strict_low=True, strict_high=True, disable_when="{ fog == 0 }"))
+    fog.addParmTemplate(float_parm(
+        "fognoisesize", "Noise Size", 50.0, 0.001, 500, "Size of the patches, in scene units.",
+        strict_low=True, disable_when=no_noise))
+    fog.addParmTemplate(float_parm(
+        "fognoisedetail", "Noise Detail", 2.0, 0, 15, "Layers of finer noise in the patches. "
+        "More is slower.", strict_low=True, strict_high=True, disable_when=no_noise))
+    fog.addParmTemplate(float_parm(
+        "fogwindspeed", "Wind Speed", 0.0, 0, 50, "Moves the noise over time, in scene units per "
+        "second. Do not animate it: the noise would jump.", strict_low=True,
+        disable_when=no_noise))
+    fog.addParmTemplate(float_parm(
+        "fogwinddirection", "Wind Direction", 90.0, 0, 360, "Compass direction the wind blows "
+        "toward in degrees, like Azimuth: 0 north (-Z), 90 east (+X).",
+        disable_when=no_noise + " { fogwindspeed == 0 }"))
     group.append(fog)
     return group
 
@@ -440,7 +531,8 @@ def main():
          "See %s." % node_help.manual_link("World and environment shaders", "world.md")]), log)
     definition.save(hda_path)
 
-    # Check the authored light, material and sun angles.
+    # Check the authored light, material, sun angles and fog.
+    from pxr import Gf, UsdGeom, UsdShade
     hou.hda.installFile(hda_path, change_oplibraries_file=False)
     test = stage.createNode(NODE_TYPE)
     test.parm("elevation").set(30.0)
@@ -464,6 +556,32 @@ def main():
     fog_box = usd.GetPrimAtPath("/fog/%s" % test.name())
     if not fog_box or fog_box.GetTypeName() != "Cube":
         raise RuntimeError("Fog box not created")
+    # Fog without height falloff and noise is one shader with a constant density.
+    fog_material = "/fog/%s_material" % test.name()
+
+    def fog_shaders():
+        return sorted(p.GetName() for p in test.stage().GetPrimAtPath(fog_material).GetChildren())
+
+    if fog_shaders() != ["fog"]:
+        raise RuntimeError("Constant fog has more shaders: %s" % fog_shaders())
+    test.parm("fogfalloff").set(20.0)
+    test.parm("fogwindspeed").set(5.0)
+    if fog_shaders() != ["below_ground", "exponent", "falloff", "fog", "height",
+                         "height_density", "position"]:
+        raise RuntimeError("Height falloff shaders: %s" % fog_shaders())
+    test.parm("fognoise").set(1.0)
+    usd = test.stage()
+    for prim in usd.GetPrimAtPath(fog_material).GetChildren():
+        for shader_input in UsdShade.Shader(prim).GetInputs():
+            if not shader_input.GetAttr().HasValue() and not shader_input.HasConnectedSource():
+                raise RuntimeError("%s has no value" % shader_input.GetAttr().GetPath())
+    # Wind toward the east: 5 units per second along +X, without a cook per frame.
+    wind = usd.GetPrimAtPath(fog_material + "/wind").GetAttribute("inputs:vector2")
+    moved = wind.Get(1 + 2 * hou.fps()) - wind.Get(1)
+    if (moved - Gf.Vec3f(10, 0, 0)).GetLength() > 1e-3:
+        raise RuntimeError("Wind moves the noise by %s in two seconds" % moved)
+    if test.isTimeDependent():
+        raise RuntimeError("Wind makes the node cook on every frame")
     test.parm("sunlight").set(True)
     sun = test.stage().GetPrimAtPath("/lights/%s_sun" % test.name())
     if not sun or sun.GetTypeName() != "DistantLight":
@@ -474,7 +592,6 @@ def main():
     if test.parm("sunsize").isDisabled():
         raise RuntimeError("Sun Size is disabled while the Distant Light uses it")
     test.parm("sundisc").set(True)
-    from pxr import Gf, UsdGeom
     to_sun = UsdGeom.Xformable(sun).ComputeLocalToWorldTransform(0).TransformDir(Gf.Vec3d(0, 0, 1))
     # Elevation 30, azimuth 90 (east): toward (cos 30, sin 30, 0).
     if (to_sun - Gf.Vec3d(math.cos(math.radians(30)), 0.5, 0)).GetLength() > 1e-4:
