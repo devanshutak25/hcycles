@@ -136,7 +136,9 @@ Limits of the expressions:
 - No `S` (specular) event: sharp mirrors and glass are `G`, as in Karma, so `<TS>`, `<RS>` and
   `CSL` never match and render black, as in Karma (Cycles also warns). Subsurface scattering is
   one `TD` event, entry and exit together, as in Karma.
-- Expressions that do not parse render black, with a warning.
+- Expressions that do not parse render black, with a warning. So do empty ones, also after a prefix
+  (`shadow;`), empty groups, 0 or more than 1024 repetitions of an event, and more than 256 groups in
+  one expression.
 - `unoccluded;X` is the light as if nothing cast shadows; in shadows it is noisier than X (only
   light samples see a light behind a blocker). `shadow;X` is Karma's `1 - X / unoccluded;X` per
   color channel: 0 where lit, 1 in full shadow, 0 where nothing is lit.
@@ -340,6 +342,7 @@ the beauty. Notes:
   itself; a warning names it.
 - An empty Light Group on an object is no group: it goes into `Rest`. Empty values of a point
   instancer do too, at every time sample.
+- Lights and objects that only show as instances of a hidden point instancer give no group.
 - Groups, tags and prototype indices can be animated. The images are the same for all frames: every group
   that a light is in at some time gets one. A group on a prim that is empty at some times only stays as it
   is; a warning names the prim.
@@ -466,8 +469,12 @@ the color conversion reason given under [Cryptomatte](#cryptomatte). When writin
 `driver:parameters:aov:husk:name` on the render var for the layer name; the Cycles Render
 Settings LOP does this for you.
 
-The 8-bit and 16-bit integer formats (`color3u8`, `color3u16` and the like) hold 0 to 1; values outside
-are clamped. For depth, IDs and values above 1 use `half` or `float`.
+The 8-bit and 16-bit integer formats (`color3u8`, `color3i8`, `color3u16` and the like) hold 0 to 1; values
+outside are clamped. For depth, IDs and values above 1 use `half`, `float` or `int`. An `int` render var
+holds the ID, or the value without its fraction (depth 4.8 is 4), and above 10000 the nearest integer.
+
+The same shader AOV can be bound more than once, also as `float` and as a color: the `float` render var then
+reads the first channel of the color. An AOV Output node with only a value gives gray in a color render var.
 
 ## Karma's AOVs
 
@@ -482,7 +489,7 @@ of its render vars as it can:
 | `ray:primid` | Polygon index of meshes, like Karma. The background, and curves and points (Karma: the curve or point index), are -1, also in float images (the Karma LOP's format for it). Karma writes 0 for the background, the same as polygon 0. Pixels on polygon edges and silhouettes hold an average of the IDs, rounded |
 | `ray:element` | Polygon index of meshes and instances like `ray:primid`, 0 for curves, points and the background, like Karma |
 | `ray:hituv` | Face parameters, like Karma: (s, t) over quads from corner 0 (0, 0) to corner 2 (1, 1), the weights of vertex 1 and 2 on triangles, (0, position along the whole curve) on curves, 0 on points and the background. Exact on parallelogram quads, close on other quads; polygons with more than 4 sides get their own approximate parameters |
-| `ray:objectid` | Object index (Hydra's per-gprim `primId`), -1 for the background. Karma's values are its own IDs, so they differ |
+| `ray:objectid` | Object index (Hydra's per-gprim `primId`), -1 for the background. Karma's values are its own IDs, so they differ. In render vars with several channels, `ray:primid`, `ray:element` and `ray:objectid` hold the ID in the first channel and 0 in the others, like Karma |
 | `ray:motionvector` | Motion vectors from the Cycles Vector pass: the screen displacement in pixels (y up, z 0) from shutter open to close of the camera, like Karma. With Cycles Motion Blur off (when not set, it is on while the shutter is open: turn off Karma's Enable Motion Blur, `disableMotionBlur`) the image renders sharp like Karma's Image Blur off and Cycles takes the motion from the previous and next frame, so motion that changes speed within a frame differs from Karma's. With motion blur on, the motion over the shutter. Pixels on an edge hold the whole vector of the surface (Karma's hold it times the coverage) |
 | `holdouts;shadow;CDL` (Add Holdout Shadows To Beauty) | Rendered by the light path expression engine, like `shadow;` expressions: how much of the light the shadow takes from holdout (Background and Matte) objects, for each color channel. With the Karma LOP's toggle the beauty alpha keeps the shadows too (Cycles' approximate shadow catcher, at Holdout Shadow Alpha 1). Karma's full shadow is 0.993, not 1. The per-tag form and the other `holdout;` expressions work too, see [Light Path Expressions](#light-path-expressions) |
 | `ray:hitdist` | Distance (stage units) from the camera to the hit, also in front of the near clip plane where Cycles starts camera rays. Depth of field (the lens offset) is ignored |

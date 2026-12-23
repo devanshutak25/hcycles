@@ -92,8 +92,9 @@ Matte makes the object a Holdout, Background a Shadow Catcher.
 | Use Camera Cull | `primvars:cycles:object:use_camera_cull` | Off | Allow this object and its instances to be culled by Simplify's Camera Culling (final renders) |
 | Use Distance Cull | `primvars:cycles:object:use_distance_cull` | Off | Allow this object and its instances to be culled by Simplify's Distance Culling (final renders) |
 
-Each instance of a point instancer is tested on its own bounding box. Per-instance values of
-native instances are not read (the instanceable prim's value applies). Lights are never culled.
+Each instance is tested on its own bounding box. Both settings also work on instanceable prims and
+point instancers, and per point. While Simplify culls something, prototypes with these settings render
+as one object per instance, not as an instance array. Lights are never culled.
 
 ### Visibility > Caustics
 
@@ -158,9 +159,12 @@ prototype's value wins, like for shader primvars). Karma's LPE Tag works the sam
 Cycles Light Group wins over it. A setting on a point instancer applies to all its instances, also
 when the prototypes are elsewhere in the stage, and per-point values apply to single instances.
 Karma's Render Visibility, Holdout Mode, Dielectric Priority and Fix Shadow Terminator work the same
-way; a Cycles setting wins over them, also for motion blur. Turning motion blur off, with Karma's or
-Cycles' setting, needs the same value on all instances of a prototype: instances that differ all keep
-their blur. It can also be set on an outer instancer, or per point.
+way. A Cycles setting wins over a Karma one, also when the Karma one is on the prototype and the Cycles
+one on its instances, or the other way round. Between two settings of the same kind, the one closer to
+the geometry wins: the prim, then its instancer, then the outer instancers.
+Turning motion blur off, with Karma's or Cycles' setting, needs the same value on all instances of a
+prototype: instances that differ all keep their blur. It can also be set on an outer instancer, or per
+point.
 
 ### Gaussian Splats
 
@@ -188,7 +192,7 @@ setting of the same object is not authored:
 | Instance Time Samples | `primvars:karma:object:instance_samples` (on a point instancer) | Motion samples of the instances. *Untested* |
 | Render Curves As | `primvars:karma:object:curve_style` | Shape of the object's curves, see [Curves](#curves). |
 | Render Points As | `primvars:karma:object:point_style` | Shape of the object's points, see [Points](#points). |
-| Cusp Angle | `primvars:karma:object:cuspangle` | Polygon meshes without normals: edges whose faces turn more than this angle (degrees, default 60) are sharp, the rest is smooth; 0 = faceted. Per object only (not the render settings default) |
+| Cusp Angle | `primvars:karma:object:cuspangle` | Polygon meshes without normals: edges whose faces turn more than this angle (degrees, default 60) are sharp, the rest is smooth; 0 = faceted. Under motion blur, a deforming mesh is cusped at each motion step. Per object only (not the render settings default) |
 | Width Scale | `primvars:karma:object:width_scale` | Multiplies the radii of curves and points (not Gaussian splats). |
 | Trace sets | `primvars:karma:object:custom_tracesets`, `primvars:karma:object:tracesets` | The trace sets the object belongs to (names separated by spaces, tabs or commas), for the trace set of Karma AO, Distance and Rounded Edge nodes (see [materials.md](materials.md#materialx-and-karma-materials)). Used on the CPU and on OptiX with SVM shading; other devices and OSL ignore them (see below). Instances take the prototype's sets. Karma's other form works too: a USD collection named `karma:traceset:<name>` on any prim (the Collection LOP's default prim is `/collections`; Collection Name `karma:traceset:roundedge` makes the set `roundedge`) puts the geometry in it into set `<name>`. As in Karma, the sets from collections replace the prim's own `karma:object:custom_tracesets`. |
 | SSS Trace Set | `primvars:karma:object:sss_traceset` | The trace set that subsurface scattering of the object traces against; the object itself is always included (self hits kept). CPU and OptiX only; elsewhere subsurface scattering traces the object itself. |
@@ -258,6 +262,10 @@ levels, the prototype's own primvar wins, then the innermost instancer, like in 
 per-instance `displayColor` (or `Cd`) also gives each instance its Object Info color.
 
 Instance primvars are stored only for the names that shaders read.
+
+**Hidden instancers:** when a point instancer is invisible, itself or through a parent, its instances
+are hidden from the camera, reflections, shadows and light, and lights that it instances are off.
+Karma hides the objects too, but keeps the light of sphere lights.
 
 ## Implicit shapes
 

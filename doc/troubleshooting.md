@@ -198,8 +198,10 @@ Houdini's teardown) also in plain Houdini without Cycles.
 
 ### husk exits with 0xC0000409 after "Saved Image"
 
-With `-j 1` or `-j 2`, husk may exit with 0xC0000409 on some scenes after it printed "Saved Image".
-The image is written completely. The crash is in USD's exit handlers and happens with Karma too.
+With a thread limit (most often with `-j 1` or `-j 2`), husk may end with 0xC0000409 after it printed
+"Saved Image". The image is complete. The fault is in how Houdini and USD end the process. With Cycles
+hdCycles works around it. With Karma it still happens: leave out `-j`, or set the environment variable
+`WORK_SYNCHRONIZE_ASYNC_DESTROY_CALLS=1`.
 
 ### Renders differ with another renderer's package installed
 

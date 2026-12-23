@@ -74,8 +74,9 @@ folder.
   settings draw no lines there (their outputs are 0). OSL is a render setting for the whole scene, so
   this affects every material, not only the ones with a Script node. Use SVM (OSL off) for these
   nodes on the GPU; on the CPU they work with OSL. Blender has the same limit.
-- **The first OptiX render compiles every OSL shader** of the scene and can take minutes for scenes
-  with many materials. Later renders are faster.
+- **The first OptiX render compiles every OSL shader** of the scene and can take minutes, on a
+  busy computer much longer: one large kernel compiles on a single thread. This happens once per hdCycles
+  version, and again for scenes with other features (curves, motion blur). Later renders are faster.
 - The **Color Attribute** node gives a different result than SVM when the geometry has no color
   attribute (Blender behaves the same way).
 - Builds from source need an OSL that is built against Houdini's OpenImageIO; see

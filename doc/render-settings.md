@@ -349,11 +349,12 @@ Fresnel Darken (`fakecausticsfresneldarken`). Each value comes from the object's
 (`primvars:karma:object:<name>`, Render Geometry Settings), else the material's Karma Material
 Properties (`inputs:karma:<name>` on its surface shader), else the render settings
 (`karma:object:<name>`), else Karma's default. Karma's fake caustics properties can also be set per
-instance (point instancer instance primvars, or primvars on native instances); Enable Caustics per
-instance renders that instancer as one object per instance. Karma's Render Settings LOP always writes Enable
-Caustics, so in the `karma` mode that one alone does not turn fake caustics on. Objects with Cast
-Shadow Caustics (MNEE) get no fake caustics unless their own Enable Caustics is authored: MNEE
-already casts their shadow caustics. Fake caustics need transparent shadows (a material with
+instance (point instancer instance primvars, or primvars on native instances);
+Enable Caustics values that differ between the instances render that instancer as one object per
+instance. Karma's Render Settings LOP always writes Enable Caustics, so in the `karma` mode that one alone does not turn fake caustics on. Objects with Cast
+Shadow Caustics (MNEE) get no fake caustics unless Enable Caustics is authored on the same prim: MNEE
+already casts their shadow caustics. When one of the two is on the geometry and the other on its
+instances, Cast Shadow Caustics wins. Fake caustics need transparent shadows (a material with
 `use_transparent_shadow` off has none). Rays after a diffuse bounce see the glass as the same
 fake transparency, so no light adds a path traced caustic on top (Refractive need not be off). The
 object values are read on meshes; curves and points are *untested*. Changing the mode or a Karma
