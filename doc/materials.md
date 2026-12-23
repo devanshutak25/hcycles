@@ -400,8 +400,8 @@ Wetness, Puddles and the other inputs can be textures. The noise and the rings a
 on a moving object they stay in place while the object moves through them.
 
 The node is a digital asset made of other Cycles nodes, and is written to USD as a node graph of
-them. It was tested on the CPU (SVM and OSL) and on the GPU with OptiX (SVM). A feature whose
-amount is the constant 0 costs no render time, and with Wetness and Puddles at 0 the render is
+them. It was tested with SVM and OSL, on the CPU and on the GPU with OptiX. The nodes of a feature
+whose amount is the constant 0 are dropped from the shader, and with Wetness and Puddles at 0 the render is
 identical to the one without the node. To change the network, use **Allow Editing of Contents**.
 
 ### Geometry node: Pointiness and Random Per Island
