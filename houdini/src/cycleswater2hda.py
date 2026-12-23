@@ -318,6 +318,9 @@ def check(node):
     expect(value("foam_primvar", "attribute") == "cusp", "Foam does not read the primvar")
     prim = node.stage().GetPrimAtPath("/water")
     expect(not prim.GetRelationship("material:binding"), "Assigned without a pattern")
+    node.parm("primpattern").set("/nothing")
+    node.cook(True)
+    expect(node.warnings(), "No warning about a pattern without primitives")
     node.parm("primpattern").set("/water")
     targets = node.stage().GetPrimAtPath("/water").GetRelationship("material:binding").GetTargets()
     expect([str(t) for t in targets] == [path], "Material not assigned: %s" % targets)
@@ -390,6 +393,8 @@ def main():
     definition.addSection("Tools.shelf", TOOL_XML)
     definition.addSection("PythonModule", MODULE)
     definition.setExtraFileOption("PythonModule/IsPython", True)
+    # Shows its warning about a pattern without primitives on this node.
+    definition.addSection("MessageNodes", "assign")
     definition.setExtraFileOption("UnlockOnCreate", False)
     node_help.add_help(definition, lambda: node_help.hda_wiki(
         definition, LABEL, "lop", "A water material with presets for sea, pool and river.",
