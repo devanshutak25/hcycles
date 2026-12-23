@@ -160,6 +160,14 @@ with a Sky Texture through a Background shader, like Blender's default sky setup
 | Fog Path | `/fog/$OS` | The fog box (its material is `<path>_material`). An existing prim at this path becomes the box, and its transform is replaced by Center |
 | Size, Center | 1000, (0, 0, 0) | The fog box, in scene units. Keep the camera and the scene inside it |
 | Color, Density, Anisotropy | 0.8, 0.002, 0 | The Volume Scatter shader of the fog; density per scene unit |
+| Height Falloff | 0 | Thins the fog out with height: full density up to the Ground Height, 37 % one Height Falloff above it, 5 % three above it. 0 is off |
+| Ground Height | 0 | World height (Y) where the falloff starts |
+| Noise Amount | 0 | Breaks the fog up into patches. 0 is even fog, 1 has clear gaps and patches of twice the Density; the average density stays about the same |
+| Noise Size, Noise Detail | 50, 2 | Size of the patches in scene units; layers of finer noise in them |
+| Wind Speed | 0 | Moves the noise, in scene units per second |
+| Wind Direction | 90 | Compass direction the wind blows **toward**, like Azimuth (0 north, 90 east; North Offset turns it too) |
+
+See [Height fog, ground mist and wind](#height-fog-ground-mist-and-wind) for settings and cost.
 
 **Compass:** north is **-Z**, east **+X**, south **+Z**, west **-X** (with North Offset 0). In
 Location and Time mode the sun position comes from NOAA's solar position equations, the same as
@@ -168,6 +176,42 @@ Blender's Sun Position add-on.
 **Brightness:** a physical sky with the sun is bright. The sun disc has very high values: where
 the camera sees it, a 16-bit (half float) image overflows to infinity. Lower Strength or the film exposure, or turn
 off the Camera visibility of the dome light (its Cycles tab) and use a separate backdrop.
+
+### Height fog, ground mist and wind
+
+The falloff and the noise belong to the world, not to the box: moving or resizing the box does not
+move the fog. With Height Falloff and Noise Amount at 0 the fog is a single Volume Scatter shader
+with a constant density.
+
+Starting points for a scene in meters (box Size 1000):
+
+| Look | Density | Height Falloff | Noise Amount, Size | Anisotropy |
+|---|---|---|---|---|
+| Thin haze | 0.0025 | 60 | 0 | 0.5 |
+| Valley fog | 0.02 | 14, Ground Height a little above the valley floor | 0 | 0.3 |
+| Drifting ground mist | 0.02 | 12 | 1, 60 (Detail 4), Wind Speed 2 to 20 | 0 |
+
+- **Density:** light is down to 37 % after 1 / Density units, so 0.02 hides things about 100 units
+  away. Raise Render Settings > Light Paths > Max Bounces > Volume above 0 for thick fog, which is
+  too dark with single scattering.
+- **Wind** moves the noise at a constant speed in one direction, also in husk sequences, without a
+  cook per frame. The noise only slides, it does not change shape. Do not animate Wind Speed or Wind
+  Direction: the noise would jump. Playback in the viewport and motion blur of the noise are
+  *untested*.
+- **Cost:** in a test valley (960 x 540, RTX 4090, Density 0.004, volume bounces 3) one sample took
+  2.8 ms without fog, 11.6 ms with even fog, 8.9 ms with height falloff, 14.8 ms with noise and
+  10 ms with both. Height falloff added no noise to the image at equal samples; Noise Amount 0.8 on
+  its own had about 1.3 times the noise of even fog, so it needs about 1.6 times the samples.
+  Together with Height Falloff it cost almost nothing. Jackknife Transmittance did not help here.
+- **Box size:** Cycles looks up the density range of uneven fog in 128 steps along each side of the
+  box. Keep the box only as large as needed, and Height Falloff and Noise Size above about 1/100 of
+  its Size.
+- **Biased volumes** (Render Settings > Volumes) step through uneven fog in 1/10 of the box Size,
+  which is too coarse for a low fog layer: light through a layer with Height Falloff 20 in the
+  default box was 5 % too bright. Volume Step Rate 0.1 is right. The default unbiased mode needs no
+  such setting and had less noise at equal samples.
+- In deep output, uneven fog with nothing behind it is one sample at its start, even fog is cut into
+  slices.
 
 ## Karma Physical Sky
 
