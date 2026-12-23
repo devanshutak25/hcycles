@@ -56,7 +56,7 @@ yet. They are expected to work as described; report what you find.
 ## Help in Houdini
 
 Press **F1** on a Cycles node (a Cycles shader node, the Cycles Script node, a Cycles Script node
-with a loaded shader, or the Cycles Render Settings, World and Sun & Sky LOPs), or click the **?**
+with a loaded shader, or the Cycles Render Settings, World, Sun & Sky and Water LOPs), or click the **?**
 in its parameter pane, to open its help page in Houdini's help browser. The pages are written into
 the nodes' HDAs when the plugin is installed and list every parameter with its default, limits and
 choices; each page links to its chapter of this manual online. The help of the Cycles shelf tools

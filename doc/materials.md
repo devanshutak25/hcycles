@@ -1001,6 +1001,68 @@ it into a Cycles shader graph.
 To see what the delegate receives, set the environment variable `HD_CYCLES_MTLX_DEBUG=1`; each
 MaterialX document is then printed to the console.
 
+## Water
+
+The **Cycles Water** LOP (Tab menu: **Cycles > Cycles Water**) creates a Cycles water material and,
+when **Assign To** is not empty, assigns it to those primitives. It uses ordinary Cycles nodes: a
+Principled BSDF with IOR 1.333, Volume Coefficients for the color by depth, a noise bump for the
+ripples and a white Diffuse BSDF for the foam.
+
+| Preset | Body | Water Color at Color Distance | Murkiness | Roughness | Ripples (height, size) | Foam |
+|---|---|---|---|---|---|---|
+| Sea | Deep | 0.17, 0.7, 0.86 at 5 | 0.02 | 0.05 | 0.02, 0.5 | 1 |
+| Pool | Volume | 0.55, 0.89, 0.97 at 2 | 0 | 0 | 0.02, 0.6 | 0 |
+| River | Volume | 0.45, 0.48, 0.3 at 1 | 0.3 | 0.02 | 0.02, 0.3 | 1 |
+
+Choosing another preset sets these values, except the ones you changed (also expressions and
+keyframes). **Reset to Preset** sets all of them. A script that sets `preset` must press it too:
+`node.parm("preset").pressButton()`. All lengths are in scene units; the presets are for a scene
+in meters.
+
+| Parameter | Name | Description |
+|---|---|---|
+| Material Path | `materialpath` | The material to create, `/materials/$OS` by default |
+| Assign To | `primpattern` | Primitives that get the material. Empty: only create it |
+| Body | `body` | Volume or Deep, see below |
+| Water Color, Color Distance | `color`, `colordistance` | White light has this color after this distance in the water. Half the distance gives the square root of the color, twice the distance its square |
+| Murkiness | `murkiness` | Light scattered per scene unit by particles, the same in all directions. 0 is clear |
+| Roughness | `roughness` | Roughness of the surface |
+| Ripples: Height, Size | `rippleheight`, `ripplesize` | Bump mapping in scene units, fixed in world space. Height 0 turns it off |
+| Ripples: Phase | `ripplephase` | Changes the ripples smoothly. They do not move on their own: use an expression such as `$T` |
+| Foam: Amount | `foam` | Coverage at the end of the range. 0 turns foam off |
+| Foam: Primvar | `foamprimvar` | Float primvar that places the foam, `cusp` by default. Without it on the geometry there is no foam |
+| Foam: Range | `foamrange` | Primvar values where foam starts and where it is full, 0.3 to 0.7 by default |
+
+### Volume or Deep
+
+- **Volume** is clear water: you see through it, and it gets its color from the length of the way
+  through the water. Use it on a closed mesh, or on an open surface that has a bottom and sides
+  behind it, such as a pool or a river bed. Murkiness above 0 needs volume bounces
+  (**Max Bounces > Volume**) for its full brightness.
+- **Deep** is for an open surface with nothing below, such as an ocean grid. Cycles drops the volume
+  on rays that leave the scene, so a Volume body has no color there. Deep is an opaque surface with
+  the color that endless water of the same Water Color and Murkiness shows from above. Things under
+  the surface are not visible.
+
+The color depth is measured in the scene: scaling the mesh does not change the water.
+
+### Foam from Houdini's ocean tools
+
+- **Ocean Evaluate SOP**: turn on **Cusp Attribute**. It writes the point attribute `cusp`, below 0 in
+  stretched water and up to 1 or more on sharp crests. The default range fits it.
+- **Ocean procedural** (Houdini Procedural: Ocean LOP): writes the primvar `cusp` when Cusp is on, and
+  `foam` when it has foam particles. It has applied its own range, gamma and intensity already, so
+  set Range to 0 and 1. The procedural binds its own materials for the full purpose, which win over
+  Assign To: turn its material assignment off (**Assign Surface Material**).
+
+### Shadows and caustics in pools
+
+Water casts an opaque shadow for direct light, and the light that reaches the bottom comes from path
+traced caustics, which are noisy with a small sun. Two settings help: **Fake Caustics** in the
+[render settings](render-settings.md#light-paths--caustics) lets the light through with a tinted
+shadow, and [Shadow Caustics](objects.md#visibility--caustics) (MNEE) computes focused light for
+lights, casters and receivers that have it on (*untested* with this material).
+
 ## Material override
 
 To check the lighting with every material replaced, for example a clay render, set **Material
