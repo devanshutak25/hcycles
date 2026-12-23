@@ -202,6 +202,17 @@ install(CODE "
     message(WARNING \"cyclesbrushedmetal2hda.py failed with exit code \${_brushed_result}\")
   endif()
 
+  message(STATUS \"Generating Cycles Water LOP\")
+  execute_process(
+    COMMAND \"${HYTHON_EXECUTABLE}\"
+            \"${CMAKE_CURRENT_SOURCE_DIR}/src/cycleswater2hda.py\"
+            --hda-install-dir \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\"
+    RESULT_VARIABLE _water_result
+  )
+  if(NOT _water_result EQUAL 0)
+    message(WARNING \"cycleswater2hda.py failed with exit code \${_water_result}\")
+  endif()
+
   message(STATUS \"Generating Cycles Cryptomatte Properties COP\")
   execute_process(
     COMMAND \"${HYTHON_EXECUTABLE}\"
