@@ -62,6 +62,11 @@ SESSION_SETTINGS = {
     "cycles:abort_missing_texture": {"type": "boolean", "default": False},
     "cycles:shading_system": {"type": "boolean", "default": False},
     "cycles:use_resolution_divider": {"type": "boolean", "default": True},
+    "cycles:navigation_resolution": {
+        "type": "menu",
+        "default": "auto",
+        "enum_values": {"auto": "Automatic", "2": "1/2", "4": "1/4", "8": "1/8"},
+    },
     "cycles:curve_shape": {
         "type": "menu",
         "default": "ribbon",
@@ -993,9 +998,17 @@ LAYOUT = [
               "Render the first samples after a change at a lower resolution, for faster "
               "feedback while navigating. Changing it restarts the render.",
               viewport=True),
+            S("cycles:navigation_resolution", "Navigation Resolution",
+              "Resolution of the viewport while you navigate or edit. Automatic lowers it only "
+              "when the scene renders too slowly for smooth feedback. The other choices always "
+              "use that resolution, and the full resolution starts about 0.25 seconds after the "
+              "last change. Changing it restarts the render.",
+              viewport=True, disablewhen="{ cycles:use_resolution_divider == 0 }"),
             S("cycles:pixel_size", "Pixel Size",
-              "Pixel size for viewport rendering, larger pixels render faster. Final renders "
-              "always use full resolution. Changing it restarts the render.",
+              "Permanently lowers the viewport resolution, also when the render is finished: 4x "
+              "stays at 1/4 of the resolution. To lower it only while you navigate, use "
+              "Navigation Resolution. Final renders always use full resolution. Changing it "
+              "restarts the render.",
               viewport=True),
         ], open=True),
         P("Memory", [

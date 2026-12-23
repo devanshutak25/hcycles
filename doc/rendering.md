@@ -370,7 +370,8 @@ camera, for camera projections and cards in Nuke), `clipNear` and `clipFar`, `fr
 **Viewport:**
 
 - Keep **Start at Low Resolution** on (Performance > Viewport): each change first renders at a
-  lower resolution, which keeps tumbling and editing responsive.
+  lower resolution when the scene is slow, which keeps tumbling and editing responsive. Set
+  **Navigation Resolution** to 1/2, 1/4 or 1/8 to always use that resolution while you navigate.
 - The viewport image updates about every 0.2 seconds. Passes that are not displayed refresh about
   0.25 seconds after a change and then once per second.
 - Use the OptiX denoiser for a clean viewport image early, with a low **Start Sample**.

@@ -132,7 +132,7 @@ LOP in your pipeline, or want to author only a few Cycles settings over existing
 
 The viewport's **Display Options** have a Cycles section, in the same tabs as the Render Settings
 LOP, with the settings that matter for interactive rendering: Device, Open Shading Language, the main sampling and denoise settings,
-the bounce limits, Curves Shape, Texture Size Limit, Motion Blur and Start at Low Resolution. The
+the bounce limits, Curves Shape, Texture Size Limit, Motion Blur, Start at Low Resolution and Navigation Resolution. The
 denoise toggle is also on the viewport toolbar. The viewport also reads the render settings prim of
 the stage (the Cycles Render Settings LOP sets itself as the default).
 
@@ -155,7 +155,7 @@ render session, and Houdini restarts the viewport render when they change (they 
 | Device, GPU Devices, Use CPU Too | `cycles:device`, `cycles:gpu_devices`, `cycles:use_cpu_too` |
 | Threads | `cycles:threads` |
 | Open Shading Language | `cycles:shading_system` |
-| Start at Low Resolution | `cycles:use_resolution_divider` |
+| Start at Low Resolution, Navigation Resolution | `cycles:use_resolution_divider`, `cycles:navigation_resolution` |
 | Curves Shape | `cycles:curve_shape` |
 | Texture Cache, Auto Generate, Cache Directory | `cycles:use_texture_cache`, `cycles:auto_texture_cache`, `cycles:texture_cache_path` |
 | Texture Size Limit | `cycles:texture_limit` |
@@ -556,7 +556,8 @@ See [world.md](world.md#viewport-lighting-buttons-and-studio-lights).
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
 | Start at Low Resolution | `cycles:use_resolution_divider` | On | Render the first samples after a change at a lower resolution, for faster feedback while navigating. Also in the viewport display options. **Restarts the render.** |
-| Pixel Size | `cycles:pixel_size` | 1x | Pixel size for viewport rendering, larger pixels render faster. Final renders always use full resolution. Choices: `1`, `2`, `4`, `8`. Also in the viewport display options. **Restarts the render.** |
+| Navigation Resolution | `cycles:navigation_resolution` | Automatic | Resolution of the viewport while you navigate or edit, with Start at Low Resolution on. Automatic lowers it only when the scene renders too slowly for smooth feedback. The other choices always use that resolution (the long side keeps at least 128 pixels), and the full resolution starts about 0.25 seconds after the last change.<!--dlss--> No effect with the DLSS denoiser.<!--/dlss--> Choices: `auto`, `2` (1/2), `4` (1/4), `8` (1/8). Also in the viewport display options. **Restarts the render.** |
+| Pixel Size | `cycles:pixel_size` | 1x | Permanently lowers the viewport resolution, also when the render is finished: 4x stays at 1/4 of the resolution. To lower it only while you navigate, use Navigation Resolution. Final renders always use full resolution. Choices: `1`, `2`, `4`, `8`. Also in the viewport display options. **Restarts the render.** |
 
 ### Performance > Memory
 
