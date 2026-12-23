@@ -380,6 +380,31 @@ These change how existing scenes render (see also the README, [Look changes](REA
   or black images, or an error on the node. The Light Mixer and Bake Light Mix missed lights below an `over` too.
 - Animated light groups and LPE tags, also per point, now get an image for every group that a light is in at some time. Bake
   Light Mix leaves lights that change their group alone and says so ([aovs.md](doc/aovs.md#light-groups)).
+- Light linking: a light that does not light every object made other lights count twice where a bounce hit them. Scenes
+  with linked lights get darker: 3 % to 38 % less direct light in test scenes ([lights.md](doc/lights.md#light-and-shadow-linking)).
+- Light linking: with three or more different links in a scene, a light could be missing on an object, or be very noisy.
+- A shadow link on one light changed the noise of an unlinked dome light of one color.
+- Point instancers hidden by visibility, their own or that of a parent, still rendered their instances, and instanced lights
+  still lit. Both are now hidden. Karma also hides the objects, but keeps the light of sphere lights
+  ([objects.md](doc/objects.md#instancing)).
+- Meshes that deform under motion blur ignored the Cusp Angle and face-varying normals, and used vertex and constant normals
+  only at the middle of the shutter.
+- **Use Camera Cull** and **Use Distance Cull** had no effect on instanceable prims and point instancers. They now work there,
+  also per point ([objects.md](doc/objects.md#visibility--culling)).
+- Instances with **Cast Shadow Caustics** got Karma's fake caustics on top of their real ones. When the Cycles setting and
+  Karma's Enable Caustics are on different prims, the Cycles one now wins ([render-settings.md](doc/render-settings.md#light-paths--caustics)).
+- Karma's fake caustics settings on a point instancer did not reach prototypes that are elsewhere in the stage.
+- Nested point instancers: an object setting with fewer values than points hid the setting of the outer instancer.
+- Render vars of type `int` held wrong numbers in the images that husk writes.
+- Render vars of type `i8` and `color3i8` were half as bright. They now hold 0 to 1, as in Karma.
+- `ray:primid` and `ray:element` were -1 or 0 everywhere in render vars with two or more channels. These and `ray:objectid`
+  now hold the ID in the first channel and 0 in the others, as in Karma ([aovs.md](doc/aovs.md#karmas-aovs)).
+- Two render vars that read the same shader AOV, for example `primId` and `ray:objectid`, broke the AOVs after them. One shader
+  AOV bound as `float` and as a color was black in both. An AOV Output node with only a value was black in color render vars
+  and is now gray.
+- A render var with an empty light path expression could show another AOV. It is now black, with a warning.
+- Cycles Render Settings LOP, **Light Group per Light**: objects with an empty light group below a grouped parent could be in no
+  group. They are now in `Rest`. What a hidden point instancer instances no longer adds a group image.
 
 **After build `4a943f3`: crashes, viewport and tools**
 
@@ -546,6 +571,20 @@ material menu was tested in hython only.
 - Karma's **Cull Backface** gave no warning on an instanced asset.
 - Linux and macOS: the Cycles Light Mixer did not find the running render (*untested*).
 - Light LOP: the help of **Camera** visibility says that dome lights are visible to the camera by default.
+- husk and Houdini crashed with light path expressions that have nothing after a prefix (`shadow;`), an empty group or 0
+  repetitions, or very many nested groups. They now render black with a warning.
+- husk with a thread limit (`-j`) and Cycles ended with exit code 0xC0000409 after it had saved the image
+  ([troubleshooting.md](doc/troubleshooting.md#husk-exits-with-0xc0000409-after-saved-image)).
+- Viewport: turning **Motion Blur** on in a running render had no effect.
+- Viewport: Film > **Transparent** set just after the render started could get lost.
+- Viewport: an object setting taken off a point instancer, or set back to its default, kept its effect.
+- Viewport: deleting a material left its meshes displaced, and geometry lights that used it rendered as a gray surface.
+- Viewport: the render restarted for a material that no geometry subset used anymore.
+- OSL on OptiX: the largest kernels of the first render compile about 2.5 times faster, and OSL renders with volumes take
+  9 to 21 % less GPU time.
+- A misspelled outline or viewport studio light setting gave no warning.
+- The Python code of the Cycles Render Settings LOP is in the plugin now. A node without the installed plugin shows an error that
+  names the missing package ([troubleshooting.md](doc/troubleshooting.md)).
 
 **Up to build `4a943f3`**
 - Holes of subdivision meshes (USD hole indices) were rendered.
