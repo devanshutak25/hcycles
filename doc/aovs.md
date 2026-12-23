@@ -613,6 +613,9 @@ the viewport weights back to 1 (clear **Weights**): the lights carry them now.
 - **Copernicus:** the **Slap Comp Import** COP can read the render outputs of the Cycles viewport,
   including the color.
 
+Image effects are Houdini's own COPs, for example Glow, Star Glow, Streak Blur, Pixelate, Vignette,
+Chromatic Aberration, Lens Distort and Tonemap.
+
 ## Denoising and passes
 
 With Denoise on, the beauty is denoised. The other passes are written as rendered; use the
