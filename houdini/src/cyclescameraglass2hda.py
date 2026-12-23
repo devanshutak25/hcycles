@@ -217,7 +217,8 @@ class Material:
 
 def author_material(path, aspect):
     m = Material(path)
-    frame = m.shader("uvmap", "UV")  # 0 in the middle, 1 unit = width of the frame
+    # 0 in the middle, 1 unit = width of the frame. By name: with OSL the default UV map is empty.
+    frame = m.shader("uvmap", "UV", attribute="st")
     seed = top.evalParm("seed")
     # Another place of the endless pattern for each seed.
     pattern = m.vector("add", frame, (seed * 12.9898 % 97.0, seed * 78.233 % 89.0, 0.0))
