@@ -385,9 +385,9 @@ through the casters. Refractive must be on.
 Limits of the method, the same as with the settings by hand: only refraction (no caustics from mirrors or
 from reflections on the glass), at most 6 surfaces between the receiver and the light, one path per light
 sample where a real caustic can have several, and light that reaches a receiver from a caster in any other way
-is left out to avoid fireflies. Caustics can therefore be darker than path traced ones: measured 1 % under a
-wavy water surface and 35 % under a glass ball. Turn Cast or Receive Shadow Caustics off on an object where
-that shows.
+is left out to avoid fireflies. Caustics can therefore be darker than path traced ones: measured under 1 %
+under a wavy water surface, 35 % under a glass ball and 60 % under a glass cylinder. Turn Cast or Receive
+Shadow Caustics off on an object where that shows.
 
 Shadow caustics and fake caustics never add up under `on`: a caster gets no fake caustics, whatever its material
 and the render settings say. Refractive objects that are no casters keep theirs. Karma's Enable Caustics off
