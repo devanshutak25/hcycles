@@ -380,7 +380,8 @@ property rebuilds the materials in a running render.
 
 A setting authored on a light, an object or an instance always wins, also one that is off. In a scene
 without a caster nothing changes and nothing costs time. With one, every hit on a receiver searches a path
-through the casters. Refractive must be on.
+through the casters: a small scene with one glass ball took about 3.5 times as long per sample (OptiX).
+Refractive must be on.
 
 Limits of the method, the same as with the settings by hand: only refraction (no caustics from mirrors or
 from reflections on the glass), at most 6 surfaces between the receiver and the light, one path per light
