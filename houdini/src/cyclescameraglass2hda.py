@@ -105,9 +105,10 @@ def author_pane(prim):
             raise hou.NodeError("The camera has no focal length or aperture: %s" % prim.GetPath())
     near = [v[6][0] * 1.01 for v in views]
     if top.evalParm("distance") < max(near):
-        node.addWarning("The near clipping of the camera would cut the glass at Distance %g. It is "
-                        "at %g instead: lower Clipping Range on the camera for closer glass." %
-                        (top.evalParm("distance"), max(near)))
+        # No warning: the camera sees nothing in front of its near clipping, so nothing is missing.
+        node.addMessage("The glass is at %g instead of Distance %g, behind the near clipping of "
+                        "the camera. Lower Clipping Range on the camera for closer glass." %
+                        (max(near), top.evalParm("distance")))
     # The near clipping is in world space, also when the camera has a scale.
     to_world = camera.ComputeLocalToWorldTransform(times[0])
     unscale = 1.0 / (to_world.TransformDir(Gf.Vec3d(0, 0, 1)).GetLength() or 1.0)
@@ -187,9 +188,9 @@ class Material:
         return self.shader("map_range", "result", range_type="smoothstep", value=value,
                            from_min=low, from_max=high, to_min=to_low, to_max=to_high)
 
-    def noise(self, vector, output="fac", **inputs):
-        return self.shader("noise_texture", output, dimensions="2D", vector=vector, scale=1.0,
-                           **inputs)
+    def noise(self, vector, output="fac", dimensions="2D", **inputs):
+        return self.shader("noise_texture", output, dimensions=dimensions, vector=vector,
+                           scale=1.0, **inputs)
 
     def split(self, vector):
         parts = self.shader("separate_xyz", "x", vector=vector)
@@ -245,28 +246,44 @@ def author_material(path, aspect):
 
     if used("frost"):
         size = top.evalParm("frostsize")
-        clouds = m.noise(m.scale(pattern, 0.25 / size), detail=6.0, roughness=0.6)
-        # Grows from the edges of the frame to the middle.
-        edge = m.vector("length", m.vector("multiply", frame, (1.5, 1.5 * aspect, 0.0)),
-                        output="value")
-        low = 1.7 - 2.4 * frost
-        ice = m.ramp(m.math("multiply_add", clouds, 1.6, m.math("subtract", edge, 0.8)), low,
-                     low + 0.6)
-        warp = m.noise(m.scale(pattern, 1.5 / size), "color", detail=4.0)
-        point = m.vector("multiply_add", warp, (0.5, 0.5, 0.0), m.scale(pattern, 1.0 / size))
-        # Needles of ice between crystals, each of which bends the ray in its own direction.
-        needles = m.ramp(m.shader("voronoi_texture", "distance", dimensions="2D", scale=1.0,
-                                  feature="distance_to_edge", detail=3.0, roughness=0.8,
-                                  vector=point), 0.0, 0.12, 1.0, 0.25)
-        tilt = m.vector("subtract", m.shader("voronoi_texture", "color", dimensions="2D",
-                                             scale=3.0, vector=point), (0.5, 0.5, 0.5))
-        tilt = m.vector("multiply", tilt, (0.25, 0.25, 0.0))
+        clouds = m.noise(m.scale(pattern, 0.2 / size), detail=5.0, roughness=0.55)
+        # 1 at the edges of the frame, 0 in the middle.
+        x, y, _ = m.split(m.vector("absolute", m.vector(
+            "multiply", frame, (2.0, 2.0 * aspect, 0.0))))
+        edge = m.math("smoothmax", x, y, 0.4)
+        # Needles grow to the middle: noise around the direction from there, stretched along it.
+        # In 3D, so that it has no seam. The warp bends and branches them.
+        toward = m.vector("add", m.scale(m.vector("normalize", frame), 0.6 / size),
+                          m.vector("multiply", m.shader("combine_xyz", "vector", x=0.0, y=0.0,
+                                                        z=m.vector("length", frame,
+                                                                   output="value")),
+                                   (0.0, 0.0, 0.2 / size)))
+        warp = m.noise(m.vector("add", m.scale(pattern, 0.4 / size), (seed * 3.7 % 53.0, 0.0, 0.0)),
+                       "color", detail=3.0)
+        needles = m.noise(m.vector("multiply_add", warp, (2.8, 2.8, 2.8), toward),
+                          dimensions="3D", type="ridged_multifractal", use_normalize=False,
+                          detail=6.0, roughness=0.6, lacunarity=2.1, offset=1.0, gain=2.0)
+        barbs = m.noise(m.vector("multiply_add", warp, (4.0, 4.0, 4.0), m.scale(toward, 3.0)),
+                        dimensions="3D", type="ridged_multifractal", use_normalize=False, detail=4.0,
+                        roughness=0.6, lacunarity=2.1, offset=1.0, gain=2.0)
+        needles = m.ramp(m.math("multiply_add", barbs, 0.6, needles), 1.3, 3.1)
+        cover = m.math("multiply_add", clouds, 0.8, m.math("subtract", edge, 0.4))
+        low = 1.0 - 0.75 * frost
+        # Breath in front of the ice, with a soft edge, and the ice with a feathery one.
+        breath = m.ramp(cover, low, low + 0.5)
+        ice = m.ramp(m.math("multiply_add", needles, 0.6, cover), low + 0.55, low + 1.1)
         if drop:
-            ice = m.math("multiply", ice, m.math("subtract", 1.0, drop))
-        bends.append(m.scale(tilt, ice))
-        blurs.append(m.math("multiply", ice, 0.04))
-        covers.append((m.math("multiply", m.math("multiply", ice, needles), 0.8),
-                       (0.9, 0.95, 1.0)))
+            dry = m.math("subtract", 1.0, drop)
+            breath = m.math("multiply", breath, dry)
+            ice = m.math("multiply", ice, dry)
+        # Small crystals bend the ray, smoothly from one to the next.
+        grain = m.noise(m.scale(pattern, 6.0 / size), "color", detail=3.0)
+        grain = m.vector("multiply", m.vector("subtract", grain, (0.5, 0.5, 0.5)),
+                         (0.5, 0.5, 0.0))
+        bends.append(m.scale(grain, ice))
+        blurs.append(m.math("multiply_add", breath, 0.05, m.math("multiply", ice, 0.03)))
+        covers.append((m.math("multiply_add", breath, 0.3, m.math(
+            "multiply", ice, m.math("multiply_add", needles, 0.7, 0.05))), (0.9, 0.95, 1.0)))
 
     if used("dirt"):
         size = top.evalParm("dirtsize")
@@ -358,7 +375,7 @@ def parameters():
         "distance", "Distance", 0.1, 10,
         "Distance of the glass from the camera, in scene units. With depth of field, closer glass "
         "is more blurred; set the camera's Focus Distance to this value to focus on the glass. "
-        "Glass in front of the camera's near clipping is moved behind it, with a warning.",
+        "Glass in front of the camera's near clipping is moved behind it, with a message.",
         low=0.0001))
     group.append(float_parm(
         "overscan", "Overscan", 1.5, 5,
@@ -381,9 +398,10 @@ def parameters():
     frost = hou.FolderParmTemplate("frost_folder", "Frost", folder_type=hou.folderType.Simple)
     frost.addParmTemplate(float_parm(
         "frost", "Amount", 0.0, 1, "How far the frost has grown from the edges of the frame to the "
-        "middle. 0 is none, 1 covers the glass.", strict_high=True))
+        "middle: breath at low amounts, ice with needles at high ones. 0 is none, 1 leaves only the "
+        "middle clearer.", strict_high=True))
     frost.addParmTemplate(float_parm(
-        "frostsize", "Size", 0.05, 0.2, "Size of the ice crystals, as a part of the frame's "
+        "frostsize", "Size", 0.05, 0.2, "Size of the ice feathers, as a part of the frame's "
         "width.", low=0.001, disable_when="{ frost == 0 }"))
     group.append(frost)
 
@@ -445,7 +463,8 @@ def check(node):
 
     camera_node.parmTuple("clippingRange").set((1, 1000))
     points = UsdGeom.Mesh.Get(node.stage(), path).GetPointsAttr().Get(1)
-    expect(points[0][2] < -1.0 and node.warnings(), "Near clipping cuts the glass")
+    expect(points[0][2] < -1.0 and node.messages() and not node.warnings(),
+           "Near clipping cuts the glass")
     for name in ("rain", "frost", "dirt"):
         node.parm(name).set(0)
     expect(not node.stage().GetPrimAtPath(path), "Glass without rain, frost and dirt")

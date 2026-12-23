@@ -128,7 +128,7 @@ patterns are procedural, no image files are used. The three amounts can be mixed
 | Overscan | 1.5 | How far the glass continues outside the frame on each side, in widths of the frame. The default covers images up to 4 times as wide as high or as high as wide |
 | Seed | 0 | Another arrangement of drops, frost and dirt |
 | Rain Drops: Amount, Size | 0.5, 0.04 | How much of the glass has drops, and the width of a large drop as a part of the frame's width |
-| Frost: Amount, Size | 0, 0.05 | How far the frost has grown from the edges of the frame to the middle, and the size of the crystals |
+| Frost: Amount, Size | 0, 0.05 | How far the frost has grown from the edges of the frame to the middle, and the size of the ice feathers. Low amounts (0.25) are breath with a little ice at the edges, 1 is an iced window with a clearer middle |
 | Dirt: Amount, Size, Color | 0, 0.05, brown | Smudges, dust and specks |
 
 - **It follows the camera:** its movement, focal length, apertures, aperture offsets and projection,
@@ -136,7 +136,8 @@ patterns are procedural, no image files are used. The three amounts can be mixed
   size in the frame, also during a zoom.
 - **Near clipping:** the camera does not see anything closer than its Clipping Range. The Camera
   LOP's default is 1, so glass at 0.1 would be cut. The node then moves the glass just behind the
-  near clipping and shows a warning. Lower the Clipping Range for closer glass.
+  near clipping and says so in a message. Nothing is missing in the image, only the depth of field of the
+  glass depends on the distance. Lower the Clipping Range for closer glass.
 - **Depth of field:** the glass blurs like any object at its distance. To focus on it, set the
   camera's Focus Distance to the distance of the glass.
 - **Only camera rays see it:** it casts no shadows, blocks no light and is not in reflections. Every
