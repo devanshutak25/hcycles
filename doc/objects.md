@@ -103,7 +103,9 @@ as one object per instance, not as an instance array. Lights are never culled.
 | Cast Shadow Caustics | `primvars:cycles:object:is_caustics_caster` | Off | With Manifold Next Event Estimation, cast shadow caustics from refractive surfaces onto caustics receivers |
 | Receive Shadow Caustics | `primvars:cycles:object:is_caustics_receiver` | Off | With Manifold Next Event Estimation, receive shadow caustics from caustics casters |
 
-Shadow caustics also need **Shadow Caustics** on the light (see [lights.md](lights.md)).
+Shadow caustics also need **Shadow Caustics** on the light (see [lights.md](lights.md)). The render setting
+**Shadow Caustics** `on` gives all three to the whole scene; the settings here then make exceptions, see
+[render-settings.md](render-settings.md#light-paths--caustics).
 
 ### Visibility > Fast GI Approximation
 
