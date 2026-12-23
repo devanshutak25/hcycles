@@ -150,17 +150,25 @@ repository's `houdini` folder, which the delegate's build adds.
 | File | Role |
 |---|---|
 | `plugin.cpp` | `HdRendererPlugin` entry point; registers the scene index plugins that run for the renderer "Cycles" (implicit shapes, light linking, re-sync) |
-| `render_delegate.cpp` | `HdCyclesDelegate`: supported prim types, render settings (`SetRenderSetting`, `GetRenderSetting`), device selection, session settings, AOV descriptors, Cryptomatte metadata in the render stats, the Reload Textures command |
-| `session.cpp` | `HdCyclesSession` (the Hydra render param around `ccl::Session`): AOV bindings to Cycles passes, light path expression and Karma AOV mapping, Cryptomatte, light groups, primvar AOVs, motion times, background and transparency, light linking sets |
+| `render_delegate.cpp` | `HdCyclesDelegate`: supported prim types, render settings (`SetRenderSetting`, `GetRenderSetting`; `ApplyGroups` gives the session what changed in `ResolvedSettings`), device selection, session settings, AOV descriptors, Cryptomatte metadata in the render stats, the Reload Textures command |
+| `resolved_settings.cpp` | `ResolveRenderSettings()`: all render settings as plain values (`ResolvedSettings`) from the map of authored ones: precedence, viewport variants, clamps. Its initial values are the defaults. No scene, session or lock |
+| `karma_settings.cpp` | Karma's render settings and image filters as Cycles settings: the table `GetKarmaFallbacks()` and `ParseKarmaImageFilters()` |
+| `render_products.cpp` | `ParseDelegateRenderProducts()`: the checkpoint and deep products that husk leaves to the delegate |
+| `session.cpp` | `HdCyclesSession` (the Hydra render param around `ccl::Session`): AOV bindings to Cycles passes, light path expression and Karma AOV mapping, Cryptomatte, light groups, primvar AOVs, motion times, background and transparency, light linking sets. `AovSource` (`GetAovSource`) is the one record of where the pixels of an AOV come from, `AddPass()` the one way to add a pass |
 | `render_pass.cpp` | Drives rendering: camera, resolution, crop window, pixel aspect, render tags, convergence |
 | `render_buffer.cpp`, `output_driver.cpp`, `display_driver.cpp` | AOV buffers; writing Cycles passes into them; the OpenGL display driver for the viewport |
+| `int_pixel.h`, `deep_samples.h` | Arithmetic without USD, with unit tests: integers from averaged floats and Karma's IDs; the deep samples of a pixel (`deep_output.cpp` writes them) |
 | `render_settings.cpp` | Render settings Bprim: primvar AOVs and the motion pass from the render settings prim, synced before materials and geometry |
 | `camera.cpp` | USD camera to Cycles camera: projection, depth of field, shutter, motion |
-| `geometry.inl`, `mesh.cpp`, `curves.cpp`, `pointcloud.cpp`, `volume.cpp`, `instancer.cpp` | Rprims: transforms and motion, primvars as attributes, per-object settings (`cycles:object:*`), instancing and instance primvars |
+| `geometry.inl`, `mesh.cpp`, `curves.cpp`, `pointcloud.cpp`, `volume.cpp`, `instancer.cpp` | Rprims: transforms and motion, primvars as attributes, instancing and instance primvars. `_positionTimes` holds the motion times of the positions for everything that must follow them |
+| `object_settings.cpp` | `HdCyclesObjectSettings`: the `cycles:object:*` and `karma:object:*` settings of a prim and its instances. One table (`Rows()`) and one rule: a Cycles setting beats a Karma one, then the closer one wins. `ApplyObjectSettings()` writes them to the Cycles objects |
+| `mesh_attributes.h` | Computed mesh attributes, with unit tests: normals with cusps for each motion step, normals against the winding, pointiness, random per island |
 | `field.cpp`, `houdini_volume.cpp` | Volume fields: OpenVDB files, and (Houdini builds only) SOP volumes and native Houdini volumes through Houdini's libraries |
 | `implicit_mesh.cpp` | Scene index that meshes implicit USD shapes, with normals and texture coordinates |
-| `light.cpp` | USD lights, Karma-matching intensities, per-light settings (`inputs:cycles:light:*`) |
-| `material.cpp` | Builds Cycles shader graphs from Hydra material networks: Cycles nodes, UsdPreviewSurface, OSL script and source asset nodes, AOV Output pass-through, material settings (`config:cycles:*`), UDIMs, shader defaults |
+| `light.cpp` | USD lights, Karma-matching intensities, per-light settings (`inputs:cycles:light:*`). `cylinder_light.cpp` and `mesh_light.cpp` do the same for cylinder and geometry lights; what all of them share (radiance, ray visibility, light group) is in `util.h` |
+| `light_filter.cpp` | `HdCyclesLightFilters`: the light filters of one light, for every kind of light. `Sync()`, then `ApplyColor()`, then `BuildNodes()` |
+| `material.cpp` | Builds Cycles shader graphs from Hydra material networks: Cycles nodes, UsdPreviewSurface, OSL script and source asset nodes, AOV Output pass-through, material settings (`config:cycles:*`), shader defaults. `FinishGraph()` does the last steps of every graph: texture files, ID and primvar AOVs, fake caustics, outlines |
+| `material_users.cpp` | `HdCyclesMaterialUsers`: which prim uses which material, and which prims sync again when a material comes, goes, or gains or loses its Cycles network |
 | `materialx.cpp` | MaterialX translation (built when USD provides `hdMtlx`) |
 | `resync_scene_index.cpp` | Pass-through scene index that lets the delegate re-sync prims it marks dirty, so motion, primvar AOV and material changes apply without a restart; also syncs lights again when one of their light filters changes, and volumes when one of their fields changes |
 | `si_observer.cpp` | Hydra 2.0 scene index observer (on by default, `HD_CYCLES_SCENE_INDEX_OBSERVER=0` turns it off): renames the material, light, field and instancer prim types at the end of the chain so the render index skips them, then creates and syncs those prims and the geometry itself; geometry keeps a handle rprim in the render index (picking, render tags); instancer edits reach the prims they instance through the observer's own instancer dependencies (`instancers`, ROADMAP 44 option B) |
@@ -241,17 +249,24 @@ The Cycles Render Settings LOP and all `.ds` files pick the new entry up on the 
 itself):
 
 1. Add its token to `HD_CYCLES_RENDER_SETTINGS_TOKENS` in `render_delegate.h`.
-2. Handle it in `HdCyclesDelegate::ApplyRenderSetting`, which `SetRenderSetting` calls (and return
-   it in `GetRenderSetting`). An empty value means the setting was removed: go back to the default.
+2. Add a member with its default to `ResolvedSettings` (`resolved_settings.h`), read it in
+   `ResolveRenderSettings`, and apply it in `HdCyclesDelegate::ApplyGroups` when it differs. A removed
+   setting then goes back to the default by itself. When a Karma setting stands in for it, add a row to
+   `GetKarmaFallbacks` (`karma_settings.cpp`).
 3. If it can only be applied when the session is created, read it in `GetSessionParams` or
    `GetSceneParams`, add it to `IsSessionSetting`, and add it to `restartrendersettings` in
    `UsdRenderers.json` so Houdini restarts the delegate when it changes.
 4. Describe its type and default in `SESSION_SETTINGS` of `rendersettings2ds.py`, and add it to
    `LAYOUT`.
 
-**Per-object or per-light settings** follow the same pattern with `GEOMETRY_SETTINGS` /
-`GEOMETRY_LAYOUT` (read in `UpdateObjectSettings` in `geometry.inl`) and `LIGHT_SETTINGS` /
-`LIGHT_LAYOUT` (read in `light.cpp`).
+**Per-object settings** are in `GEOMETRY_SETTINGS` and `GEOMETRY_LAYOUT`. In the delegate, add one row to
+`HdCyclesObjectSettings::Rows()` (`object_settings.cpp`): the Cycles name, the Karma name it falls back to with
+its conversion, and the object socket or ray type it sets. It then works on prims, instanceable prims, point
+instancers and per point. Settings of the shared geometry (subdivision, volume, curve shape, motion steps) are
+read by the geometry itself and cannot differ per instance.
+
+**Per-light settings** are in `LIGHT_SETTINGS` and `LIGHT_LAYOUT`, and are read in `light.cpp`; cylinder and geometry
+lights read theirs in `cylinder_light.cpp` and `mesh_light.cpp`.
 
 ## Adding a shader node
 
