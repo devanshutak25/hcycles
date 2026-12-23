@@ -59,13 +59,13 @@ import hou
 PRESETS = {
     "sea": {"body": "deep", "color": (0.17, 0.7, 0.86), "colordistance": 5.0,
             "murkiness": 0.02, "roughness": 0.05, "rippleheight": 0.02, "ripplesize": 0.5,
-            "foam": 1.0},
+            "foam": 1.0, "foamsize": 0.3},
     "pool": {"body": "volume", "color": (0.55, 0.89, 0.97), "colordistance": 2.0,
              "murkiness": 0.0, "roughness": 0.0, "rippleheight": 0.02, "ripplesize": 0.6,
-             "foam": 0.0},
+             "foam": 0.0, "foamsize": 0.15},
     "river": {"body": "volume", "color": (0.45, 0.48, 0.3), "colordistance": 1.0,
               "murkiness": 0.3, "roughness": 0.02, "rippleheight": 0.02, "ripplesize": 0.3,
-              "foam": 1.0},
+              "foam": 1.0, "foamsize": 0.15},
 }
 
 
@@ -125,8 +125,10 @@ def deep_color(absorb, scatter):
 
 
 # Authors the material. The Assign Material LOP after it binds it.
-AUTHOR_SCRIPT = """import hou
-from pxr import Sdf, UsdShade
+AUTHOR_SCRIPT = """import math
+
+import hou
+from pxr import Sdf, UsdGeom, UsdShade
 
 top = hou.pwd().parent()
 module = top.hdaModule()
@@ -156,10 +158,15 @@ water = [
     ("roughness", T.Float, top.evalParm("roughness")),
     ("ior", T.Float, 1.333),
 ]
+
+
+def position():
+    return shader("position", "cycles_geometry", []).CreateOutput("position", T.Point3f)
+
+
 if top.evalParm("rippleheight") > 0.0:
-    position = shader("position", "cycles_geometry", []).CreateOutput("position", T.Point3f)
     noise = shader("ripples", "cycles_noise_texture", [
-        ("vector", T.Point3f, position),
+        ("vector", T.Point3f, position()),
         ("dimensions", T.String, "4D"),
         ("w", T.Float, top.evalParm("ripplephase")),
         ("scale", T.Float, 1.0 / max(top.evalParm("ripplesize"), 1e-4)),
@@ -176,17 +183,84 @@ primvar = top.evalParm("foamprimvar").strip()
 if primvar and top.evalParm("foam") > 0.0:
     attribute = shader("foam_primvar", "cycles_attribute", [("attribute", T.String, primvar)])
     low, high = top.evalParmTuple("foamrange")
-    amount = shader("foam_amount", "cycles_map_range", [
+    # Foam covers the part of the pattern below the coverage. The pattern has values spread evenly
+    # over 0 to 1, so the covered area is the coverage, near and far. SOFT is the width of the
+    # edges; the coverage goes to 1 + SOFT for full foam at the end of the range.
+    SOFT = 0.1
+    coverage = shader("foam_coverage", "cycles_map_range", [
         ("value", T.Float, attribute.CreateOutput("fac", T.Float)),
         ("from_min", T.Float, low),
         ("from_max", T.Float, high),
         ("to_min", T.Float, 0.0),
-        ("to_max", T.Float, top.evalParm("foam")),
+        ("to_max", T.Float, top.evalParm("foam") * (1.0 + SOFT)),
+        ("clamp", T.Bool, True),
+    ]).CreateOutput("result", T.Float)
+
+    # Seen from above, so waves that go up and down do not change the pattern. It sticks to the
+    # water with a rest primvar (alpha 1 where the geometry has it).
+    rest = shader("foam_rest", "cycles_attribute", [
+        ("attribute", T.String, "rest"),
+        ("missing_alpha", T.Float, 0.0),
+    ])
+    place = shader("foam_place", "cycles_mix_vector", [
+        ("fac", T.Float, rest.CreateOutput("alpha", T.Float)),
+        ("a", T.Vector3f, position()),
+        ("b", T.Vector3f, rest.CreateOutput("vector", T.Point3f)),
+    ])
+    y_up = UsdGeom.GetStageUpAxis(material.GetPrim().GetStage()) == UsdGeom.Tokens.y
+    size = 1.0 / max(top.evalParm("foamsize"), 1e-4)
+    flat = shader("foam_from_above", "cycles_mapping", [
+        ("mapping_type", T.String, "point"),
+        ("vector", T.Point3f, place.CreateOutput("result", T.Vector3f)),
+        ("rotation", T.Point3f, (math.pi / 2.0 if y_up else 0.0, 0.0, 0.0)),
+        ("scale", T.Point3f, (size, size, size)),
+    ]).CreateOutput("vector", T.Point3f)
+    noise = shader("foam_noise", "cycles_noise_texture", [
+        ("vector", T.Point3f, flat),
+        ("dimensions", T.String, "2D"),
+        ("scale", T.Float, 1.3),
+    ])
+    warped = shader("foam_warp", "cycles_vector_math", [
+        ("math_type", T.String, "multiply_add"),
+        ("vector1", T.Vector3f, noise.CreateOutput("color", T.Color3f)),
+        ("vector2", T.Vector3f, (0.4, 0.4, 0.4)),
+        ("vector3", T.Vector3f, flat),
+    ]).CreateOutput("vector", T.Vector3f)
+    cells = [shader(name, "cycles_voronoi_texture", [
+        ("vector", T.Point3f, warped),
+        ("dimensions", T.String, "2D"),
+        ("feature", T.String, "distance_to_edge"),
+        ("scale", T.Float, scale),
+    ]).CreateOutput("distance", T.Float) for name, scale in (("foam_cells", 1.0),
+                                                             ("foam_bubbles", 3.7))]
+
+    def calculate(name, math_type, *values):
+        return shader(name, "cycles_math", [("math_type", T.String, math_type)] + [
+            ("value%d" % (i + 1), T.Float, value) for i, value in enumerate(values)
+        ]).CreateOutput("value", T.Float)
+
+    walls = calculate("foam_walls", "minimum", *cells)
+    # The noise opens gaps in the lace.
+    uneven = calculate("foam_uneven", "multiply_add", noise.CreateOutput("fac", T.Float), 0.4,
+                       walls)
+    # Fitted to the distribution of the values, measured over 120 x 120 cells: the covered area is
+    # within 0.02 of the coverage.
+    spread = shader("foam_spread", "cycles_map_range", [
+        ("range_type", T.String, "smoothstep"),
+        ("value", T.Float, uneven),
+        ("from_min", T.Float, 0.186),
+        ("from_max", T.Float, 0.476),
+    ]).CreateOutput("result", T.Float)
+    pattern = calculate("foam_pattern", "power", spread, 0.54)
+    mask = shader("foam_mask", "cycles_map_range", [
+        ("value", T.Float, calculate("foam_threshold", "subtract", coverage, pattern)),
+        ("from_min", T.Float, 0.0),
+        ("from_max", T.Float, SOFT),
         ("clamp", T.Bool, True),
     ])
-    foam = shader("foam", "cycles_diffuse_bsdf", [("color", T.Color3f, (0.8, 0.8, 0.8))])
+    foam = shader("foam", "cycles_diffuse_bsdf", [("color", T.Color3f, (0.9, 0.9, 0.9))])
     surface = shader("water_and_foam", "cycles_mix_closure", [
-        ("fac", T.Float, amount.CreateOutput("result", T.Float)),
+        ("fac", T.Float, mask.CreateOutput("result", T.Float)),
         ("closure1", T.Token, surface),
         ("closure2", T.Token, foam.CreateOutput("BSDF", T.Token)),
     ]).CreateOutput("closure", T.Token)
@@ -282,11 +356,16 @@ def parameters(assign, module):
 
     foam = hou.FolderParmTemplate("foam_folder", "Foam", folder_type=hou.folderType.Simple)
     foam.addParmTemplate(float_parm(
-        "foam", "Amount", default["foam"], 1, "Coverage where the primvar reaches the end of the "
-        "range. 0 turns foam off.", strict_high=True))
+        "foam", "Amount", default["foam"], 1, "Part of the surface that foam covers where the "
+        "primvar reaches the end of the range. 0 turns foam off.", strict_high=True))
+    foam.addParmTemplate(float_parm(
+        "foamsize", "Pattern Size", default["foamsize"], 5,
+        "Size of the foam cells in scene units; the bubbles in them are about a quarter of it.",
+        low=0.001))
     foam.addParmTemplate(hou.StringParmTemplate(
         "foamprimvar", "Primvar", 1, default_value=("cusp",),
-        help="Float primvar that places the foam; without it on the geometry there is none. "
+        help="Float primvar for the coverage: foam lace at low values, foam with holes at higher "
+             "ones, solid foam at the end of the range. Without it on the geometry there is none. "
              "cusp: Cusp Attribute of the Ocean Evaluate SOP, or the Ocean procedural, which also "
              "writes foam when it has foam particles."))
     foam.addParmTemplate(hou.FloatParmTemplate(
@@ -316,6 +395,13 @@ def check(node):
            "outputs:cycles:surface not connected")
     expect(not material.GetAttribute("outputs:cycles:volume"), "Deep water has a volume")
     expect(value("foam_primvar", "attribute") == "cusp", "Foam does not read the primvar")
+    # Coverage 1 gives solid foam whatever the pattern is, coverage 0 none.
+    expect(value("foam_coverage", "to_max") - 1.0 >= value("foam_mask", "from_max") - 1e-6 and
+           value("foam_mask", "from_min") == value("foam_coverage", "to_min") == 0.0,
+           "The ends of the foam range are not none and solid")
+    node.parm("foamsize").set(0.5)
+    expect(abs(value("foam_from_above", "scale")[0] - 2.0) < 1e-5, "Pattern Size not used")
+    node.parm("foamsize").revertToDefaults()
     prim = node.stage().GetPrimAtPath("/water")
     expect(not prim.GetRelationship("material:binding"), "Assigned without a pattern")
     node.parm("primpattern").set("/nothing")
