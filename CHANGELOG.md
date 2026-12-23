@@ -6,6 +6,26 @@ repositories. Changes against [cjhosken/hdCycles](https://projects.blender.org/c
 are in [HISTORY.md, Changes from the source repository](HISTORY.md#changes-from-the-source-repository). Features
 marked *untested* are built in but have not been checked in a render yet.
 
+## [Next] - Unreleased, after 1.0.0
+
+### Added
+
+- **Shadow Caustics** render setting (`cycles:shadow_caustics`): On gives focused light under glass and water in the
+  whole scene without a setting on each light and object; settings on a light or an object still win
+  ([render-settings.md](doc/render-settings.md#light-paths--caustics)).
+- **Cycles Sun & Sky** LOP: the fog box can thin out with height, break up into mist and drift with the wind. Off by
+  default ([world.md](doc/world.md#height-fog-ground-mist-and-wind)).
+- **Cycles Water** LOP: a water material with Sea, Pool and River presets: color by depth, murkiness, ripples, and foam
+  with a bubble pattern from a primvar such as the `cusp` of Houdini's ocean tools
+  ([materials.md](doc/materials.md#water)).
+- **Cycles Brushed Metal** LOP: a brushed metal material with procedural brush lines, straight or in circles
+  ([materials.md](doc/materials.md#brushed-metal)).
+- **Wetness** node: makes a Cycles material wet, with darker color and lower roughness, puddles by height, slope and
+  noise, and animated rain ripples ([materials.md](doc/materials.md#wetness-node)).
+- **Cycles Camera Glass** LOP: a pane of glass in front of the camera with procedural rain drops, frost and dirt. Only
+  the camera sees it; depth, normals and Cryptomatte see through the drops
+  ([cameras.md](doc/cameras.md#glass-in-front-of-the-camera)).
+
 ## [1.0.0] - Unreleased
 
 The first release. The Cycles core follows Blender's Cycles 5.4 (in development). What works is listed in the README,
