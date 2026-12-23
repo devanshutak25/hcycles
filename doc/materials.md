@@ -1040,13 +1040,13 @@ MaterialX document is then printed to the console.
 The **Cycles Water** LOP (Tab menu: **Cycles > Cycles Water**) creates a Cycles water material and,
 when **Assign To** is not empty, assigns it to those primitives. It uses ordinary Cycles nodes: a
 Principled BSDF with IOR 1.333, Volume Coefficients for the color by depth, a noise bump for the
-ripples and a white Diffuse BSDF for the foam.
+ripples, and a white Diffuse BSDF for the foam with Voronoi and noise textures for its pattern.
 
-| Preset | Body | Water Color at Color Distance | Murkiness | Roughness | Ripples (height, size) | Foam |
+| Preset | Body | Water Color at Color Distance | Murkiness | Roughness | Ripples (height, size) | Foam (amount, pattern size) |
 |---|---|---|---|---|---|---|
-| Sea | Deep | 0.17, 0.7, 0.86 at 5 | 0.02 | 0.05 | 0.02, 0.5 | 1 |
-| Pool | Volume | 0.55, 0.89, 0.97 at 2 | 0 | 0 | 0.02, 0.6 | 0 |
-| River | Volume | 0.45, 0.48, 0.3 at 1 | 0.3 | 0.02 | 0.02, 0.3 | 1 |
+| Sea | Deep | 0.17, 0.7, 0.86 at 5 | 0.02 | 0.05 | 0.02, 0.5 | 1, 0.3 |
+| Pool | Volume | 0.55, 0.89, 0.97 at 2 | 0 | 0 | 0.02, 0.6 | 0, 0.15 |
+| River | Volume | 0.45, 0.48, 0.3 at 1 | 0.3 | 0.02 | 0.02, 0.3 | 1, 0.15 |
 
 Choosing another preset sets these values, except the ones you changed (also expressions and
 keyframes). **Reset to Preset** sets all of them. A script that sets `preset` must press it too:
@@ -1063,8 +1063,9 @@ in meters.
 | Roughness | `roughness` | Roughness of the surface |
 | Ripples: Height, Size | `rippleheight`, `ripplesize` | Bump mapping in scene units, fixed in world space. Height 0 turns it off |
 | Ripples: Phase | `ripplephase` | Changes the ripples smoothly. They do not move on their own: use an expression such as `$T` |
-| Foam: Amount | `foam` | Coverage at the end of the range. 0 turns foam off |
-| Foam: Primvar | `foamprimvar` | Float primvar that places the foam, `cusp` by default. Without it on the geometry there is no foam |
+| Foam: Amount | `foam` | Part of the surface that foam covers at the end of the range. 0 turns foam off |
+| Foam: Pattern Size | `foamsize` | Size of the foam cells in scene units. The bubbles in them are about a quarter of it |
+| Foam: Primvar | `foamprimvar` | Float primvar that sets how much foam covers the water, `cusp` by default. Without it on the geometry there is no foam |
 | Foam: Range | `foamrange` | Primvar values where foam starts and where it is full, 0.3 to 0.7 by default |
 
 ### Volume or Deep
@@ -1079,6 +1080,20 @@ in meters.
   the surface are not visible.
 
 The color depth is measured in the scene: scaling the mesh does not change the water.
+
+### Foam pattern
+
+The primvar sets the coverage, the part of the surface that is foam: at the start of the range thin
+lace with water between, in the middle cells and bubbles, near the end solid foam with holes, and at
+the end solid white. From far away, where the pattern is smaller than a pixel, the foam has the same
+average coverage.
+
+The pattern is seen from above (along the stage's up axis), so waves that go up and down do not change
+it. On an animated ocean it stays in place in the world while the waves pass through it: foam appears
+where a crest arrives and goes when it has passed, and the water slides a little under the pattern. To
+make the pattern move with the water, give the geometry a `rest` point attribute from before the
+deformation (a **Rest Position** SOP before the Ocean Evaluate SOP): it is used when it exists. The
+pattern itself does not age or drift.
 
 ### Foam from Houdini's ocean tools
 
