@@ -54,8 +54,9 @@ loptoolutils.genericTool(kwargs, '$HDA_NAME')]]></script>
 MODULE = '''import math
 
 import hou
+import PyOpenColorIO as OCIO
 
-# Lengths in scene units, for a scene in meters.
+# Lengths in scene units, for a scene in meters. Colors in linear Rec.709, see preset_values().
 PRESETS = {
     "sea": {"body": "deep", "color": (0.17, 0.7, 0.86), "colordistance": 5.0,
             "murkiness": 0.02, "roughness": 0.05, "rippleheight": 0.02, "ripplesize": 0.5,
@@ -67,6 +68,27 @@ PRESETS = {
               "murkiness": 0.3, "roughness": 0.02, "rippleheight": 0.02, "ripplesize": 0.3,
               "foam": 1.0, "foamsize": 0.15},
 }
+
+
+def preset_values(preset):
+    """Values of a preset, its color in the scene linear space of the OCIO config like every
+    color parameter."""
+    values = dict(PRESETS[preset])
+    try:
+        processor = OCIO.Config.GetProcessorFromBuiltinColorSpace(
+            "lin_rec709_scene", OCIO.GetCurrentConfig(), "scene_linear")
+        color = processor.getDefaultCPUProcessor().applyRGB(list(values["color"]))
+        values["color"] = tuple(round(c, 6) for c in color)
+    except OCIO.Exception:
+        pass  # A config that does not say how its spaces relate to others.
+    return values
+
+
+def on_created(node):
+    """The default color is the one for Houdini's default config."""
+    color = preset_values("sea")["color"]
+    if _edited(node.parmTuple("color"), color):
+        node.parmTuple("color").set(color)
 
 
 def _value(parm_tuple):
@@ -92,9 +114,9 @@ def apply_preset(node, keep_edits=True):
     """Set the values of the Preset menu. keep_edits leaves the values that were changed since the
     last preset."""
     preset = node.parm("preset").evalAsString()
-    old = PRESETS[node.evalParm("appliedpreset")]
+    old = preset_values(node.evalParm("appliedpreset"))
     with hou.undos.group("Apply Water Preset"):
-        for name, value in PRESETS[preset].items():
+        for name, value in preset_values(preset).items():
             parm_tuple = node.parmTuple(name)
             if keep_edits and _edited(parm_tuple, old[name]):
                 continue
@@ -128,13 +150,21 @@ def deep_color(absorb, scatter):
 AUTHOR_SCRIPT = """import math
 
 import hou
-from pxr import Sdf, UsdGeom, UsdShade
+from pxr import Sdf, Usd, UsdGeom, UsdShade
 
 top = hou.pwd().parent()
+# Values of animated parameters are time samples: a ROP merges the frames of a sequence.
+animated = any(p.isTimeDependent() for p in top.parms())
+when = Usd.TimeCode(hou.frame()) if animated else Usd.TimeCode.Default()
 module = top.hdaModule()
 path = top.evalParm("materialpath")
 material = UsdShade.Material.Define(hou.pwd().editableStage(), path)
 T = Sdf.ValueTypeNames
+
+
+def used(name):
+    # An animated amount can be 0 at this frame only.
+    return top.evalParm(name) > 0.0 or top.parm(name).isTimeDependent()
 
 
 def shader(name, node_id, inputs):
@@ -144,7 +174,8 @@ def shader(name, node_id, inputs):
         if isinstance(value, UsdShade.Output):
             s.CreateInput(input_name, value_type).ConnectToSource(value)
         else:
-            s.CreateInput(input_name, value_type).Set(value)
+            s.CreateInput(input_name, value_type).Set(
+                value, Usd.TimeCode.Default() if isinstance(value, str) else when)
     return s
 
 
@@ -164,7 +195,7 @@ def position():
     return shader("position", "cycles_geometry", []).CreateOutput("position", T.Point3f)
 
 
-if top.evalParm("rippleheight") > 0.0:
+if used("rippleheight"):
     noise = shader("ripples", "cycles_noise_texture", [
         ("vector", T.Point3f, position()),
         ("dimensions", T.String, "4D"),
@@ -180,7 +211,7 @@ if top.evalParm("rippleheight") > 0.0:
 surface = shader("water", "cycles_principled_bsdf", water).CreateOutput("BSDF", T.Token)
 
 primvar = top.evalParm("foamprimvar").strip()
-if primvar and top.evalParm("foam") > 0.0:
+if primvar and used("foam"):
     attribute = shader("foam_primvar", "cycles_attribute", [("attribute", T.String, primvar)])
     low, high = top.evalParmTuple("foamrange")
     # Foam covers the part of the pattern below the coverage. The pattern has values spread evenly
@@ -383,13 +414,15 @@ def check(node):
 
     def value(shader, name):
         prim = node.stage().GetPrimAtPath(path + "/" + shader)
-        return prim.GetAttribute("inputs:" + name).Get() if prim else None
+        return prim.GetAttribute("inputs:" + name).Get(hou.frame()) if prim else None
 
     def expect(condition, message):
         if not condition:
             raise RuntimeError(message)
 
     module = node.hm()
+    expect(not module._edited(node.parmTuple("color"), module.preset_values("sea")["color"]),
+           "A new node has another color than its preset")
     material = node.stage().GetPrimAtPath(path)
     expect(material and material.GetAttribute("outputs:cycles:surface").HasAuthoredConnections(),
            "outputs:cycles:surface not connected")
@@ -416,7 +449,7 @@ def check(node):
     node.parm("ripplesize").setExpression("$F")
     node.parm("preset").set("pool")
     node.parm("preset").pressButton()
-    pool = module.PRESETS["pool"]
+    pool = module.preset_values("pool")
     expect(node.evalParm("roughness") == 0.25 and node.parm("ripplesize").keyframes(),
            "Preset change overwrites edited values")
     expect(node.evalParm("colordistance") == pool["colordistance"] and
@@ -429,6 +462,11 @@ def check(node):
     for name, preset_value in pool.items():
         expect(not module._edited(node.parmTuple(name), preset_value),
                "Reset to Preset does not set %s" % name)
+    node.parm("ripplephase").setExpression("$F")
+    hou.setFrame(2)
+    phase = node.stage().GetPrimAtPath(path + "/ripples").GetAttribute("inputs:w")
+    expect(phase.GetTimeSamples() == [2.0], "An animated value is no time sample")
+    hou.setFrame(1)
     node.parm("rippleheight").set(0.0)
     expect(value("ripple_bump", "distance") is None, "Ripples with height 0")
 
@@ -479,6 +517,8 @@ def main():
     definition.addSection("Tools.shelf", TOOL_XML)
     definition.addSection("PythonModule", MODULE)
     definition.setExtraFileOption("PythonModule/IsPython", True)
+    definition.addSection("OnCreated", "kwargs['node'].hm().on_created(kwargs['node'])")
+    definition.setExtraFileOption("OnCreated/IsPython", True)
     # Shows its warning about a pattern without primitives on this node.
     definition.addSection("MessageNodes", "assign")
     definition.setExtraFileOption("UnlockOnCreate", False)
