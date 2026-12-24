@@ -193,6 +193,9 @@ This is the `houdini-22` branch of [cjhosken/hcycles](https://projects.blender.o
 
 ## License and credits
 
+The Houdini plugin is licensed under the Apache License 2.0, see [LICENSE.md](LICENSE.md).
+Copyright 2026 Christopher Hosken, Devanshu Tak and contributors.
+
 Cycles is licensed under the Apache License 2.0, see [cycles/LICENSE](cycles/LICENSE). Cycles is developed by the Blender
 Foundation and contributors ([cycles/AUTHORS](cycles/AUTHORS)); the Houdini Hydra integration builds on the work of
 [cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles). Houdini is a product of SideFX; this project
