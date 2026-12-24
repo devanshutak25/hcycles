@@ -361,6 +361,19 @@ fake transparency, so no light adds a path traced caustic on top (Refractive nee
 object values are read on meshes; curves and points are *untested*. Changing the mode or a Karma
 property rebuilds the materials in a running render.
 
+**When to use Shadow Caustics:**
+
+| Scene | Result with `on` |
+|---|---|
+| Clear water without a volume, wavy glass | Clean caustics with the right brightness (within 1 % of path tracing for a wavy water surface) |
+| Glass objects under a sky or the sun | Clean, slightly too dark (3 to 8 % for a glass ball) |
+| Solid glass close to an area light | Clean, but clearly too dark: 35 % for a glass ball, 60 % for a glass cylinder. Use path tracing with more samples or a denoiser when the brightness matters |
+| Colored glass and water with an interior volume, such as the Pool and River presets of the [Cycles Water LOP](materials.md#water) | No shadow caustics. Use Fake Caustics |
+| Thin-walled glass, hard-edged glass such as a box or a pane | No shadow caustics, see below |
+
+The loss of brightness comes from Cycles' method, not from this setting: Blender 5.3 gives the same 35 %
+for the same glass ball.
+
 **Shadow Caustics** `on` stands in for the three settings that a shadow caustic needs otherwise
 ([light](lights.md#light), [caster and receiver](objects.md#visibility--caustics)):
 
@@ -386,9 +399,8 @@ Refractive must be on.
 Limits of the method, the same as with the settings by hand: only refraction (no caustics from mirrors or
 from reflections on the glass), at most 6 surfaces between the receiver and the light, one path per light
 sample where a real caustic can have several, and light that reaches a receiver from a caster in any other way
-is left out to avoid fireflies. Caustics can therefore be darker than path traced ones: measured under 1 %
-under a wavy water surface, 35 % under a glass ball and 60 % under a glass cylinder. Turn Cast or Receive
-Shadow Caustics off on an object where that shows.
+is left out to avoid fireflies. Caustics can therefore be darker than path traced ones (table above). Turn
+Cast or Receive Shadow Caustics off on an object where that shows.
 
 Shadow caustics and fake caustics never add up under `on`: a caster gets no fake caustics, whatever its material
 and the render settings say. Refractive objects that are no casters keep theirs. Karma's Enable Caustics off

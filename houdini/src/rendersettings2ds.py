@@ -767,7 +767,11 @@ LAYOUT = [
               "Caustics settings. On uses the whole scene: every light, smooth meshes with a "
               "refractive material as casters, and the other objects as receivers. A setting "
               "authored on a light or an object always wins. Needs Refractive on. Casters get "
-              "no fake caustics; Karma's Enable Caustics off on an object keeps its fake ones."),
+              "no fake caustics; Karma's Enable Caustics off on an object keeps its fake ones. "
+              "Best for clear water and glass under a sky or the sun. The caustic of solid glass "
+              "close to an area light gets too dark, by a third for a ball: leave this at Manual "
+              "when that matters. Materials with an interior volume, such as the Pool and River "
+              "presets of the Cycles Water LOP, cast none: use Fake Caustics for them."),
         ]),
         P("Fast GI Approximation", [
             S("cycles:fast_gi", "Fast GI Approximation",
