@@ -187,6 +187,15 @@ These change how existing scenes render (see also [HISTORY.md, Look changes](HIS
   - The viewport's studio light images have their color space (before: read as scene linear).
   - A configuration changed in the Houdini session updates a running viewport.
   - Texture cache files are made once more, for each configuration.
+- Bump, normal maps and displacement of MaterialX, Karma, UsdPreviewSurface and VEX shader materials match Karma
+  ([materials.md](doc/materials.md#bump-and-normal-maps)). Cycles nodes still match Blender.
+  - The MaterialX `bump` scale multiplies the height (before: below 1 it blended with the smooth normal, which left
+    almost nothing of steep heights). The `normalmap` scale likewise.
+  - A normal map adds to displacement (before: it removed the displacement from the shading).
+  - The shading of displaced objects no longer changes with the scale of the object.
+  - Normal maps are right on objects with a different scale per axis.
+  - A black normal map leaves the surface plain (before: black), also a missing one.
+  - Principled and Classic Shader (VEX): the red channel of normal maps is no longer inverted on ordinary UVs.
 - 8-bit data maps tagged linear are read as sRGB by the automatic color space; 16-bit ones tagged linear stay linear.
 - The Principled and Classic Shader's (VEX) displacement along the normal is in object space, as in Karma 22: it
   scales with the object ([materials.md](doc/materials.md)).

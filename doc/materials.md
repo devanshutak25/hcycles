@@ -51,6 +51,11 @@ prim, and only when they differ from their default. Unset settings use the Cycle
 are Blender's. Materials that are not Cycles networks (MaterialX, Karma, UsdPreviewSurface) use
 Displacement and Bump for their displacement output, so it displaces the surface like in Karma.
 
+Bump, normal maps and displacement follow the renderer that a node comes from: a Cycles node behaves
+exactly as in Blender, and a MaterialX, Karma, UsdPreviewSurface or VEX shader node as in Karma. In a
+material that mixes them, each node follows its own rule. The differences are in
+[Bump and normal maps](#bump-and-normal-maps).
+
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
 | Pass Index | `config:cycles:pass_id` | 0 | Index number for the Material Index render pass (render var with source name `material_id`) |
@@ -494,7 +499,7 @@ node and UsdPrimvarReader to an Attribute node. The results match Karma within a
 | `useSpecularWorkflow`, `specularColor` | Specular workflow: specularColor is the reflectance at normal incidence (F0) and becomes the Specular Tint; metallic and ior are not used |
 | `clearcoat`, `clearcoatRoughness` | Coat Weight, Coat Roughness (USD's default 0.01) |
 | `opacity`, `opacityThreshold` | Alpha; an opacityThreshold above 0 makes a cutout. `opacityMode` is not used: opacity is always presence (no refraction for `transparent`). In MaterialX materials the threshold and the specular workflow are applied the same way (untested) |
-| `normal` | Tangent space normal, through a Normal Map node |
+| `normal` | Tangent space normal, decoded as in Karma ([Bump and normal maps](#bump-and-normal-maps)) |
 | `displacement` | Displacement node in object space: Height = displacement, Midlevel 0, Scale 1. How it is used follows the material's Displacement setting (Bump Only by default) |
 | `occlusion` | Not translated |
 
@@ -557,8 +562,8 @@ preview, as before, or the default material when Houdini writes none (Hair Shade
 | Opacity Scale, Opacity Color, Use Point Alpha, Alpha Mode, Alpha Cutoff | Alpha (the average of the opacity color, times `displayOpacity` with Use Point Alpha); Opaque ignores all of it. Mask cuts out where the result, textures and point alpha included, is below the cutoff, and keeps the opacity elsewhere (Houdini compares the luminance of a colored opacity, Cycles its average) |
 | Textures (Use Texture) | Image Texture nodes that multiply their parameter: base color, roughness, metallic, IOR, reflectivity, anisotropy, anisotropy direction, coat, coat roughness, transparency, dispersion, subsurface, subsurface distance, subsurface color, sheen, emission color, opacity color; the Reflect Tint and Sheen Tint textures scale the tint amount. Color textures use their Tint Intensity (1 + (texture - 1) x intensity up to 1, texture x intensity above), mono textures their Channel (luminance, red, green or blue). Base color Use Texture Alpha multiplies the alpha. Color spaces `auto` and `linear`, wraps Repeat, Streak (extend) and Decal (black) |
 | UV Transform (Translate, Rotate, Scale) | A Mapping node (Texture) on the UVs of every texture, bump, normal and displacement map |
-| Bump & Normals, Base and Coat | Normal Map (tangent space, Effect Scale = Strength; the red channel is inverted to match Karma's tangent space unless Flip X is on, Flip Y inverts the green channel) or Bump (Effect Scale = Distance, Channel) on Normal; the coat uses the base map, or its own with Separate Coat Normals (Coat Normal) |
-| Displacement, Texture Displacement | The VEX displacement shader's texture displacement. Displacement Along Normal: a Displacement node, height = Channel, midlevel = -Offset, scale = Effect Scale, object space (as in Karma 22: the displacement scales with the object). Vector Displacement: a Vector Displacement node in the Vector Space (UV Tangent, Object, World), scale = Effect Scale, Channel Order XYZ or XZY (in UV tangent space X runs along the U tangent, Y along the V tangent and Z along the normal; X is inverted like the normal maps). On the material's displacement output (displaced and bump mapped, like other non-Cycles materials) |
+| Bump & Normals, Base and Coat | Normal map in tangent space, as in Karma: Effect Scale blends with the smooth normal, Flip X and Flip Y invert the red and the green channel, and the red channel does not follow mirrored UVs; or Bump (Effect Scale = Distance, Channel) on Normal; the coat uses the base map, or its own with Separate Coat Normals (Coat Normal) |
+| Displacement, Texture Displacement | The VEX displacement shader's texture displacement. Displacement Along Normal: a Displacement node, height = Channel, midlevel = -Offset, scale = Effect Scale, object space (as in Karma 22: the displacement scales with the object). Vector Displacement: a Vector Displacement node in the Vector Space (UV Tangent, Object, World), scale = Effect Scale, Channel Order XYZ or XZY (in UV tangent space X runs along the U tangent, Y along the V tangent and Z along the normal; X is inverted). On the material's displacement output (displaced and bump mapped, like other non-Cycles materials) |
 | Displacement, Noise Displacement | Along the normal, object space: the noise at the object space position x Frequency - Offset, Turbulence octaves with Roughness, times Amplitude, to the power of Attenuation. Perlin, Simplex, Original Perlin and Sparse Convolution use Cycles' fBM Noise Texture, Alligator a fractal Voronoi F1 distance (high near the cell points), each scaled to the mean and spread of the VEX noise. Cycles' noises are not VEX's: the frequency, octaves, mean and spread match (surface heights within about 20 % of Karma at the default Roughness), the pattern does not; Alligator's sparse bumps are smoother in Cycles, which shows with an Attenuation other than 1. The `rest` primvar is not used |
 | Displacement, Input Displacement | The authored Normal Displacement value along the normal (object space) and Vector Displacement value in its Vector Space (constant offsets). VOPs wired into these inputs are not followed |
 | Displacement, several enabled | Their offsets add up, as in the VOP |
@@ -872,14 +877,11 @@ it into a Cycles shader graph.
 - `generalized_schlick_bsdf` reflects with Cycles' F82 Fresnel of `color0` and `color82`:
   `color90` and `exponent` (the Schlick curve) have no equivalent and only enter the layering
   albedo; an `exponent` other than 5 is ignored with a warning.
-- Normal maps: `normalmap` with a connected `normal`, `tangent` or `bitangent`, or a `vector2`
-  scale with different x and y, builds normalize(T x sx + B y sy + N z) as MaterialX's GLSL (the
-  defaults are the UV map's tangent and bitangent); otherwise it is Cycles' Normal Map node, whose
-  Strength is the scale. `heighttonormal` is Cycles' Bump node: it takes the height's slope from
-  ray differentials, so `texcoord` is ignored with a warning. Its output is, as MaterialX's, the
-  bumped normal in tangent space encoded to 0..1 (flat 0.5, 0.5, 1) for a `normalmap` node, so
-  the `bump` node (heighttonormal into normalmap) gives the Bump node's normal; the strength of
-  the slope for a given `scale` is not matched to Karma's.
+- Normal maps: `normalmap` builds normalize(T x sx + B y sy + N z), as Karma. `heighttonormal` takes
+  the height's slope in world space, as Karma, so `texcoord` is ignored with a warning. Its output
+  is, as MaterialX's, the bumped normal in tangent space encoded to 0..1 (flat 0.5, 0.5, 1) for a
+  `normalmap` node. The `bump` node is the two together. See
+  [Bump and normal maps](#bump-and-normal-maps).
 - Geometry nodes: `texcoord`, `geomcolor`, `tangent` and `bitangent` read the first UV set and
   `displayColor` only; an `index` above 0 is ignored with a warning. `tangent` and `bitangent` are
   the UV map's tangent frame, as in Karma. `viewdirection` (also the default of `facingratio`)
@@ -1058,6 +1060,23 @@ it into a Cycles shader graph.
 
 To see what the delegate receives, set the environment variable `HD_CYCLES_MTLX_DEBUG=1`; each
 MaterialX document is then printed to the console.
+
+### Bump and normal maps
+
+Cycles nodes behave as in Blender, MaterialX, Karma, UsdPreviewSurface and VEX shader nodes as in Karma:
+
+| | Cycles nodes | MaterialX, Karma, UsdPreviewSurface, VEX |
+|---|---|---|
+| Bump scale | Distance multiplies the height, Strength blends with the smooth normal | The scale multiplies the height, also below 1, at 0 and below 0 |
+| Normal map scale | Strength, below 1 it blends with the smooth normal | The scale multiplies the slope (VEX Effect Scale blends below 1) |
+| Normal map on an object with a different scale per axis | The slope changes with the scale | The scale has no influence |
+| Normal map together with displacement | The map is applied to the undisplaced surface (Base: Original, the default) | The map adds to the displaced surface |
+| Displacement and Bump on a scaled object | The slope is multiplied by the scale of the object | The slope is that of the displaced surface |
+| Black or missing normal map | A black or pink map is decoded as it is | The surface stays plain |
+
+Heights are in scene units in both. Not matched to Karma yet: the default tangent of anisotropic metals,
+Karma's Displacement Style, vector displacement, the radius of Karma Rounded Edge, bump built by hand from
+derivative nodes, and image heights on a single polygon without UVs.
 
 ## Water
 
