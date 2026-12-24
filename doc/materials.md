@@ -139,7 +139,7 @@ The Tab menu groups the nodes like Blender's Add menu:
 | Cycles > Color | Blackbody, Brightness/Contrast, Color Ramp, Combine Color, Gamma, Hue/Saturation/Value, Invert Color, Light Falloff, Mix (color), Mix (Legacy), RGB Curves, RGB to BW, Separate Color, Wavelength |
 | Cycles > Texture | Brick, Checker, Environment, Gabor, Gradient, IES, Image, Magic, Noise, Sky, Voronoi, Wave and White Noise Texture |
 | Cycles > Utilities > Math | Boolean Math, Clamp, Float Curve, Integer Math, Map Range (float), Math, Mix (float) |
-| Cycles > Utilities > Vector | Combine XYZ, Get Vector Component, Map Range (vector), Mapping, Mix (vector, uniform and non-uniform factor), Normal, Parallax Occlusion, Radial Tiling, Separate XYZ, Set Normal, Vector Curves, Vector Math, Vector Rotate, Vector Transform, Wetness (not in Blender, see [below](#wetness-node)) |
+| Cycles > Utilities > Vector | Combine XYZ, Get Vector Component, Map Range (vector), Mapping, Mix (vector, uniform and non-uniform factor), Normal, Parallax Occlusion, Radial Tiling, Separate XYZ, Set Normal, Vector Curves, Vector Math, Vector Rotate, Vector Transform |
 | Cycles > Script | Script (OSL), see [osl.md](osl.md) |
 
 Blender's Mix and Map Range nodes switch their data type with a menu. In Cycles each data type is
@@ -388,41 +388,6 @@ settings instead (they also read Karma's outline settings and write the outline 
 [Render settings](render-settings.md#outlines) and [AOVs](aovs.md#outlines). The lines were
 compared with Karma's outlines on test scenes (contours, creases and depth lines on the near
 side of an edge, same placement).
-
-### Wetness node
-
-The **Wetness** node (`cycles_wetness`, in the Tab menu inside a USD Cycles Material Builder: Cycles > Utilities > Vector, not in Blender) makes a material
-wet: a wet film, puddles and rain ripples. Put it between the textures and the BSDF:
-
-1. Connect the color, roughness and normal (Normal Map or Bump node) of the dry material into
-   **Color**, **Roughness** and **Normal**, and its height map, if it has one, into **Height**.
-2. Connect the outputs of the same names into Base Color, Roughness and Normal of the Principled BSDF.
-3. Set **Wetness**, **Puddles** and **Ripples**. For moving ripples enter `$T` in **Time**. If one
-   husk process renders all the frames of a sequence, also turn on **Allow Shader Parameter Animation** on the
-   Material Library LOP, as for every animated shader parameter.
-
-- **Wetness** darkens the color and makes it more saturated, as light is reflected back and forth
-  between a porous surface and the water on it. **Porosity** sets how much: 1 for soil, asphalt
-  or concrete, 0 for metal, glass or varnish, which keep their color. White stays white. The
-  roughness goes to **Wet Roughness**, unless the dry material is smoother.
-- **Puddles** fill the low spots of Height first, on surfaces that are flatter than **Max Slope**; the
-  level gets lower from half of that angle on. Turn on **Z Up** on a stage whose up axis is Z: a
-  material cannot read it from the stage.
-  A noise moves the height up and down so that puddles also form without a height map: with a
-  map, lower **Noise**. In a puddle the roughness is 0 and the normal is that of the surface without
-  its bumps, not that of a level plane: true displacement still shows.
-- **Ripples** are the rings of rain drops in the puddles, up to **Size** wide. Each drop falls at
-  another random place, so the pattern does not repeat in space or time. A ring grows for 2/3
-  of a second; multiply Time for faster or slower rain.
-- **Wet Mask** is the larger of Wetness and the puddle mask. Use it for example as the Coat Weight.
-
-Wetness, Puddles and the other inputs can be textures. The noise and the rings are in world space:
-on a moving object they stay in place while the object moves through them.
-
-The node is a digital asset made of other Cycles nodes, and is written to USD as a node graph of
-them. It was tested with SVM and OSL, on the CPU and on the GPU with OptiX. The nodes of a feature
-whose amount is the constant 0 are dropped from the shader, and with Wetness and Puddles at 0 the render is
-identical to the one without the node. To change the network, use **Allow Editing of Contents**.
 
 ### Geometry node: Pointiness and Random Per Island
 

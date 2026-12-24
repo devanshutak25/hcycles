@@ -18,11 +18,7 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 
 ### Added
 
-**Weather, water and caustics**
-- **Shadow Caustics** render setting (`cycles:shadow_caustics`): On gives focused light under glass and water in the
-  whole scene without a setting on each light and object; settings on a light or an object still win.
-  Off by default. Solid glass close to an area light gets too dark a caustic, a limit of Cycles' method
-  ([render-settings.md](doc/render-settings.md#light-paths--caustics)).
+**Weather, water and metal**
 - **Cycles Sun & Sky** LOP: the fog box can thin out with height, break up into mist and drift with the wind. Off by
   default ([world.md](doc/world.md#height-fog-ground-mist-and-wind)).
 - **Cycles Water** LOP: a water material with Sea, Pool and River presets: color by depth, murkiness, ripples, and foam
@@ -30,8 +26,6 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
   ([materials.md](doc/materials.md#water)).
 - **Cycles Brushed Metal** LOP: a brushed metal material with procedural brush lines, straight or in circles
   ([materials.md](doc/materials.md#brushed-metal)).
-- **Wetness** node: makes a Cycles material wet, with darker color and lower roughness, puddles by height, slope and
-  noise, and animated rain ripples, for stages with Y or Z up ([materials.md](doc/materials.md#wetness-node)).
 - **Cycles Camera Glass** LOP: a pane of glass in front of the camera with procedural rain drops, frost and dirt. Only
   the camera sees it; depth, normals and Cryptomatte see through the drops. Not rendered with a Material Override (clay)
   ([cameras.md](doc/cameras.md#glass-in-front-of-the-camera)).

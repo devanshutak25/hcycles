@@ -133,8 +133,6 @@ def author_pane(prim):
     primvars.CreatePrimvar("st", T.TexCoord2fArray, "vertex").Set(corners, when)
     for ray in ("diffuse", "glossy", "transmission", "volume_scatter", "shadow", "raycast"):
         primvars.CreatePrimvar("cycles:object:visible_" + ray, T.Bool, "constant").Set(False)
-    # The Shadow Caustics render setting would search a caustic at every hit on the pane.
-    primvars.CreatePrimvar("cycles:object:is_caustics_receiver", T.Bool, "constant").Set(False)
     # The Material Override render setting (clay) would cover the whole image with its material.
     primvars.CreatePrimvar("cycles:object:hide_on_material_override", T.Bool, "constant").Set(True)
 

@@ -194,8 +194,6 @@ VARIANT_MENUS = {
     "parallax_occlusion": "Vector",
     "dome_texture": "Input",
     "outline": "Input",
-    # Made of Cycles nodes (wetness2hda.py), not in Blender.
-    "wetness": "Utilities/Vector",
     # Cycles node, not in Blender.
     "layered_bsdf": "Shader",
     "glint_bsdf": "Shader",

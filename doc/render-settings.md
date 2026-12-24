@@ -341,7 +341,6 @@ Two settings have no UI yet (set them as USD attributes on the render settings p
 | Reflective | `cycles:integrator:caustics_reflective` | On | Use reflective caustics, resulting in a brighter image (more noise but added realism). |
 | Refractive | `cycles:integrator:caustics_refractive` | On | Use refractive caustics, resulting in a brighter image (more noise but added realism). |
 | Fake Caustics | `cycles:fake_caustics` | `karma` | Karma's fake caustics: tinted see-through shadows of refractive surfaces (glass, water) instead of brute-force caustics. `karma` (Karma Properties Only) gives them to materials and objects with a Karma fake caustics property, so scenes without one keep their look; `on` gives them to every refractive material, as Karma does by default; `off` ignores the Karma properties. The index 0, 1, 2 is read too. |
-| Shadow Caustics | `cycles:shadow_caustics` | `manual` | Shadow caustics (Manifold Next Event Estimation, MNEE): focused light under glass and water with little noise. `manual` uses only the lights and objects that have their own Shadow Caustics settings; `on` uses the whole scene, see below. The index 0, 1 is read too. |
 
 Fake caustics take their values from Karma's properties: Enable Caustics
 (`causticsenable`, on = real caustics, no fake ones), Evaluate BSDF on Fake Caustics
@@ -360,52 +359,6 @@ instances, Cast Shadow Caustics wins. Fake caustics need transparent shadows (a 
 fake transparency, so no light adds a path traced caustic on top (Refractive need not be off). The
 object values are read on meshes; curves and points are *untested*. Changing the mode or a Karma
 property rebuilds the materials in a running render.
-
-**When to use Shadow Caustics:**
-
-| Scene | Result with `on` |
-|---|---|
-| Clear water without a volume, wavy glass | Clean caustics with the right brightness (within 1 % of path tracing for a wavy water surface) |
-| Glass objects under a sky or the sun | Clean, slightly too dark (3 to 8 % for a glass ball) |
-| Solid curved glass close to an area light | Clean, but clearly too dark: 35 % for a glass ball. Leave it at `manual`: path tracing with a denoiser gives the right brightness |
-| Colored glass and water with an interior volume, such as the Pool and River presets of the [Cycles Water LOP](materials.md#water) | No shadow caustics. Use Fake Caustics |
-| Glass with large flat faces such as a box, a cylinder or a cut gem, also with bevels; glass with dispersion; thin-walled glass | Path traced caustics as with `manual`, see below |
-
-The loss of brightness comes from Cycles' method, not from this setting: Blender 5.3 gives the same 35 %
-for the same glass ball.
-
-**Shadow Caustics** `on` stands in for the three settings that a shadow caustic needs otherwise
-([light](lights.md#light), [caster and receiver](objects.md#visibility--caustics)):
-
-- Every light casts shadow caustics, dome lights too. Geometry and cylinder lights are emissive meshes: the
-  method does not handle them, their caustics stay path traced. So do those of the viewport's own headlight
-  and studio light.
-- Casters are meshes with a refractive material: Glass BSDF, Refraction BSDF, Principled BSDF or OpenPBR with
-  transmission (also a textured weight), and MaterialX materials that become one of these. One such material
-  is enough when an object has several. Not casters, because the method finds no path through them and would
-  only remove their path traced caustic: thin-walled glass, a Principled BSDF whose Transmission Roughness
-  differs from its Roughness (MaterialX `transmission_extra_roughness`), glass with dispersion, faceted meshes (flat
-  shading, uniform normals, or a few flat faces that make up half of the area, with or without bevels),
-  curves and points, and materials with an interior volume (absorption, OpenPBR Transmission Depth), whose
-  color the method ignores.
-- Receivers are all other objects with a surface. An object with refractive material, thin-walled too, is no
-  receiver: lights seen through it would disappear.
-
-A setting authored on a light, an object or an instance always wins, also one that is off. In a scene
-without a caster nothing changes and nothing costs time. With one, every hit on a receiver searches a path
-through the casters: a small scene with one glass ball took about 3.5 times as long per sample (OptiX).
-Refractive must be on.
-
-Limits of the method, the same as with the settings by hand: only refraction (no caustics from mirrors or
-from reflections on the glass), at most 6 surfaces between the receiver and the light, one path per light
-sample where a real caustic can have several, and light that reaches a receiver from a caster in any other way
-is left out to avoid fireflies. Caustics can therefore be darker than path traced ones (table above). Turn
-Cast or Receive Shadow Caustics off on an object where that shows.
-
-Shadow caustics and fake caustics never add up under `on`: a caster gets no fake caustics, whatever its material
-and the render settings say. Refractive objects that are no casters keep theirs. Karma's Enable Caustics off
-on an object (`primvars:karma:object:causticsenable` = 0) asks for fake caustics, so that object becomes no
-caster unless Cast Shadow Caustics is authored on it.
 
 ### Light Paths > Fast GI Approximation
 

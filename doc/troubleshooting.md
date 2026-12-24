@@ -153,7 +153,7 @@ map changed on disk (also UDIM tiles) then displaces the meshes again.
 When a node is created in a Material Library LOP on Auto Update, the whole library is translated again, not only
 the edited material. The time grows with the number of nodes in the library, with MaterialX nodes as with Cycles
 nodes. In a test with scripts (hython), a new node took about 1 s in a library with 8 materials of 150 nodes each.
-A **Wetness** node counts as about 150 nodes. What helps:
+What helps:
 
 - Set Houdini to **Manual** update while you build; in scripts, `hou.setUpdateMode(hou.updateMode.Manual)`.
 - Use one Material Library LOP per material: 0.12 s per new node in the same test.

@@ -1416,30 +1416,6 @@ Node type `cycles_vector_transform`. Outputs: Vector.
 | Convert To | `convert_to` | Object | World, Object, Camera | Space to convert to |
 | Vector | `vector` | 0.5, 0.5, 0.5 |  | Vector |
 
-### Cycles Wetness
-
-Node type `cycles_wetness`. Outputs: Color, Roughness, Normal, Wet Mask.
-
-| Input | Parameter | Default | Range or choices | Description |
-|---|---|---|---|---|
-| Dry Material > Color | `color` | 0.8, 0.8, 0.8 |  | Color of the dry material. |
-| Dry Material > Roughness | `roughness` | 0.5 | 0 to 1 | Roughness of the dry material. |
-| Dry Material > Normal | `normal` | 0, 0, 0 |  | Normal of the dry material, from a Normal Map or Bump node. Unconnected: the normal of the surface. |
-| Dry Material > Height | `height` | 0.5 | 0 to 1 | Height map of the material, 0 = low and 1 = high. Puddles fill the low spots first. Unconnected: only the noise decides. |
-| Wetness > Wetness | `wetness` | 0.5 | 0 to 1 | How wet the whole surface is: a darker, more saturated color and a lower roughness. |
-| Wetness > Porosity | `porosity` | 0.8 | 0 to 1 | How much water soaks in and darkens the color: 1 for soil, asphalt or concrete, 0 for metal, glass or varnish. |
-| Wetness > Wet Roughness | `wet_roughness` | 0.15 | 0 to 1 | Roughness at Wetness 1. A smoother material keeps its own roughness. |
-| Puddles > Puddles | `puddles` | 0 | 0 to 1 | Amount of standing water: 0 none, 1 everything that is flat enough. |
-| Puddles > Edge Softness | `puddle_softness` | 0.1 | 0.001 to 1 | Width of the puddle edge, in units of the height. |
-| Puddles > Max Slope | `puddle_slope` | 10 | 1 to 90 | Angle to the ground, in degrees, from which no water stays. The water gets lower from half of this angle on. |
-| Puddles > Noise | `puddle_noise` | 1 | 0 to 1 | How much a noise raises and lowers the height. 0: puddles follow Height only. |
-| Puddles > Noise Size | `puddle_size` | 1 | slider 0.001 to 10, minimum 0.001 | Size of the noise that places the puddles, in scene units. |
-| Puddles > Z Up | `z_up` | Off |  | Turn on in a stage whose up axis is Z. Puddles and ripples lie on the ground of a stage with Y up otherwise. |
-| Rain Ripples > Ripples | `ripples` | 0 | slider 0 to 1, minimum 0 | Strength of the rings that rain drops make in the puddles. |
-| Rain Ripples > Density | `ripple_density` | 0.5 | 0 to 1 | How many drops fall. |
-| Rain Ripples > Size | `ripple_size` | 0.15 | slider 0.001 to 1, minimum 0.001 | Largest diameter of a ring, in scene units. |
-| Rain Ripples > Time | `time` | 0 | slider 0 to 10 | Time in seconds that moves the ripples. Enter $T to animate them. |
-
 ## Cycles > Vector
 
 ### Cycles Parallax Occlusion

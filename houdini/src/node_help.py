@@ -301,8 +301,6 @@ def main():
         nodes = [n for n in json.load(f)["nodes"]
                  if not (n["name"].startswith("convert_") or n["name"] == "output" or
                          n["name"] in blender_layout.HIDDEN_NODES)]
-    import wetness2hda  # it imports this module
-    nodes.append(wetness2hda.reference())
     with open(args.layouts) as f:
         layouts = json.load(f)
     with open(args.markdown, "w", newline="\n", encoding="utf-8") as f:

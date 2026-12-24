@@ -212,9 +212,6 @@ SESSION_SETTINGS = {
     "cycles:fake_caustics": {"type": "menu", "default": "karma",
                              "enum_values": {"off": "Off", "karma": "Karma Properties Only",
                                              "on": "On"}},
-    # Which lights and objects without their own settings take part in shadow caustics (MNEE)
-    "cycles:shadow_caustics": {"type": "menu", "default": "manual",
-                               "enum_values": {"manual": "Manual", "on": "On"}},
     # Karma's Override Lighting modes, in Karma's order
     "cycles:override_lighting": {"type": "menu", "default": "off",
                                  "enum_values": {"off": "Off", "emissive": "Emissive Objects",
@@ -761,17 +758,6 @@ LAYOUT = [
               "by default. Off ignores the Karma properties. Real caustics where Karma's Enable "
               "Caustics is on, and on Cast Shadow Caustics (MNEE) objects. Turn Refractive off "
               "to not count the light through glass twice on area and dome lights."),
-            S("cycles:shadow_caustics", "Shadow Caustics",
-              "Focused light under glass and water with little noise (Manifold Next Event "
-              "Estimation). Manual uses only the lights and objects with their own Shadow "
-              "Caustics settings. On uses the whole scene: every light, smooth meshes with a "
-              "refractive material as casters, and the other objects as receivers. A setting "
-              "authored on a light or an object always wins. Needs Refractive on. Casters get "
-              "no fake caustics; Karma's Enable Caustics off on an object keeps its fake ones. "
-              "Best for clear water and glass under a sky or the sun. The caustic of solid glass "
-              "close to an area light gets too dark, by a third for a ball: leave this at Manual "
-              "when that matters. Materials with an interior volume, such as the Pool and River "
-              "presets of the Cycles Water LOP, cast none: use Fake Caustics for them."),
         ]),
         P("Fast GI Approximation", [
             S("cycles:fast_gi", "Fast GI Approximation",
