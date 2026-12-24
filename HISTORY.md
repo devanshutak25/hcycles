@@ -9,6 +9,14 @@ A scene can render differently from older builds of this fork, from cjhosken/hdC
 changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGELOG.md).
 
 **Compared with older builds and cjhosken/hdCycles:**
+- Colors follow Houdini's OpenColorIO settings, like Karma ([Color](doc/rendering.md#color)). Images on the automatic
+  color space go by the file rules of the configuration, then by the file type, and no longer by the color space the
+  file names. With ACEScg as working space, `.exr` textures and HDRIs are converted from Linear Rec.709 (before: too
+  saturated). With Houdini's own configuration these change: files named like a rule (`*ACEScg*`, `*srgb_texture*`,
+  `*lin_rec709*`), colors in float `.tif` files and in 16-bit `.png` files tagged linear (now sRGB decoded, darker), and
+  `.exr` files tagged with another color space than Linear Rec.709. Set the color space on the image to read such a file
+  another way. Images that only drive data (normals, displacement, roughness, masks) do not change. Constant colors with
+  `colorSpace` metadata are converted, and without an OCIO configuration 8 and 16-bit color textures are sRGB (before: raw).
 - Blender's defaults: Automatic sampling pattern (blue noise), the approximate shadow catcher in the beauty (the
   viewport, and final renders without a Shadow Catcher pass), viewport denoising with Albedo only, Object Info
   Alpha from `displayOpacity` (else 1).
