@@ -6,26 +6,6 @@ repositories. Changes against [cjhosken/hdCycles](https://projects.blender.org/c
 are in [HISTORY.md, Changes from the source repository](HISTORY.md#changes-from-the-source-repository). Features
 marked *untested* are built in but have not been checked in a render yet.
 
-## [Next] - Unreleased, after 1.0.0
-
-### Added
-
-- **Shadow Caustics** render setting (`cycles:shadow_caustics`): On gives focused light under glass and water in the
-  whole scene without a setting on each light and object; settings on a light or an object still win
-  ([render-settings.md](doc/render-settings.md#light-paths--caustics)).
-- **Cycles Sun & Sky** LOP: the fog box can thin out with height, break up into mist and drift with the wind. Off by
-  default ([world.md](doc/world.md#height-fog-ground-mist-and-wind)).
-- **Cycles Water** LOP: a water material with Sea, Pool and River presets: color by depth, murkiness, ripples, and foam
-  with a bubble pattern from a primvar such as the `cusp` of Houdini's ocean tools
-  ([materials.md](doc/materials.md#water)).
-- **Cycles Brushed Metal** LOP: a brushed metal material with procedural brush lines, straight or in circles
-  ([materials.md](doc/materials.md#brushed-metal)).
-- **Wetness** node: makes a Cycles material wet, with darker color and lower roughness, puddles by height, slope and
-  noise, and animated rain ripples ([materials.md](doc/materials.md#wetness-node)).
-- **Cycles Camera Glass** LOP: a pane of glass in front of the camera with procedural rain drops, frost and dirt. Only
-  the camera sees it; depth, normals and Cryptomatte see through the drops
-  ([cameras.md](doc/cameras.md#glass-in-front-of-the-camera)).
-
 ## [1.0.0] - Unreleased
 
 The first release. The Cycles core follows Blender's Cycles 5.4 (in development). What works is listed in the README,
@@ -37,6 +17,24 @@ below (viewport, DLSS in Final Renders, upscaling) stays in the source; builds m
 have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 
 ### Added
+
+**Weather, water and caustics**
+- **Shadow Caustics** render setting (`cycles:shadow_caustics`): On gives focused light under glass and water in the
+  whole scene without a setting on each light and object; settings on a light or an object still win.
+  Off by default. Solid glass close to an area light gets too dark a caustic, a limit of Cycles' method
+  ([render-settings.md](doc/render-settings.md#light-paths--caustics)).
+- **Cycles Sun & Sky** LOP: the fog box can thin out with height, break up into mist and drift with the wind. Off by
+  default ([world.md](doc/world.md#height-fog-ground-mist-and-wind)).
+- **Cycles Water** LOP: a water material with Sea, Pool and River presets: color by depth, murkiness, ripples, and foam
+  with a bubble pattern from a primvar such as the `cusp` of Houdini's ocean tools
+  ([materials.md](doc/materials.md#water)).
+- **Cycles Brushed Metal** LOP: a brushed metal material with procedural brush lines, straight or in circles
+  ([materials.md](doc/materials.md#brushed-metal)).
+- **Wetness** node: makes a Cycles material wet, with darker color and lower roughness, puddles by height, slope and
+  noise, and animated rain ripples, for stages with Y or Z up ([materials.md](doc/materials.md#wetness-node)).
+- **Cycles Camera Glass** LOP: a pane of glass in front of the camera with procedural rain drops, frost and dirt. Only
+  the camera sees it; depth, normals and Cryptomatte see through the drops
+  ([cameras.md](doc/cameras.md#glass-in-front-of-the-camera)).
 
 **Materials**
 - Light materials: a Cycles material bound to a USD light is its shader, like a node network on a Blender light
@@ -222,6 +220,10 @@ These change how existing scenes render (see also [HISTORY.md, Look changes](HIS
 ### Fixed
 
 **After build `4a943f3`: existing scenes can look different or write other images**
+- **Cycles Sun & Sky** LOP: animated parameters, for example Local Time, kept the value of the first frame when a ROP
+  wrote a sequence into one USD file.
+- **Cycles Sun & Sky** LOP on a stage with Z up: the sky lay on its side, and the Distant Light shone from another
+  direction than its sun ([world.md](doc/world.md)).
 - Karma **Create Separate Denoised AOVs** denoised the beauty `C` too, so it matched `C_denoise`. `C` is now noisy,
   as in Karma ([aovs.md](doc/aovs.md#denoising-and-passes)).
 - OpenPBR: a dark `specular_color` brightened the diffuse, subsurface and glass under it (a white diffuse with a
