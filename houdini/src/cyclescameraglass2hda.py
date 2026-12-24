@@ -135,6 +135,8 @@ def author_pane(prim):
         primvars.CreatePrimvar("cycles:object:visible_" + ray, T.Bool, "constant").Set(False)
     # The Shadow Caustics render setting would search a caustic at every hit on the pane.
     primvars.CreatePrimvar("cycles:object:is_caustics_receiver", T.Bool, "constant").Set(False)
+    # The Material Override render setting (clay) would cover the whole image with its material.
+    primvars.CreatePrimvar("cycles:object:hide_on_material_override", T.Bool, "constant").Set(True)
 
     for time, view, distance in zip(times, views, distances):
         width, x, y = view[2], view[4], view[5]
@@ -449,6 +451,8 @@ def check(node):
         surface = UsdShade.MaterialBindingAPI(pane).ComputeBoundMaterial()[0].GetOutput(
             "cycles:surface")
         expect(surface and surface.HasConnectedSource(), "outputs:cycles:surface not connected")
+        expect(pane.GetPrim().GetAttribute(
+            "primvars:cycles:object:hide_on_material_override").Get(), "Material Override marker")
     for frame in (1, 40):
         hou.setFrame(frame)
         stage = node.stage()
@@ -514,6 +518,8 @@ def main():
          "the frost and the dirt are procedural and can be mixed. Where the glass is clean, and "
          "for every ray that does not come from the camera, it is not there: no shadows, no "
          "reflections of it.", "",
+         "While the Material Override render setting is on (clay renders), the glass is not rendered.",
+         "",
          "See %s." % node_help.manual_link("Glass in front of the camera",
                                            "cameras.md#glass-in-front-of-the-camera")]), log)
     definition.save(hda_path)

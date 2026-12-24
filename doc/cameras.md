@@ -148,8 +148,8 @@ patterns are procedural, no image files are used. The three amounts can be mixed
   aspect ratio shows more of the glass.
 - Amounts and sizes can be animated, for example to let the frost grow. The drops do not run down
   the glass. An animated parameter leaves out the motion blur of a zoom on the glass.
-- **Material Override** (clay renders) covers the whole image: the glass gets the override material
-  too. Set the three amounts to 0 for such a render.
+- **Material Override** (clay renders): the glass is not rendered while the override is on, and comes
+  back when it is turned off. The node marks the glass with `primvars:cycles:object:hide_on_material_override`.
 - Karma renders nothing in place of the glass. Houdini's OpenGL viewport should not show it either: its
   purpose is `render` (*untested*).
 - Panoramic cameras are not covered (the node warns). A camera inside an instance cannot have a glass.

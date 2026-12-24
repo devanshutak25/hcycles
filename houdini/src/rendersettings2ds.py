@@ -1214,7 +1214,8 @@ LAYOUT = [
               "clay for a grey diffuse surface that keeps each material's displacement and volume, "
               "or the path of a material prim to use instead of each whole material. Emission is "
               "overridden too. Lights, dome light world materials and materials without a surface "
-              "(volumes) keep theirs. Empty renders the materials.",
+              "(volumes) keep theirs. The Cycles Camera Glass is not rendered. Empty renders the "
+              "materials.",
               tags=PRIM_PATH_TAGS),
             S("cycles:override_lighting", "Override Lighting",
               "Override the lighting of the scene, like Karma: Off uses the lights of the stage. "

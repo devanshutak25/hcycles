@@ -562,6 +562,9 @@ but the outline AOVs are 0 (Cycles' OSL writes no AOV outputs). Changing a setti
 |---|---|---|---|
 | Material Override | `cycles:material_override` | (empty) | Renders every surface with one material, like Blender's View Layer Material Override or Karma's override material: `clay` for a grey Diffuse BSDF (Blender's default diffuse color), or the path of a material prim used instead of each whole material. Empty renders the materials. |
 
+The glass of the [Cycles Camera Glass LOP](cameras.md#glass-in-front-of-the-camera) is not rendered while an
+override is on: it would cover the image. Other glass objects get the override material.
+
 `clay` replaces only the surface of each material: displacement and volumes are kept, so shapes
 and volumes match the beauty render. With a material path, every material renders as that whole
 material, like in Blender. Emission is overridden too, like in Blender. Lights, dome light world

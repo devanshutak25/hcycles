@@ -92,6 +92,9 @@ Matte makes the object a Holdout, Background a Shadow Catcher.
 | Use Camera Cull | `primvars:cycles:object:use_camera_cull` | Off | Allow this object and its instances to be culled by Simplify's Camera Culling (final renders) |
 | Use Distance Cull | `primvars:cycles:object:use_distance_cull` | Off | Allow this object and its instances to be culled by Simplify's Distance Culling (final renders) |
 
+With `primvars:cycles:object:hide_on_material_override` = 1 (no parameter; the Cycles Camera Glass LOP writes
+it) an object is not rendered while the [Material Override](render-settings.md#override) render setting is on.
+
 Each instance is tested on its own bounding box. Both settings also work on instanceable prims and
 point instancers, and per point. While Simplify culls something, prototypes with these settings render
 as one object per instance, not as an instance array. Lights are never culled.

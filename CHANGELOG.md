@@ -33,7 +33,7 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 - **Wetness** node: makes a Cycles material wet, with darker color and lower roughness, puddles by height, slope and
   noise, and animated rain ripples, for stages with Y or Z up ([materials.md](doc/materials.md#wetness-node)).
 - **Cycles Camera Glass** LOP: a pane of glass in front of the camera with procedural rain drops, frost and dirt. Only
-  the camera sees it; depth, normals and Cryptomatte see through the drops
+  the camera sees it; depth, normals and Cryptomatte see through the drops. Not rendered with a Material Override (clay)
   ([cameras.md](doc/cameras.md#glass-in-front-of-the-camera)).
 
 **Materials**
