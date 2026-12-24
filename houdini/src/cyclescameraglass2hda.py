@@ -148,6 +148,8 @@ def author_pane(prim):
     return pane, views[0][2] / views[0][3]
 
 
+# The color of ice in linear Rec.709, marked as such for a working space like ACEScg.
+FROST = (0.9, 0.95, 1.0)
 VECTORS = ("vector", "position", "color", "UV", "incoming")
 CLOSURES = ("BSDF", "closure")
 
@@ -170,6 +172,10 @@ class Material:
                 shader.CreateInput(name, T.Bool).Set(value)
             elif isinstance(value, str):
                 shader.CreateInput(name, T.String).Set(value)
+            elif value is FROST:
+                attribute = shader.CreateInput(name, T.Color3f).GetAttr()
+                attribute.Set(value)
+                attribute.SetColorSpace("lin_rec709_scene")
             elif isinstance(value, tuple):
                 shader.CreateInput(name, T.Float3).Set(value, when)
             else:
@@ -287,7 +293,7 @@ def author_material(path, aspect):
         bends.append(m.scale(grain, ice))
         blurs.append(m.math("multiply_add", breath, 0.05, m.math("multiply", ice, 0.03)))
         covers.append((m.math("multiply_add", breath, 0.3, m.math(
-            "multiply", ice, m.math("multiply_add", needles, 0.7, 0.05))), (0.9, 0.95, 1.0)))
+            "multiply", ice, m.math("multiply_add", needles, 0.7, 0.05))), FROST))
 
     if used("dirt"):
         size = top.evalParm("dirtsize")
