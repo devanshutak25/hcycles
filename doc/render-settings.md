@@ -367,9 +367,9 @@ property rebuilds the materials in a running render.
 |---|---|
 | Clear water without a volume, wavy glass | Clean caustics with the right brightness (within 1 % of path tracing for a wavy water surface) |
 | Glass objects under a sky or the sun | Clean, slightly too dark (3 to 8 % for a glass ball) |
-| Solid glass close to an area light | Clean, but clearly too dark: 35 % for a glass ball, 60 % for a glass cylinder. Use path tracing with more samples or a denoiser when the brightness matters |
+| Solid curved glass close to an area light | Clean, but clearly too dark: 35 % for a glass ball. Leave it at `manual`: path tracing with a denoiser gives the right brightness |
 | Colored glass and water with an interior volume, such as the Pool and River presets of the [Cycles Water LOP](materials.md#water) | No shadow caustics. Use Fake Caustics |
-| Thin-walled glass, hard-edged glass such as a box or a pane | No shadow caustics, see below |
+| Glass with large flat faces such as a box, a cylinder or a cut gem, also with bevels; glass with dispersion; thin-walled glass | Path traced caustics as with `manual`, see below |
 
 The loss of brightness comes from Cycles' method, not from this setting: Blender 5.3 gives the same 35 %
 for the same glass ball.
@@ -384,8 +384,8 @@ for the same glass ball.
   transmission (also a textured weight), and MaterialX materials that become one of these. One such material
   is enough when an object has several. Not casters, because the method finds no path through them and would
   only remove their path traced caustic: thin-walled glass, a Principled BSDF whose Transmission Roughness
-  differs from its Roughness (MaterialX `transmission_extra_roughness`), faceted meshes (flat
-  shading, uniform normals, or only flat faces with hard edges, like a box without a bevel),
+  differs from its Roughness (MaterialX `transmission_extra_roughness`), glass with dispersion, faceted meshes (flat
+  shading, uniform normals, or a few flat faces that make up half of the area, with or without bevels),
   curves and points, and materials with an interior volume (absorption, OpenPBR Transmission Depth), whose
   color the method ignores.
 - Receivers are all other objects with a surface. An object with refractive material, thin-walled too, is no

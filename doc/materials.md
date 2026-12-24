@@ -391,7 +391,7 @@ side of an edge, same placement).
 
 ### Wetness node
 
-The **Wetness** node (`cycles_wetness`, Cycles > Utilities > Vector, not in Blender) makes a material
+The **Wetness** node (`cycles_wetness`, in the Tab menu inside a USD Cycles Material Builder: Cycles > Utilities > Vector, not in Blender) makes a material
 wet: a wet film, puddles and rain ripples. Put it between the textures and the BSDF:
 
 1. Connect the color, roughness and normal (Normal Map or Bump node) of the dry material into
