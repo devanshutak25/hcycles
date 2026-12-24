@@ -6,7 +6,7 @@ repositories. Changes against [cjhosken/hdCycles](https://projects.blender.org/c
 are in [HISTORY.md, Changes from the source repository](HISTORY.md#changes-from-the-source-repository). Features
 marked *untested* are built in but have not been checked in a render yet.
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-24
 
 The first release. The Cycles core follows Blender's Cycles 5.4 (in development). What works is listed in the README,
 [What works](README.md#what-works); the manual starts at [doc/index.md](doc/index.md). This entry lists what came

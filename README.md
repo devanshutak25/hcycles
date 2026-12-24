@@ -21,8 +21,8 @@ About 2.9 million instances, translucent leaves, alpha cutouts and volumetric ha
 | Settings | Laid out like Blender's render properties. Karma's common settings are used where no Cycles setting is authored |
 | Output | AOVs, light path expressions, Cryptomatte and deep EXR, through husk, the USD Render ROP and TOPs |
 
-**Status:** version 1.0 is in preparation and there is no release to download yet, so for now you need to
-[build it](#building). Viewport, husk and TOPs renders work; read the [known issues](#known-issues) first.
+**[Download version 1.0](https://github.com/devanshutak25/hcycles/releases/tag/hcycles-v1.0)** for Windows, or [build it](#building). Viewport, husk and TOPs renders work; read the
+[known issues](#known-issues) first.
 
 **Documentation:** [the manual](doc/index.md), with [installation](doc/install.md), [quick start](doc/quickstart.md),
 [materials](doc/materials.md), [lights](doc/lights.md), [render settings](doc/render-settings.md),
@@ -50,7 +50,7 @@ NVIDIA RTX 4090, without scene loading; see [render times and GPU memory](galler
 
 ## Install
 
-- **From a zip** (from version 1.0 on): close Houdini and unzip the file into `Documents\houdini22.0\packages`, so that
+- **From a zip** ([version 1.0](https://github.com/devanshutak25/hcycles/releases/tag/hcycles-v1.0)): close Houdini and unzip the file into `Documents\houdini22.0\packages`, so that
   `cycles.json` and the `hdCycles` folder are next to each other there. Start Houdini.
 - **From your own build:** copy `install/houdini/packages/cycles.json` into `Documents/houdini22.0/packages`. If you move
   the install, adjust the path inside the file.
