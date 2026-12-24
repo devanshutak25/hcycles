@@ -218,7 +218,7 @@ These are the open limits of the current version that affect users.
 **Lights and world**
 
 - Cylinder lights are mesh lights: shaping (IES, cone), spread and textures do not apply to them.
-- Geometry lights (*untested*): with Material Glow Tints Light or Independent, the light's
+- Geometry lights: the camera sees them at their full brightness (Karma shows them at 1). With Material Glow Tints Light or Independent, the light's
   Intensity and Color are not applied; curves and points are not light sampled. Instanced lights
   are not motion blurred.
 - Dome lights with a Z pole axis (`poleAxis` of DomeLight_1) are not supported.
@@ -232,6 +232,12 @@ These are the open limits of the current version that affect users.
   completely, as in Blender. For fog lit by a sky or sun, use a fog box: the Fog option of the
   Cycles Sun & Sky LOP, or any closed mesh around the scene with a volume material, like Karma's
   Fog Box. See [world.md](world.md#world-volumes).
+- A very wide VDB (2100 voxels in the case seen) can show flat cuts and speckles with the default volume
+  method. Turn on **Biased** in the Volumes settings; it renders slower.
+- Karma Physical Sky, Atmospheric mode: the color temperature of the sun does not color the sky.
+- Shadow Caustics (Cast and Receive Shadow Caustics) of solid glass come out too dark, for example 65 % of the
+  light for a glass ball under a rect light. They are black through a Principled BSDF whose Transmission
+  Roughness is set.
 
 **Materials and textures**
 
@@ -241,7 +247,7 @@ These are the open limits of the current version that affect users.
 - MaterialX: layering from fitted albedos, unfiltered hex tiling; some compositing nodes and
   volume materials are not supported; MtlX Curve Adjust outputs 0, as in Karma. Editing a parameter
   rebuilds the whole shader.
-- Copernicus (`op:`) textures follow COP changes in the viewport (*untested*); husk renders of USD
+- Copernicus (`op:`) textures follow COP changes in the viewport; husk renders of USD
   files cannot read them.
 - Ramps: Houdini's monotone cubic keys approximate Blender's curve handles; Min X and Max X stay
   visible. Animated angles in hip files saved before angles were shown in degrees stay in radians.
@@ -252,6 +258,7 @@ These are the open limits of the current version that affect users.
 
 **OSL**
 
+- A UV Map node without a UV map name can give 0 with OSL: type the name (`st`).
 - On the GPU only OptiX supports OSL, and OSL shaders cannot trace rays there: the Ambient
   Occlusion, Bevel and Raycast nodes, and the Karma AO, Curvature, Rounded Edge and Distance nodes
   of Karma materials, do not work. OSL is a render setting for the whole scene, so this affects
@@ -266,6 +273,15 @@ These are the open limits of the current version that affect users.
 
 **Geometry**
 
+- Every point instancer keeps its own copy of its prototypes in memory. Merge instancers that share
+  prototypes if GPU memory runs out.
+- Subdivision meshes without Adaptive Subdivision can need a lot of memory at high resolutions. Turn it on
+  for them and raise the Dicing Scale, for example to 2.
+- A husk job does not dice a mesh again when only the camera or the mesh's transform moves: a sequence
+  keeps the density of its first frame, and farm chunks can differ. Set a **Dicing Camera**, or render one
+  frame per husk job.
+- Motion samples, subdivision, dicing, volume and curve settings on an instanceable prim are ignored
+  without a warning: set them on the geometry inside the asset.
 - Matrix, string and int64 primvars are not exported. For per-object settings on instances see
   [objects.md](objects.md).
 - Gaussian splats: spherical harmonics are not motion blurred, and degrees above 3 are ignored.
@@ -285,6 +301,8 @@ These are the open limits of the current version that affect users.
 
 **Viewport**
 
+- An edit of a material's **Displacement** setting, or of a geometry light's Material Sync Mode, may not
+  reach a running render. Restart the render from the viewport's renderer menu.
 - Passes the viewport does not display refresh about 0.25 seconds after a change and then once per
   second.
 - Under heavy CPU load (for example a large compile running beside Houdini) a LOP edit may not
