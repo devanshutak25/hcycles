@@ -38,7 +38,7 @@ the current version ([install.md](install.md)) and restart Houdini.
   and the first OptiX render with Open Shading Language compiles all OSL shaders. Wait a little
   (with OSL, possibly minutes).
 - **First Outlines on OptiX:** the first time Outlines (or the Ambient Occlusion, Bevel or Raycast
-  shader nodes) render on OptiX after installing hdCycles or a new NVIDIA driver, Cycles compiles
+  shader nodes) render on OptiX after installing hCycles or a new NVIDIA driver, Cycles compiles
   an extra kernel once: the viewport waits about 2-3 minutes before it draws (the render stats
   say "Loading render kernels"). Later sessions load it from the OptiX cache in a fraction of a
   second. To compile these kernels before you open Houdini, run once (it takes about 5-10 minutes):
@@ -49,7 +49,7 @@ the current version ([install.md](install.md)) and restart Houdini.
 
   It renders four tiny scenes with Outlines on: plain, with curves, with points, with both. Run it
   again after a driver update. It does not cover OSL shading or motion blur.
-- **Another Cycles package:** an older hdCycles build can be loaded instead of this one, with its
+- **Another Cycles package:** an older hCycles build can be loaded instead of this one, with its
   own bugs. Remove other Cycles packages (see [install.md](install.md#other-cycles-packages)) and
   run `check_install.py`: it checks "render delegate from this package" and "no other Cycles
   UsdRenderers.json".
@@ -200,7 +200,7 @@ Houdini's teardown) also in plain Houdini without Cycles.
 
 With a thread limit (most often with `-j 1` or `-j 2`), husk may end with 0xC0000409 after it printed
 "Saved Image". The image is complete. The fault is in how Houdini and USD end the process. With Cycles
-hdCycles works around it. With Karma it still happens: leave out `-j`, or set the environment variable
+hCycles works around it. With Karma it still happens: leave out `-j`, or set the environment variable
 `WORK_SYNCHRONIZE_ASYNC_DESTROY_CALLS=1`.
 
 ### Renders differ with another renderer's package installed

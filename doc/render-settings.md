@@ -3,7 +3,7 @@
 Cycles render settings are USD attributes named `cycles:...` on a render settings prim. Houdini
 gives you three places to edit them. All three use the same layout, which follows Blender's Cycles
 render properties (Sampling, Light Paths, Volumes, Curves, Simplify, Motion Blur, Film, Passes,
-Performance). Their defaults differ, see [hdCycles defaults](#cycles-render-settings-lop).
+Performance). Their defaults differ, see [hCycles defaults](#cycles-render-settings-lop).
 
 ## Where the settings live
 
@@ -41,7 +41,7 @@ Thin Wall at Transmission Limit and Depth Peel Gaussian Splats, which Blender do
 left as they are (on by default). The button changes values, not defaults: **Revert to Defaults** on a parameter returns it to the
 node's default.
 
-**hdCycles defaults.** The node's defaults are not all Cycles': a new node starts from Blender's
+**hCycles defaults.** The node's defaults are not all Cycles': a new node starts from Blender's
 values above, except **16** Max Samples, Min Samples **4**, Denoise Start Sample **2**, Use Spatial
 Splits **on** and Auto Generate (texture cache) **on**. The viewport display options start from the
 same values for the settings they show (16 samples, denoising from sample 2, the bounces, 3D
@@ -213,7 +213,7 @@ and Use CPU Too were checked in husk renders; changing them in a running viewpor
 | Min Samples | `cycles:integrator:adaptive_min_samples` | 0 | Minimum number of samples before adaptive sampling stops a pixel. 0 for automatic setting based on the noise threshold. Final renders only. |
 | Denoised Threshold | `cycles:integrator:adaptive_denoised_threshold` | 0 | Stop sampling where the denoised image is clean enough. From the first adaptive sampling check on, Cycles denoises two halves of the samples from time to time; half their difference estimates the relative error of the denoised image (in blocks of 8x8 pixels, after Firmino et al. 2024). Blocks below this value stop sampling, and the render stops when 99.9 % of the blocks are below it. 0 (default) disables it. Needs Noise Threshold and denoising with OpenImageDenoise or OptiX; final renders only. The checks cost two extra denoises each, at most about 10 % of the render time. Useful values are about 0.02 to 0.05: the estimate rarely falls below about 0.01, so smaller values only add the cost of the checks. In the test scenes it reached the same denoised quality up to 2.7 times faster than Threshold alone, but also up to 1.6 times slower: compare on your shot. |
 | Viewport Noise Threshold | `cycles:use_preview_adaptive_sampling` | On | Adaptive sampling in the viewport (Blender's viewport Noise Threshold toggle). Also in the viewport display options. |
-| Viewport Threshold | `cycles:preview_adaptive_threshold` | 0.1 | The noise threshold in the viewport, Blender's viewport default: the viewport settles in fewer samples than a final render, with some more noise. 0 for automatic setting based on the number of samples. Before hdCycles 2026-11 the viewport used Threshold (0.01); Noise Threshold, Threshold and Min Samples values saved in the viewport display options are no longer used. Also in the viewport display options. |
+| Viewport Threshold | `cycles:preview_adaptive_threshold` | 0.1 | The noise threshold in the viewport, Blender's viewport default: the viewport settles in fewer samples than a final render, with some more noise. 0 for automatic setting based on the number of samples. Before hCycles 2026-11 the viewport used Threshold (0.01); Noise Threshold, Threshold and Min Samples values saved in the viewport display options are no longer used. Also in the viewport display options. |
 | Viewport Min Samples | `cycles:preview_adaptive_min_samples` | 0 | The min samples in the viewport (0: automatic from Viewport Threshold, 32 samples at 0.1). Also in the viewport display options. |
 | Time Limit | `cycles:time_limit` | 0 | Limit the render time in seconds, excluding synchronization time. 0 disables the limit. |
 
@@ -269,7 +269,7 @@ The **Path Guiding** toggle in the panel header turns the panel on; the other se
 
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
-| Pattern | `cycles:integrator:sampling_pattern` | Automatic | Random sampling pattern used by the integrator. Automatic, Blender's default, uses Blue-Noise (first) in the viewport and Blue-Noise (pure) for final renders. Choices: Automatic (`automatic`), Classic (Tabulated Sobol) (`tabulated_sobol`), Sobol-Burley (`sobol_burley`), Blue-Noise (pure) (`blue_noise_pure`), Blue-Noise (round) (`blue_noise_round`), Blue-Noise (first) (`blue_noise_first`). Before hdCycles 2026-11 the default was Tabulated Sobol. `cycles.exe` loading a USD file renders with these defaults too (Blue-Noise (pure), scrambling distance 1, seed 0, also in its interactive window), unless the stage's render settings say otherwise. |
+| Pattern | `cycles:integrator:sampling_pattern` | Automatic | Random sampling pattern used by the integrator. Automatic, Blender's default, uses Blue-Noise (first) in the viewport and Blue-Noise (pure) for final renders. Choices: Automatic (`automatic`), Classic (Tabulated Sobol) (`tabulated_sobol`), Sobol-Burley (`sobol_burley`), Blue-Noise (pure) (`blue_noise_pure`), Blue-Noise (round) (`blue_noise_round`), Blue-Noise (first) (`blue_noise_first`). Before hCycles 2026-11 the default was Tabulated Sobol. `cycles.exe` loading a USD file renders with these defaults too (Blue-Noise (pure), scrambling distance 1, seed 0, also in its interactive window), unless the stage's render settings say otherwise. |
 | Seed | `cycles:integrator:seed` | 0 | Seed value for the random number generator, to get different noise patterns. |
 | Animated Seed | `cycles:use_animated_seed` | Off | A different seed (and noise pattern) at every frame, like Blender's: the seed is `hash_uint2(frame, seed)`, plus `hash_uint2(subframe * INT_MAX, seed)` at subframes, from the frame Houdini renders (`houdini:frame`, sent by husk and the viewport). |
 | Automatic Scrambling Distance | `cycles:auto_scrambling_distance` | Off | Scrambling Distance times 4 / sqrt(samples) (4096 for 0 samples; the adaptive min samples with Noise Threshold on), like Blender's Automatic. |

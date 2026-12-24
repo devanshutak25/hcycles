@@ -1,9 +1,9 @@
 # Developer guide
 
-This page is for people who build hdCycles for Houdini from source or change it. It summarizes the
+This page is for people who build hCycles for Houdini from source or change it. It summarizes the
 build, explains how the source is organized, how the Houdini user interface is generated, and how
 to add a render setting or a shader node. The full build instructions are in
-[BUILDING.md](https://projects.blender.org/devanshutak25/cycles/src/branch/hc/hydra/BUILDING.md), section *Hydra Render Delegate for Houdini*.
+[BUILDING.md](https://github.com/devanshutak25/hcycles-cycles/blob/hc/hydra/BUILDING.md), section *Hydra Render Delegate for Houdini*.
 
 ## Building
 
@@ -17,7 +17,7 @@ to add a render setting or a shader node. The full build instructions are in
 ### Configure, build and install
 
 ```
-git clone --recurse-submodules -b houdini-22 https://projects.blender.org/cjhosken/hcycles.git
+git clone --recurse-submodules -b houdini-22 https://github.com/devanshutak25/hcycles.git
 cd hcycles\cycles
 .\make.bat update
 cd ..
@@ -55,7 +55,7 @@ precompiled OSL links Blender's OpenImageIO, which cannot be mixed with Houdini'
 as static libraries with `BUILD_SHARED_LIBS=OFF`, `OSL_USE_OPTIX=ON` and `USE_LLVM_BITCODE=ON`,
 against Houdini's OpenImageIO and Imath, then configure with `WITH_CYCLES_OSL=ON`, `OSL_ROOT_DIR`,
 `OpenImageIO_DIR` and `Imath_DIR`. Two small changes to OSL are needed for Houdini's OpenImageIO
-2.5; [BUILDING.md](https://projects.blender.org/devanshutak25/cycles/src/branch/hc/hydra/BUILDING.md) lists them. `oslc` is installed with the plugin for the
+2.5; [BUILDING.md](https://github.com/devanshutak25/hcycles-cycles/blob/hc/hydra/BUILDING.md) lists them. `oslc` is installed with the plugin for the
 Cycles Script node.
 
 ### Optional features
@@ -69,7 +69,7 @@ Cycles Script node.
 <!--dlss-->
 ### Building with DLSS
 
-The hdCycles release zips are built without DLSS (`WITH_CYCLES_DLSS=OFF`, the default), so they have
+The hCycles release zips are built without DLSS (`WITH_CYCLES_DLSS=OFF`, the default), so they have
 no DLSS denoiser, and no DLSS in the user interface or in the installed manual. The DLSS code is part of
 the source, and a build of your own can turn it on with your own copy of the NVIDIA DLSS SDK:
 
@@ -92,7 +92,7 @@ the source, and a build of your own can turn it on with your own copy of the NVI
 At render time DLSS needs an NVIDIA RTX GPU and a driver of version 620 or newer, which brings the
 DLSS Ray Reconstruction runtime. With an older driver, put `nvngx_dlssd.dll` of the SDK (from its
 `lib\Windows_x86_64\rel` folder) in the root of the install, the `hdCycles` folder that holds `lib`,
-`shader` and `doc`: hdCycles asks NVIDIA's NGX to look for it there. Without either, DLSS falls back
+`shader` and `doc`: hCycles asks NVIDIA's NGX to look for it there. Without either, DLSS falls back
 to another denoiser with a warning (see [rendering.md](rendering.md#denoising)).
 
 The DLSS SDK is NVIDIA's, under NVIDIA's licence. Getting it, accepting its licence and following it
@@ -275,7 +275,7 @@ node type, and `shader2hda.py` makes an HDA for it. To give it Blender's layout:
 
 1. Update `blender_node_layouts.json` by running `src/blender_node_layouts.py` inside the matching
    Blender version, with the Blender source of the same commit for the socket ranges (see the
-   script and [BUILDING.md](https://projects.blender.org/devanshutak25/cycles/src/branch/hc/hydra/BUILDING.md)).
+   script and [BUILDING.md](https://github.com/devanshutak25/hcycles-cycles/blob/hc/hydra/BUILDING.md)).
 2. If the Cycles node does not match a Blender node one to one, add it to the tables in
    `blender_layout.py`: `ALIASES` (socket names), `VARIANT_MENUS` (Tab menu of nodes split by data
    type), `RAMPS` and `ANGLE_SOCKETS` (ramp and degree parameters), `LEADING_SOCKETS`,

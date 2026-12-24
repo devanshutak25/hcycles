@@ -75,7 +75,7 @@ folder.
   this affects every material, not only the ones with a Script node. Use SVM (OSL off) for these
   nodes on the GPU; on the CPU they work with OSL. Blender has the same limit.
 - **The first OptiX render compiles every OSL shader** of the scene and can take minutes, on a
-  busy computer much longer: one large kernel compiles on a single thread. This happens once per hdCycles
+  busy computer much longer: one large kernel compiles on a single thread. This happens once per hCycles
   version, and again for scenes with other features (curves, motion blur). Later renders are faster.
 - The **Color Attribute** node gives a different result than SVM when the geometry has no color
   attribute (Blender behaves the same way).

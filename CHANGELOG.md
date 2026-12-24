@@ -1,6 +1,6 @@
 # Changelog
 
-Notable changes of hdCycles for Houdini 22 (the `houdini-22` branch of hcycles and its Cycles fork). The format
+Notable changes of hCycles for Houdini 22 (the plugin and its Cycles fork). The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases are tagged `hcycles-v<version>` in both
 repositories. Changes against [cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles), commit by commit,
 are in [HISTORY.md, Changes from the source repository](HISTORY.md#changes-from-the-source-repository). Features

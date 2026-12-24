@@ -1,6 +1,6 @@
-# hdCycles for Houdini 22
+# hCycles for Houdini 22
 
-hdCycles for Houdini 22 brings Blender's Cycles path tracer into SideFX Houdini as a Hydra render
+hCycles for Houdini 22 brings Blender's Cycles path tracer into SideFX Houdini as a Hydra render
 delegate. Once it is installed, **Cycles** appears next to Karma in the renderer menu of the Solaris
 viewport, and `husk`, the USD Render ROP and TOPs can render with it. The Cycles core follows
 Blender's Cycles 5.4 (in development), so materials, render settings and results behave the way Blender users

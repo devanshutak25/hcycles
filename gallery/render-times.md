@@ -33,7 +33,7 @@ scaled to 1920 pixels wide).
 | GPU | NVIDIA GeForce RTX 4090 (24 GB), driver 621.47, OptiX |
 | CPU, RAM | AMD Ryzen 9 5950X, 128 GB |
 | Houdini | 22.0.429, rendered with husk |
-| hdCycles | Development build of December 2026, ahead of the public release: times of release builds can differ |
+| hCycles | Development build of December 2026, ahead of the public release: times of release builds can differ |
 | Denoiser | OpenImageDenoise |
 
 One render ran at a time on an otherwise idle GPU, after a warm-up render of the same scene, so shader compilation on the

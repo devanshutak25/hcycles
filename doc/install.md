@@ -1,6 +1,6 @@
-# Installing hdCycles
+# Installing hCycles
 
-hdCycles is shared as a zip file named like `hdCycles-houdini22.0-win64-<version>.zip`. It is a
+hCycles is shared as a zip file named like `hCycles-houdini22.0-win64-<version>.zip`. It is a
 Houdini package: a small `cycles.json` file that tells Houdini where the plugin is, and an
 `hdCycles` folder with the plugin itself. Nothing is installed system-wide and no environment
 variables need to be set by hand.
@@ -39,7 +39,7 @@ variables need to be set by hand.
    ```
 
 3. Do not rename the `hdCycles` folder: `cycles.json` looks for it next to itself.
-4. Remove any other Cycles or hdCycles package from the packages folder (see
+4. Remove any other Cycles, hdCycles or hcycles package from the packages folder (see
    [Other Cycles packages](#other-cycles-packages)).
 5. Start Houdini. In Solaris, the renderer menu of the viewport now lists **Cycles**.
 
@@ -108,7 +108,7 @@ CPU and the reason) and the path of the rendered image. These are the checks:
 |---|---|
 | package loaded (CYCLES_ROOT) | Houdini did not read `cycles.json`, or the `hdCycles` folder is not next to it |
 | render delegate registered | The plugin DLL was not found or did not load |
-| render delegate from this package | Another hdCycles build was loaded instead of this one |
+| render delegate from this package | Another hCycles build was loaded instead of this one |
 | render delegate DLL loads | A DLL is missing (incomplete unzip, antivirus program), or a library of another plugin clashes |
 | no other Cycles UsdRenderers.json | Another Cycles package is installed and can override the viewport registration |
 | Cycles shader nodes | The shader HDAs (`otls`) are missing |
@@ -124,7 +124,7 @@ sphere (Cycles Emission) on a grey floor.
 
 ## Living with other renderers and plugins
 
-hdCycles is one more Hydra render delegate. Karma, Storm and other delegates keep working, and you
+hCycles is one more Hydra render delegate. Karma, Storm and other delegates keep working, and you
 switch between them in the viewport's renderer menu or with `husk -R <renderer>`.
 
 The plugin is built so that it can load next to Arnold (HtoA): its Embree ray tracing library is
@@ -135,7 +135,7 @@ MaterialX, so it does not bring library versions that clash with Houdini.
 ### Intel GPUs: the oneAPI zip
 
 Intel Arc GPUs (Arc A and B series, Core Ultra Arc graphics) render through oneAPI, which is in a
-separate zip, `hdCycles-houdini22.0-win64-<version>-oneapi.zip`. It contains everything the
+separate zip, `hCycles-houdini22.0-win64-<version>-oneapi.zip`. It contains everything the
 standard zip does (NVIDIA and CPU rendering too), plus Intel's SYCL runtime (`sycl8.dll`) and the
 oneAPI GPU kernels. Install one zip or the other, never both.
 
@@ -149,14 +149,14 @@ oneAPI GPU kernels. Install one zip or the other, never both.
 
 ### Other Cycles packages
 
-Only one Cycles render delegate can be active at a time. Other builds of hdCycles (for example an
-older version of this package, or the upstream `cjhosken/hdCycles` plugin) register the same
+Only one Cycles render delegate can be active at a time. Other builds of hCycles (for example an
+older version of this package, or Christopher Hosken's hdCycles and hcycles plugins) register the same
 renderer name, and whichever Houdini finds first wins, including its viewport settings. A symptom
 of a stale package is orbiting in the viewport that pivots around the camera instead of the object
 under the cursor.
 
 Before installing, remove every other package file that loads Cycles (look for other `.json` files
-in your packages folder that mention Cycles or hdCycles) and any `PXR_PLUGINPATH_NAME` entry
+in your packages folder that mention Cycles, hdCycles or hcycles) and any `PXR_PLUGINPATH_NAME` entry
 pointing to another Cycles build in `houdini.env`. `check_install.py` reports another Cycles
 registration found on the Houdini path.
 

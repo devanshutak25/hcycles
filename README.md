@@ -1,7 +1,7 @@
-Cycles for Houdini 22
-=====================
+hCycles: Cycles for Houdini 22
+==============================
 
-hdCycles renders Houdini scenes with [Cycles](https://www.cycles-renderer.org), Blender's path tracer. Choose **Cycles**
+hCycles renders Houdini scenes with [Cycles](https://www.cycles-renderer.org), Blender's path tracer. Choose **Cycles**
 in the Solaris viewport or render with husk, on an NVIDIA GPU or the CPU. It is a Hydra render delegate, like Karma,
 and free.
 
@@ -54,7 +54,7 @@ NVIDIA RTX 4090, without scene loading; see [render times and GPU memory](galler
 - **From your own build:** copy `install/houdini/packages/cycles.json` into `Documents/houdini22.0/packages`. If you move
   the install, adjust the path inside the file.
 
-Remove other Cycles or hdCycles packages first. More in [doc/install.md](doc/install.md): a script that checks the install,
+Remove other Cycles packages first (hdCycles, hcycles). More in [doc/install.md](doc/install.md): a script that checks the install,
 other folders, Intel GPUs, updating and uninstalling.
 
 ## Quick start
@@ -138,7 +138,7 @@ and DLSS in the release zips (it needs NVIDIA's licence first; until then [build
 On Windows with Visual Studio 2022, CMake, Ninja, Git LFS, the CUDA Toolkit 12, the OptiX SDK 8 headers and Houdini 22.0.429:
 
 ```
-git clone --recurse-submodules -b houdini-22 https://projects.blender.org/cjhosken/hcycles.git
+git clone --recurse-submodules -b houdini-22 https://github.com/devanshutak25/hcycles.git
 cd hcycles\cycles
 .\make.bat update
 cd ..
@@ -162,7 +162,7 @@ cmake --install build
   Houdini license.
 
 The full instructions, with OSL, path guiding and oneAPI, are in [doc/developers.md](doc/developers.md#building) and in the
-Cycles fork's [BUILDING.md](https://projects.blender.org/devanshutak25/cycles/src/branch/hc/hydra/BUILDING.md), section
+Cycles fork's [BUILDING.md](https://github.com/devanshutak25/hcycles-cycles/blob/hc/hydra/BUILDING.md), section
 *Hydra Render Delegate for Houdini*.
 
 ### Building with DLSS
@@ -177,15 +177,16 @@ driver 620 or newer; with an older driver, put the SDK's `nvngx_dlssd.dll` in th
 responsibility of whoever makes that build. Details:
 [doc/developers.md, Building with DLSS](doc/developers.md#building-with-dlss).
 
-## Changes from the source repository
+## Origin and repositories
 
-This is the `houdini-22` branch of [cjhosken/hcycles](https://projects.blender.org/cjhosken/hcycles), also on GitHub as
-[devanshutak25/hcycles](https://github.com/devanshutak25/hcycles). It started as a fork of
-[cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles).
+hCycles is an independent project by Devanshu Tak. It started from Christopher Hosken's
+[hdCycles](https://projects.blender.org/cjhosken/hdCycles) and [hcycles](https://projects.blender.org/cjhosken/hcycles), and
+is released separately with Christopher's agreement. For support and bug reports, use
+[this GitHub repository](https://github.com/devanshutak25/hcycles), not those projects.
 
 - This repository holds the Houdini plugin (`houdini`) and the manual (`doc`).
-- The `cycles` submodule is a fork of Cycles ([projects.blender.org](https://projects.blender.org/devanshutak25/cycles),
-  [GitHub](https://github.com/devanshutak25/hcycles-cycles), branch `hc/hydra`) with the renderer and Hydra changes. It
+- The `cycles` submodule is a fork of Cycles ([hcycles-cycles](https://github.com/devanshutak25/hcycles-cycles),
+  branch `hc/hydra`) with the renderer and Hydra changes. It
   follows Blender's Cycles 5.4 (in development): blender/cycles `main` of December 2026 (`21981b16b`)
   and later Cycles fixes of Blender.
 - [CHANGELOG.md](CHANGELOG.md) lists the changes of the releases, [HISTORY.md](HISTORY.md) the changes since

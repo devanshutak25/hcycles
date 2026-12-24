@@ -1,4 +1,4 @@
 [submodule "cycles"]
 	path = cycles
-	url = https://projects.blender.org/devanshutak25/cycles.git
+	url = https://github.com/devanshutak25/hcycles-cycles.git
 	branch = hc/hydra

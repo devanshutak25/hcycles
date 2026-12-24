@@ -1,7 +1,7 @@
 # World and environment shaders
 
 In Blender, the *world* is a shader for everything a ray hits when it leaves the scene: the sky,
-an HDRI, a color gradient. In USD and Houdini, the environment is a dome light. hdCycles joins
+an HDRI, a color gradient. In USD and Houdini, the environment is a dome light. hCycles joins
 the two: a dome light can use any material as its **World Material**, and that material is then
 the Cycles world. The material's surface is the background (lighting and what the camera sees),
 its volume fills the whole scene.
@@ -226,7 +226,7 @@ The studio light is Blender's viewport studio light with Scene World off. Set it
 section of the viewport's display options (Override > Viewport Studio Light):
 
 - **Studio Light**: one of Blender's 8 studio HDRIs (City, Courtyard, Forest, Interior, Night,
-  Studio, Sunrise, Sunset; shipped with hdCycles, CC0 by Greg Zaal for Poly Haven), **File** for
+  Studio, Sunrise, Sunset; shipped with hCycles, CC0 by Greg Zaal for Poly Haven), **File** for
   any latitude-longitude image (Houdini's `$HFS/houdini/pic/hdri/*.rat` work too), or **White** for
   the white world of Override Lighting Dome Light.
 - **Strength** and **Rotation** (degrees around the up axis; the image is oriented like a dome
