@@ -9,6 +9,10 @@ A scene can render differently from older builds of this fork, from cjhosken/hdC
 changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGELOG.md).
 
 **Compared with older builds and cjhosken/hdCycles:**
+- Bump, normal maps and displacement of MaterialX, Karma, UsdPreviewSurface and VEX shader materials match Karma: a
+  MaterialX `bump` or `normalmap` scale below 1 is stronger, for steep heights many times (before: nearly flat),
+  displacement stays visible under a normal map and does not change with the object's scale, and VEX shader normal maps
+  no longer have the red channel inverted on ordinary UVs. Cycles nodes do not change.
 - Meshes without subdivision that have concave faces or faces with holes: the holes and notches are open now, and
   shadows, normals and the brightness of normalized mesh lights change there. Other faces are unchanged.
 - Colors follow Houdini's OpenColorIO settings, like Karma ([Color](doc/rendering.md#color)). Images on the automatic
