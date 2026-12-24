@@ -53,9 +53,12 @@ loptoolutils.genericTool(kwargs, '$HDA_NAME')]]></script>
 AUTHOR_SCRIPT = """import math
 
 import hou
-from pxr import Sdf, UsdShade
+from pxr import Sdf, Usd, UsdShade
 
 top = hou.pwd().parent()
+# Values of animated parameters are time samples: a ROP merges the frames of a sequence.
+animated = any(p.isTimeDependent() for p in top.parms())
+when = Usd.TimeCode(hou.frame()) if animated else Usd.TimeCode.Default()
 path = top.evalParm("materialpath")
 material = UsdShade.Material.Define(hou.pwd().editableStage(), path)
 T = Sdf.ValueTypeNames
@@ -69,7 +72,8 @@ def shader(name, node_id, inputs, output, output_type):
         if isinstance(value, UsdShade.Output):
             s.CreateInput(input_name, value_type).ConnectToSource(value)
         else:
-            s.CreateInput(input_name, value_type).Set(value)
+            s.CreateInput(input_name, value_type).Set(
+                value, Usd.TimeCode.Default() if isinstance(value, str) else when)
     return s.CreateOutput(output, output_type)
 
 
@@ -224,11 +228,20 @@ def check(node):
                "%s not connected" % name)
     expect(not node.stage().GetPrimAtPath("/panel").GetRelationship("material:binding"),
            "Assigned without a pattern")
+    node.parm("primpattern").set("/nothing")
+    node.cook(True)
+    expect(node.warnings(), "No warning about a pattern without primitives")
     node.parm("primpattern").set("/panel")
     binding = node.stage().GetPrimAtPath("/panel").GetRelationship("material:binding")
     targets = [str(t) for t in binding.GetTargets()]
     expect(targets == [path], "Material not assigned: %s" % targets)
 
+    node.parm("angle").setExpression("45 * $F")
+    hou.setFrame(2)
+    across = prim("across_tangent_color").GetAttribute("inputs:vector1")
+    expect(across.GetTimeSamples() == [2.0], "An animated value is no time sample")
+    hou.setFrame(1)
+    node.parm("angle").deleteAllKeyframes()
     node.parm("angle").set(90.0)
     across = prim("across_tangent_color").GetAttribute("inputs:vector1").Get()
     expect(abs(across[0] + 1.0) < 1e-5 and abs(across[1]) < 1e-5,
@@ -281,6 +294,8 @@ def main():
     definition.setParmTemplateGroup(group)
     definition.setIcon("$CYCLES_ICON")
     definition.addSection("Tools.shelf", TOOL_XML)
+    # Shows its warning about a pattern without primitives on this node.
+    definition.addSection("MessageNodes", "assign")
     definition.setExtraFileOption("UnlockOnCreate", False)
     node_help.add_help(definition, lambda: node_help.hda_wiki(
         definition, LABEL, "lop", "A brushed metal material with procedural brush lines.",
