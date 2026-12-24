@@ -176,7 +176,18 @@ These change how existing scenes render (see also [HISTORY.md, Look changes](HIS
 - Depth Peel Gaussian Splats and Thin Wall at Transmission Limit are on by default.
 - Layered BSDF Coat Energy Compensation is on by default, and renamed Energy Compensation.
 - OSL `microfacet("ggx")` is multi-scatter GGX, matching OSL and MaterialX.
-- 8-bit files tagged linear are read as sRGB by the automatic color space; 16-bit files tagged linear stay linear.
+- Colors follow Houdini's OpenColorIO settings everywhere, like Karma ([rendering.md](doc/rendering.md#color)):
+  - Images on the automatic color space use the file rules of the configuration, then the file type, and no longer the
+    color space named in the file. With ACEScg as working space, `.exr` textures and HDRIs are converted from Linear
+    Rec.709 (before: read as ACEScg, too saturated). With Houdini's own configuration, files named like a rule
+    (`*ACEScg*`), float `.tif` colors, and 16-bit `.png` colors tagged linear change. Images that only drive data
+    (normals, displacement, roughness, masks) are read as before.
+  - Constant colors with `colorSpace` metadata are converted, on materials, lights and light filters.
+  - Without an OCIO configuration, 8 and 16-bit color textures are sRGB (before: read raw).
+  - The viewport's studio light images have their color space (before: read as scene linear).
+  - A configuration changed in the Houdini session updates a running viewport.
+  - Texture cache files are made once more, for each configuration.
+- 8-bit data maps tagged linear are read as sRGB by the automatic color space; 16-bit ones tagged linear stay linear.
 - The Principled and Classic Shader's (VEX) displacement along the normal is in object space, as in Karma 22: it
   scales with the object ([materials.md](doc/materials.md)).
 - No grey default world when emissive objects light the scene; the viewport's Dome Light Only has a transparent
@@ -224,6 +235,7 @@ These change how existing scenes render (see also [HISTORY.md, Look changes](HIS
   wrote a sequence into one USD file.
 - **Cycles Sun & Sky** LOP on a stage with Z up: the sky lay on its side, and the Distant Light shone from another
   direction than its sun ([world.md](doc/world.md)).
+- Texture cache: 16-bit files tagged linear were sRGB decoded once their cache file existed, darker than without the cache.
 - Karma **Create Separate Denoised AOVs** denoised the beauty `C` too, so it matched `C_denoise`. `C` is now noisy,
   as in Karma ([aovs.md](doc/aovs.md#denoising-and-passes)).
 - OpenPBR: a dark `specular_color` brightened the diffuse, subsurface and glass under it (a white diffuse with a

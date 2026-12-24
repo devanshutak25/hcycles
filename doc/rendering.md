@@ -196,6 +196,40 @@ selected, color)` and `disable(viewer)`).
 Limits: meshes only (no curves, points or volumes), the mesh's base cage (no subdivision), point
 instancers untested, and the overlay is not a display option, so it is not saved with the scene.
 
+## Color
+
+hdCycles uses Houdini's OpenColorIO (OCIO) settings: the configuration of the `OCIO` variable, which Houdini sets to
+its own unless you set another. It adds no view transform, gamma or exposure of its own. The viewport and MPlay show the
+render through the view chosen in Houdini, and `husk` converts the colors it saves as it does for Karma.
+
+- **Working space:** the `scene_linear` role of the configuration, Linear Rec.709 in Houdini's own and ACEScg in many
+  studio ones. Light temperatures, the sky, dispersion and thin film are computed for it.
+- **Images** on the automatic color space are read as Karma reads them:
+  1. A color space set on the node, the texture or the light wins (`raw` for data).
+  2. Else the **file rules** of the configuration decide by the file name. In Houdini's configuration `*ACEScg*` is
+     ACEScg, `*srgb_texture*` sRGB, `*lin_rec709*` Linear Rec.709, `.exr` Linear Rec.709, and `.png`, `.jpg`, `.tga`
+     and `.tif` (float files too) sRGB.
+  3. Without a rule for the file (only the Default rule matches), `.exr` and `.hdr` are Linear Rec.709 and `.png`,
+     `.jpg`, `.tga`, `.tif` and `.bmp` sRGB. Other formats go by their pixels: float is Linear Rec.709, integer sRGB.
+     A half float `.tx` file is linear here, Karma reads it as sRGB.
+
+  The color space a file names in its header is not used where 2 or 3 name one by the file type, as in Karma: name an
+  ACEScg render that you use as a texture `*ACEScg*.exr`, or set its color space.
+- **Data maps** on automatic: an image that only drives scalars, normals, bump, displacement, texture coordinates or
+  mix factors does not use steps 2 and 3. Float files are read as stored in every configuration, 8-bit files are sRGB
+  decoded (raw without a configuration). Karma does not look at the use: its UsdUVTexture on `auto` also converts a roughness or normal map, so with
+  ACEScg an `.exr` roughness of 0.8 in red reads 0.64 there and 0.8 here. MaterialX images with a float or vector
+  signature are never converted, in both.
+  - To override it, set the color space: `raw` for 8-bit data maps, or the name of a space to convert a data map.
+  - One image that drives a color and a scalar is read as a color for both, like in Karma. Use a second image node with
+    `raw` for the scalar.
+- **Colors** in parameters are in the working space. A color with `colorSpace` metadata (Houdini writes it on some
+  lights) is converted from that space, on materials, lights and light filters. Primvars are not converted.
+- **Without a configuration** (`OCIO` empty or a file that does not load) the working space is Linear Rec.709 and images
+  follow 3. `colorSpace` metadata on constant colors has no effect then, as in Karma.
+- **A changed configuration** in the Houdini session reaches a running viewport at its next redraw: it reads images and
+  colors again and restarts the render.
+
 ## Denoising
 
 Turn on **Denoise** in the Denoise tab, or with the denoise button on the viewport
@@ -311,6 +345,9 @@ Texture Cache:
 8192 pixels), for previews or when GPU memory runs out.
 
 All texture cache settings and the size limit restart the render when changed.
+
+Cache files belong to the OpenColorIO configuration they were made with. Another or an edited configuration makes new
+ones; the old files stay on disk until you delete them.
 
 **Changed texture files** are reloaded on the next material edit, or immediately with **Reload
 Textures** in the viewport's renderer menu (for example after overwriting a texture from another

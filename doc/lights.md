@@ -323,8 +323,9 @@ axis. Rotate the dome light to rotate the environment. The `poleAxis` attribute 
 lights (DomeLight_1 with a Z pole) is not read.
 
 Dome and rect light textures are read in their color space, as in Karma: the `colorSpace` metadata
-of `texture:file` when it is authored (`raw` for data), else automatically (8-bit images as sRGB,
-float images as scene linear).
+of `texture:file` when it is authored (`raw` for data, which Karma ignores here), else by the file rules
+of Houdini's OpenColorIO configuration ([Color](rendering.md#color)). Gobo images too. A light color with
+`colorSpace` metadata is converted from that space.
 
 Without a texture, the dome light is a uniform color (`color`, `intensity`, `exposure`, color
 temperature). A dome light makes the background opaque by default; see Film > Transparent in

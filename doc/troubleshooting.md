@@ -99,9 +99,9 @@ license error, run the Python Shell version inside Houdini instead.
 
 ### Colors look wrong with an ACES / ACEScg OpenColorIO configuration
 
-- **Image textures:** leave the color space on automatic for color textures (8-bit images are read
-  as sRGB, float images as scene linear), and use a raw or non-color space for data textures.
-  Automatic detection works with Houdini's ACES configuration.
+- **Image textures:** leave the color space on automatic for color textures and use a raw or non-color
+  space for data textures. An `.exr` texture or HDRI is read as Linear Rec.709 unless a file rule matches
+  its name: name ACEScg files `*ACEScg*.exr`, or set their color space ([Color](rendering.md#color)).
 - **Cryptomatte and data passes:** `husk` converts render vars with color types from the OCIO
   `scene_linear` role to the output color space. The Cycles Render Settings LOP authors Cryptomatte,
   Position, Normal, UV, Vector and denoising normal render vars with float types so they are

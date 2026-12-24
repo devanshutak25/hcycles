@@ -188,11 +188,9 @@ dome/rect light textures): those are converted once with Houdini's image library
 `%TEMP%\hdCycles_houdini_images` (again when the `.rat` file changes), which Cycles reads like any
 other file. Delete that folder to free the space.
 
-- **Color space:** leave it on automatic to let Cycles detect it: 8-bit images are read as sRGB
-  (also when the file says linear, like a TGA written with gamma 1.0, as in Karma), float images as
-  scene linear (or the color space stored in the file), 16-bit images as the file says (linear
-  when written with gamma 1.0, else sRGB). Use a raw or non-color space for data textures (roughness, normal
-  maps, masks). This also works with ACES OpenColorIO configurations.
+- **Color space:** leave it on automatic for colors: the file rules of Houdini's OpenColorIO configuration decide, else
+  the file type (`.exr` and `.hdr` Linear Rec.709, 8 and 16-bit files sRGB), as in Karma. Use a raw or non-color space
+  for data textures (roughness, normal maps, masks). See [Color](rendering.md#color).
 - **UDIMs:** file names with `<UDIM>` (`1001`, `1002`, ...) or `<UVTILE>` (`u1_v1`, `u2_v1`, ...)
   read all tiles found next to the file.
 - **Missing files** render with the node's missing color.
@@ -503,7 +501,7 @@ node and UsdPrimvarReader to an Attribute node. The results match Karma within a
 | UsdUVTexture / UsdPrimvarReader | Cycles translation |
 |---|---|
 | `file`, `st`, `wrapS`/`wrapT` | Image file, texture coordinate, extension (`repeat` = periodic, `clamp`, `black`, `mirror`). Unauthored or `useMetadata` in both directions uses the wrap mode stored in the file, like Karma: OIIO's `wrapmodes` of `.exr`, `.tif` and `.tx` files (written by `maketx` or `imaketx --wrap`), the `swrap` texture option of `.rat` files. Cycles has one extension per image node, so the s mode is used for both directions. Files without a wrap mode are black outside 0..1, the UsdUVTexture spec's fallback. Black (also MaterialX `constant`) keeps the full texel values up to the image edge, as Karma: the image clamps and is multiplied by a 0..1 mask of the texture coordinate (6 more shader nodes), because Cycles' own black extension darkens the outer half texel. A mode authored in either direction is used instead of the file's. `<UDIM>` and `<UVTILE>` files always clamp to their tile edges, whatever the wrap, as in Karma (also for MaterialX `image` and `tiledimage`) |
-| `sourceColorSpace` | `raw` reads data, `sRGB`, `auto` and `unknown` use automatic detection. USD's standard names (`srgb_rec709_scene`, `lin_rec709_scene`, ...) use the OpenColorIO space of that name; without it `srgb_rec709_scene` is Cycles' sRGB and `lin_rec709_scene` is scene linear (warned when scene linear is not Rec.709), other names are read as scene linear |
+| `sourceColorSpace` | `raw` reads data, `sRGB` is sRGB, `auto` and `unknown` are automatic ([Color](rendering.md#color)). USD's standard names (`srgb_rec709_scene`, `lin_rec709_scene`, ...) use the OpenColorIO space of that name; `srgb_rec709_scene` and `lin_rec709_scene` also work without it, other names are then read as scene linear |
 | `scale`, `bias` | Applied to the outputs (for example to unpack normal maps), as values or connected, through a Vector Math node; a connection wins over a value authored next to it. A connected scale or bias applies to the color only: the alpha output uses the authored value |
 | `fallback` | Color for missing files and UDIM tiles (black by default, like Karma), and for geometry without the primvar of a primvar reader |
 | `rgb`, `a` | Color with associated alpha, and the file's alpha, as in Karma (see [Image alpha](#image-alpha)) |
@@ -903,8 +901,8 @@ it into a Cycles shader graph.
   Cycles' hair BSDF maps itself; Cycles' safe math returns 0 where Karma gives NaN or inf (for
   example a degenerate `hinvlinear`, octaves or diminish below range); without a frame range,
   `frame` and `time` are one frame apart (Cycles frame 1, Karma frame 0). Images without a color
-  space read 8-bit files as sRGB like Karma, also a TGA written with gamma 1.0 (the TestSuite's
-  `cloth.tga`) that the file tags linear. The MaterialX color
+  space follow the [file rules](rendering.md#color) like Karma, not a tag in the file (the TestSuite's
+  `cloth.tga`, tagged linear, is sRGB). The MaterialX color
   spaces `gamma18`, `gamma22` and `gamma24` are pure gamma curves on Rec.709 primaries (Karma
   reads them all alike). Image texels at a magnified or minified scale and the border of a
   `constant` address mode filter differently (Karma filters the texel footprint, Cycles samples it).
