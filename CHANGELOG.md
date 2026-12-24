@@ -3,7 +3,7 @@
 Notable changes of hdCycles for Houdini 22 (the `houdini-22` branch of hcycles and its Cycles fork). The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases are tagged `hcycles-v<version>` in both
 repositories. Changes against [cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles), commit by commit,
-are in the README, [Changes from the source repository](README.md#changes-from-the-source-repository). Features
+are in [HISTORY.md, Changes from the source repository](HISTORY.md#changes-from-the-source-repository). Features
 marked *untested* are built in but have not been checked in a render yet.
 
 ## [1.0.0] - Unreleased
@@ -154,7 +154,7 @@ have it ([Building with DLSS](doc/developers.md#building-with-dlss)).
 
 ### Changed
 
-These change how existing scenes render (see also the README, [Look changes](README.md#look-changes)).
+These change how existing scenes render (see also [HISTORY.md, Look changes](HISTORY.md#look-changes)).
 - Depth Peel Gaussian Splats and Thin Wall at Transmission Limit are on by default.
 - Layered BSDF Coat Energy Compensation is on by default, and renamed Energy Compensation.
 - OSL `microfacet("ggx")` is multi-scatter GGX, matching OSL and MaterialX.
