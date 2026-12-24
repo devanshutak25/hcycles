@@ -387,7 +387,8 @@ wet: a wet film, puddles and rain ripples. Put it between the textures and the B
   or concrete, 0 for metal, glass or varnish, which keep their color. White stays white. The
   roughness goes to **Wet Roughness**, unless the dry material is smoother.
 - **Puddles** fill the low spots of Height first, on surfaces that are flatter than **Max Slope**; the
-  level gets lower from half of that angle on. Up is always the Y axis, also on a stage with Z up.
+  level gets lower from half of that angle on. Turn on **Z Up** on a stage whose up axis is Z: a
+  material cannot read it from the stage.
   A noise moves the height up and down so that puddles also form without a height map: with a
   map, lower **Noise**. In a puddle the roughness is 0 and the normal is that of the surface without
   its bumps, not that of a level plane: true displacement still shows.
@@ -452,6 +453,7 @@ in **Assign To**.
 - **Far from the camera** many lines share a pixel and average out to a smooth surface with the
   same stretched highlight. If a render with few samples is noisier there, lower Line Strength or
   Line Scale.
+- The values can be animated.
 - For textures or other changes, build your own network: the Tangent node of a Cycles material
   gives the UV direction (UV Map), or circles around the middle of the object's bounding box
   (Radial), not around the middle of the UV map. The Metallic and Principled BSDFs stretch the
@@ -1049,7 +1051,9 @@ ripples, and a white Diffuse BSDF for the foam with Voronoi and noise textures f
 | River | Volume | 0.45, 0.48, 0.3 at 1 | 0.3 | 0.02 | 0.02, 0.3 | 1, 0.15 |
 
 Choosing another preset sets these values, except the ones you changed (also expressions and
-keyframes). **Reset to Preset** sets all of them. A script that sets `preset` must press it too:
+keyframes). The colors in the table are linear Rec.709, as in Houdini's default color setup; with
+another OCIO working space, such as ACEScg, the node sets the same colors in that space. **Reset to
+Preset** sets all of them. A script that sets `preset` must press it too:
 `node.parm("preset").pressButton()`. All lengths are in scene units; the presets are for a scene
 in meters.
 
@@ -1107,10 +1111,11 @@ pattern itself does not age or drift.
 ### Shadows and caustics in pools
 
 Water casts an opaque shadow for direct light, and the light that reaches the bottom comes from path
-traced caustics, which are noisy with a small sun. Two settings help: **Fake Caustics** in the
-[render settings](render-settings.md#light-paths--caustics) lets the light through with a tinted
-shadow, and [Shadow Caustics](objects.md#visibility--caustics) (MNEE) computes focused light for
-lights, casters and receivers that have it on (*untested* with this material).
+traced caustics, which are noisy with a small sun. For less noise turn on
+**Fake Caustics** in the [render settings](render-settings.md#light-paths--caustics) lets the light through with a tinted
+shadow. [Shadow Caustics](render-settings.md#light-paths--caustics) (MNEE) does **not** work with the
+Pool and River presets: the method ignores the color that a Volume body gives the light, so the
+render setting leaves such materials out and their caustics stay path traced.
 
 ## Material override
 
