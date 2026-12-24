@@ -283,6 +283,13 @@ These are the open limits of the current version that affect users.
 
 **Geometry**
 
+- **Adaptive Subdivision** on a polygon mesh (subdivision scheme `none`) still fills the notches and holes of concave
+  faces. Divide such faces into convex ones, or turn the setting off. Without it, and without subdivision, they
+  render in their true shape.
+- Catmull-Clark on a face with a hole closes the thin gap at the edge that connects the hole with the outline; Karma leaves
+  a sliver open.
+- A deforming face that is convex at the frame and becomes concave within the shutter keeps its shape of the frame in
+  the motion blur.
 - Every point instancer keeps its own copy of its prototypes in memory. Merge instancers that share
   prototypes if GPU memory runs out.
 - Subdivision meshes without Adaptive Subdivision can need a lot of memory at high resolutions. Turn it on

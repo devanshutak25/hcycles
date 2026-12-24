@@ -9,6 +9,8 @@ A scene can render differently from older builds of this fork, from cjhosken/hdC
 changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGELOG.md).
 
 **Compared with older builds and cjhosken/hdCycles:**
+- Meshes without subdivision that have concave faces or faces with holes: the holes and notches are open now, and
+  shadows, normals and the brightness of normalized mesh lights change there. Other faces are unchanged.
 - Colors follow Houdini's OpenColorIO settings, like Karma ([Color](doc/rendering.md#color)). Images on the automatic
   color space go by the file rules of the configuration, then by the file type, and no longer by the color space the
   file names. With ACEScg as working space, `.exr` textures and HDRIs are converted from Linear Rec.709 (before: too

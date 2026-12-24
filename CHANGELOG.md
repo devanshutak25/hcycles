@@ -231,6 +231,9 @@ These change how existing scenes render (see also [HISTORY.md, Look changes](HIS
 ### Fixed
 
 **After build `4a943f3`: existing scenes can look different or write other images**
+- Concave polygons and polygons with holes (Hole, PolyExtrude, Boolean) render in their true shape; before, notches
+  and holes were filled. Not yet with Adaptive Subdivision on a polygon mesh
+  ([troubleshooting.md](doc/troubleshooting.md#known-issues)).
 - **Cycles Sun & Sky** LOP: animated parameters, for example Local Time, kept the value of the first frame when a ROP
   wrote a sequence into one USD file.
 - **Cycles Sun & Sky** LOP on a stage with Z up: the sky lay on its side, and the Distant Light shone from another
