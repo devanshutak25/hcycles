@@ -28,7 +28,7 @@ materials, lights, world, AOVs, troubleshooting, developer notes).
 ## Gallery
 
 Rendered with husk on the GPU (OptiX), denoised with OpenImageDenoise, on a development build. Only the view transform
-(AgX) and exposure were applied afterwards. Click an image to enlarge it.
+(AgX) and exposure were applied afterwards. Click an image to enlarge it. See also [render times and GPU memory](gallery/render-times.md).
 
 | | |
 |---|---|
