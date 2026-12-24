@@ -21,7 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import blender_layout  # noqa: E402
 
-MANUAL = "hdCycles manual"
+MANUAL = "hCycles manual"
 # Online manual the F1 pages link to (script_node.MANUAL_URL repeats it). Pin it to the release
 # tag at release time.
 MANUAL_URL = "https://github.com/devanshutak25/hcycles/blob/hcycles-v1.0/doc/"

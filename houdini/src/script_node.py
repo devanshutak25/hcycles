@@ -49,7 +49,7 @@ def help_page(name, label, shader, params):
              "#tags: cycles, osl", "",
              '"""Runs the OSL shader %s, like Blender\'s Script node."""' % _wiki(shader), "",
              "Press Load Shader after editing the shader file to update the inputs and outputs. "
-             "See [Open Shading Language (OSL)|%sosl.md] (`doc/osl.md` in the hdCycles manual)."
+             "See [Open Shading Language (OSL)|%sosl.md] (`doc/osl.md` in the hCycles manual)."
              % MANUAL_URL, "",
              "@parameters", "",
              "Shader File:", "    #id: filepath", "",

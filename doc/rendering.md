@@ -198,7 +198,7 @@ instancers untested, and the overlay is not a display option, so it is not saved
 
 ## Color
 
-hdCycles uses Houdini's OpenColorIO (OCIO) settings: the configuration of the `OCIO` variable, which Houdini sets to
+hCycles uses Houdini's OpenColorIO (OCIO) settings: the configuration of the `OCIO` variable, which Houdini sets to
 its own unless you set another. It adds no view transform, gamma or exposure of its own. The viewport and MPlay show the
 render through the view chosen in Houdini, and `husk` converts the colors it saves as it does for Karma.
 
