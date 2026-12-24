@@ -5,6 +5,10 @@ Blender's [Cycles](https://www.cycles-renderer.org) path tracer as a **Hydra ren
 (Solaris and husk)**, with NVIDIA GPU rendering (OptiX / CUDA), denoising, Cycles shader nodes laid out like
 Blender, and Blender-style render settings.
 
+[![Overgrown stepped pyramid in haze and low sun](gallery/jungle_temple.jpg)](gallery/jungle_temple.jpg)
+
+<sub>Rendered with Cycles in Houdini 22. ["Jungle Ruins"](https://www.intel.com/content/www/us/en/developer/topic-technology/graphics-research/samples.html) by Cristiano Siqueira, Charlene Teets, Sebastian Herholz, Anton Sochenov and Anton Kaplanyan, Intel Sample Library (2024), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified. More in the [Gallery](#gallery).</sub>
+
 This is the `houdini-22` branch of [hcycles](https://projects.blender.org/cjhosken/hcycles), also on GitHub as
 [devanshutak25/hcycles](https://github.com/devanshutak25/hcycles). The `cycles` submodule is a Cycles fork
 ([devanshutak25/cycles](https://projects.blender.org/devanshutak25/cycles), branch `hc/hydra`) carrying the Cycles and Hydra changes; this
@@ -20,6 +24,23 @@ repository holds the Houdini plugin (`houdini`) and its documentation (`doc`). I
 
 **Documentation:** [doc/index.md](doc/index.md) (install, quick start, render settings,
 materials, lights, world, AOVs, troubleshooting, developer notes).
+
+## Gallery
+
+Rendered with husk on the GPU (OptiX), denoised with OpenImageDenoise, on a development build. Only the view transform
+(AgX) and exposure were applied afterwards. Click an image to enlarge it.
+
+| | |
+|---|---|
+| [![Fireball in a stone courtyard](gallery/explosion.jpg)](gallery/explosion.jpg)<br>**Explosion.** Emissive VDB fire lighting the scene, smoke, instanced debris.<br><sub>["Sponza 2022"](https://www.intel.com/content/www/us/en/developer/topic-technology/graphics-research/samples.html) by Frank Meinl and Anton Kaplanyan, Intel Sample Library (2022), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified. Add-ons: Katica Putica, Cristiano Siqueira, Timothy Heath, Justin Prazen, Sebastian Herholz, Bruce Cherniak, Anton Kaplanyan.</sub> | [![Light shafts in a courtyard with cloth and ivy](gallery/sponza.jpg)](gallery/sponza.jpg)<br>**Courtyard.** Light shafts in a volume (the sun is split by a hidden cover), translucent cloth and leaves.<br><sub>["Sponza 2022"](https://www.intel.com/content/www/us/en/developer/topic-technology/graphics-research/samples.html) by Frank Meinl and Anton Kaplanyan, Intel Sample Library (2022), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified. Add-ons: Katica Putica, Cristiano Siqueira, Timothy Heath, Justin Prazen, Sebastian Herholz, Bruce Cherniak, Anton Kaplanyan.</sub> |
+| [![Hot-air balloon above a sea of clouds](gallery/clouds_dusk.jpg)](gallery/clouds_dusk.jpg)<br>**Above the clouds.** VDB clouds with up to 32 volume bounces, Cycles Sun & Sky.<br><sub>Procedural.</sub> | [![Living room with low sun through tall windows](gallery/living_room.jpg)](gallery/living_room.jpg)<br>**Living room.** Indirect light through windows, portal light, true displacement.<br><sub>Models, textures and HDRI: [Poly Haven](https://polyhaven.com) (CC0).</sub> |
+| [![Cut gemstones on black](gallery/gemstones.jpg)](gallery/gemstones.jpg)<br>**Gemstones.** Dispersion, coloured absorption, path-traced caustics.<br><sub>Procedural.</sub> | [![Chess king in sharp focus](gallery/chess_macro.jpg)](gallery/chess_macro.jpg)<br>**Chess.** MaterialX Standard Surface, subsurface, depth of field.<br><sub>["The Open Chess Set"](https://github.com/usd-wg/assets/tree/main/full_assets/OpenChessSet) by Moeen Sayed and Mujtaba Sayed, contributed by SideFX, Academy Software Foundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified. HDRI and wood: [Poly Haven](https://polyhaven.com) (CC0).</sub> |
+| [![Furry creature on moss](gallery/fluffy_creature.jpg)](gallery/fluffy_creature.jpg)<br>**Creature.** Principled Hair with 1.1 million strands and a colour per strand.<br><sub>Creature: procedural. Moss, fern and HDRI: [Poly Haven](https://polyhaven.com) (CC0).</sub> | [![Iridescent metallic folds](gallery/iridescent_folds.jpg)](gallery/iridescent_folds.jpg)<br>**Iridescent folds.** Thin film and anisotropy in a MaterialX OpenPBR material.<br><sub>Procedural. HDRI: [Poly Haven](https://polyhaven.com) (CC0).</sub> |
+
+[![Candlelit still life with fruit, brass and red velvet](gallery/candlelight.jpg)](gallery/candlelight.jpg)
+
+**Candlelight.** Subsurface scattering in wax and fruit (the amber of the wax is partly painted), VDB flames, velvet sheen.<br>
+<sub>Candles, flames, grapes and velvet: procedural. Other models and textures: [Poly Haven](https://polyhaven.com) (CC0).</sub>
 
 ## Tested with
 
@@ -462,3 +483,11 @@ trademarks of the respective companies with which they are associated.
 
 The viewport studio light HDRIs in `houdini/studiolights/world` are Blender's studio lights, CC0 by
 Greg Zaal for [Poly Haven](https://polyhaven.com) (see their `license.txt`).
+
+The images in `gallery` are not covered by the Apache License. Some contain third-party assets, under the licenses named
+below each image. The original authors do not endorse this project. "Modified" means new cameras, lights and materials, and:
+
+- **Jungle Ruins** (`jungle_temple.jpg`): changed plant growth, unseen parts removed.
+- **Sponza 2022** (`sponza.jpg`, `explosion.jpg`): explosion scaled and its heat grid smoothed, debris and sparks added. Intel's
+  packages also state "Limited commercial use for marketing and print purposes."
+- **The Open Chess Set** (`chess_macro.jpg`): pieces rearranged, subdivision added, the kings' crosses replaced.
