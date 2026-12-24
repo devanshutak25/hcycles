@@ -1,30 +1,32 @@
 Cycles for Houdini 22
 =====================
 
-Blender's [Cycles](https://www.cycles-renderer.org) path tracer as a **Hydra render delegate for Houdini 22
-(Solaris and husk)**, with NVIDIA GPU rendering (OptiX / CUDA), denoising, Cycles shader nodes laid out like
-Blender, and Blender-style render settings.
+hdCycles renders Houdini scenes with [Cycles](https://www.cycles-renderer.org), Blender's path tracer. Choose **Cycles**
+in the Solaris viewport or render with husk, on an NVIDIA GPU or the CPU. It is a Hydra render delegate, like Karma,
+and free.
 
 [![Overgrown stepped pyramid in haze and low sun](gallery/jungle_temple.jpg)](gallery/jungle_temple.jpg)
 
 About 2.9 million instances, translucent leaves, alpha cutouts and volumetric haze.<br>
 <sub>Rendered with Cycles in Houdini 22: 3840 x 2160, up to 2,048 samples, 7 min 4 s, 12.8 GiB GPU memory. ["Jungle Ruins"](https://www.intel.com/content/www/us/en/developer/topic-technology/graphics-research/samples.html) by Cristiano Siqueira, Charlene Teets, Sebastian Herholz, Anton Sochenov and Anton Kaplanyan, Intel Sample Library (2024), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified. More in the [Gallery](#gallery).</sub>
 
-This is the `houdini-22` branch of [hcycles](https://projects.blender.org/cjhosken/hcycles), also on GitHub as
-[devanshutak25/hcycles](https://github.com/devanshutak25/hcycles). The `cycles` submodule is a Cycles fork
-([devanshutak25/cycles](https://projects.blender.org/devanshutak25/cycles), branch `hc/hydra`) carrying the Cycles and Hydra changes; this
-repository holds the Houdini plugin (`houdini`) and its documentation (`doc`). It started as a fork of
-[cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles).
+**Will it work for you?**
 
-> **Status: work in progress.** Daily lookdev with Cycles shaders, Karma/MaterialX materials, USD lights,
-> light and shadow linking, volumes, primvars as shader attributes, AOVs, light groups, per-object and per-light
-> settings, motion blur and OSL works, in the viewport, husk and TOPs; see [Known issues](#known-issues). The
-> Cycles core follows Blender's Cycles 5.3 (blender/cycles `main`, October 2026, plus the later Cycles fixes of
-> Blender `main`), including the DLSS denoiser for builds made with the NVIDIA DLSS SDK (the release zips are built
-> without DLSS, see [Building with DLSS](#building-with-dlss)).
+| | |
+|---|---|
+| Houdini | 22.0 on Windows 10 or 11, built for 22.0.429. Not Houdini 21 or 22.5; Linux and macOS builds are untested |
+| GPU | NVIDIA RTX 20 series or newer with driver 580 or newer. Without one, Cycles renders on the CPU |
+| Materials | Karma, MaterialX and UsdPreviewSurface materials are translated to Cycles as you render; most look the same. For new ones there are all Cycles shader nodes, laid out like in Blender |
+| Lights | USD lights, light linking and light filters work; brightness matches Karma |
+| Settings | Laid out like Blender's render properties. Karma's common settings are used where no Cycles setting is authored |
+| Output | AOVs, light path expressions, Cryptomatte and deep EXR, through husk, the USD Render ROP and TOPs |
 
-**Documentation:** [doc/index.md](doc/index.md) (install, quick start, render settings,
-materials, lights, world, AOVs, troubleshooting, developer notes).
+**Status:** version 1.0 is in preparation and there is no release to download yet, so for now you need to
+[build it](#building). Viewport, husk and TOPs renders work; read the [known issues](#known-issues) first.
+
+**Documentation:** [the manual](doc/index.md), with [installation](doc/install.md), [quick start](doc/quickstart.md),
+[materials](doc/materials.md), [lights](doc/lights.md), [render settings](doc/render-settings.md),
+[AOVs](doc/aovs.md), [troubleshooting](doc/troubleshooting.md) and [developer guide](doc/developers.md).
 
 ## Gallery
 
@@ -45,79 +47,95 @@ NVIDIA RTX 4090, without scene loading; see [render times and GPU memory](galler
 <sub>2700 x 2160, up to 2,048 samples, 1 min 39 s, 6.6 GiB GPU memory.</sub><br>
 <sub>Candles, flames, grapes and velvet: procedural. Other models and textures: [Poly Haven](https://polyhaven.com) (CC0).</sub>
 
-## Tested with
+## Install
 
-| | |
-|---|---|
-| Houdini | 22.0.429 (USD 26.05), Windows 11 |
-| GPU | NVIDIA RTX 4090, OptiX 8.0 SDK, CUDA 12.8, DLSS SDK 310.9.1 in our own builds (DLSS denoiser confirmed working with driver 621) |
-| Other plugins | Loads alongside Arnold (HtoA): Embree is linked statically without SYCL |
+- **From a zip** (from version 1.0 on): close Houdini and unzip the file into `Documents\houdini22.0\packages`, so that
+  `cycles.json` and the `hdCycles` folder are next to each other there. Start Houdini.
+- **From your own build:** copy `install/houdini/packages/cycles.json` into `Documents/houdini22.0/packages`. If you move
+  the install, adjust the path inside the file.
 
-Linux and macOS builds have not been tested on Houdini 22.
+Remove other Cycles or hdCycles packages first. More in [doc/install.md](doc/install.md): a script that checks the install,
+other folders, Intel GPUs, updating and uninstalling.
+
+## Quick start
+
+1. In Solaris, choose **Cycles** in the renderer menu of the viewport. The first GPU render takes longer, while the
+   kernels load.
+2. Materials: existing Karma and MaterialX materials are translated as you render. For a Cycles material, create a **USD Cycles
+   Material Builder** in a Material Library LOP and build the shader from the Cycles nodes inside it.
+3. Settings: add a **Cycles Render Settings** LOP at the end of the network. **Max Samples** is 16 by default: raise it for
+   final renders, or press **Blender Defaults**.
+4. Render to disk with a USD Render ROP, or with `husk -R Cycles scene.usd`.
+
+Cycles uses the best GPU it finds: OptiX, then CUDA, then the CPU. To choose, set **Device** in the render settings or the
+`CYCLES_DEVICE` environment variable (`AUTO`, `OPTIX`, `CUDA`, `CPU`).
+
+The [quick start](doc/quickstart.md) has each step in detail. Next: [motion blur](doc/motion-blur.md),
+[OSL shaders](doc/osl.md), [light groups](doc/aovs.md#light-groups),
+[primvars in shaders](doc/objects.md#primvars-in-shaders), [volumes](doc/volumes.md).
 
 ## What works
 
-| Area | State |
-|---|---|
-| Rendering in the Solaris viewport and with husk | Works |
-| GPU rendering | OptiX and CUDA, chosen automatically (OptiX > CUDA > CPU), results match the CPU. **GPU Devices** picks which GPUs render, **Use CPU Too** adds the CPU to husk renders (like Blender's Render Devices) |
-| Denoising | OpenImageDenoise (GPU or CPU) and OptiX; **DLSS** Ray Reconstruction for the viewport, with a viewport **Upscale Mode** (needs an NVIDIA RTX GPU, driver 620 or newer and a build made with the DLSS SDK: the release zips are built without DLSS, see [Building with DLSS](#building-with-dlss); final renders and other GPUs fall back to OpenImageDenoise or the fastest available denoiser) |
-| Shaders | All user-facing Cycles shader nodes (100, including Cycles 5.3's Integer Math, Boolean Math and Get Vector Component), as Houdini VOP nodes inside a **USD Cycles Material Builder**, plus three nodes of the delegate: **Parallax Occlusion**, **Dome Texture** and **Outline** (ray-traced lines like Karma's). The Geometry node's Pointiness and Random Per Island work like Blender's |
-| Material settings | Displacement (bump, true displacement, both), Emission Sampling, Transparent Shadows, Bump Map Correction, Volume Stack Priority (nested dielectrics) and the volume Sampling, Interpolation and Step Rate: the Settings tab of the USD Cycles Material Builder, like Blender's material Settings panel (`config:cycles:*` attributes on the material) |
-| Shader node UI | Blender 5.3 order, labels, menus, collapsible panels (tabs on the Principled BSDF and OpenPBR nodes), hide rules and default values. Color Ramp and Float/RGB/Vector Curves are Houdini ramp parameters, angles are in degrees like Blender, and the Raycast node reads up to 4 attributes at the hit point |
-| MaterialX / Karma materials | Karma and MaterialX Material Builder materials are translated to Cycles nodes: Standard Surface, UsdPreviewSurface and glTF PBR as the Principled BSDF, OpenPBR as the Cycles OpenPBR BSDF, plus about 100 MaterialX nodes (images, math, noise, color, geometry, closures); node graph nodes from the MaterialX libraries are expanded. Karma Hair with Base, Tint, Thickness Scale, Diffuse and MaterialX nodes on its inputs. Matches Karma within a few percent in the tests |
-| USD lights | Sphere, rect, disk, distant and dome lights match Karma within 1% (normalized and not). Point-instanced lights, one light per instance. Geometry lights (Geometry Light LOP, untested) |
-| World shaders | A dome light's **World Material** (Cycles tab) makes any Cycles material the world, like a Blender world: Background shader surface (Sky Texture, HDRIs, procedurals) and world volume. **Cycles Sun & Sky LOP**: physical sky with sun disc, sun placed by elevation/azimuth or location, date and time, optional fog box and Distant Light (untested). Dome light Exposure, Saturation and Rotation quick adjustments (untested). Karma's **Physical Sky** LOP: Dome Light mode matches Karma, Atmospheric mode is approximated. See [doc/world.md](doc/world.md) |
-| Light linking | Light and shadow linking from the lights' `lightLink` / `shadowLink` collections (Light Linker LOP), like Karma, also on native instances and point instancers |
-| Render settings | **Cycles Render Settings LOP**, a Cycles tab on the stock Render Settings LOP, and viewport display options, all laid out like Blender's render properties. A **Blender Defaults** button on the LOP sets Blender's final-render defaults (keeping GPU denoising). Curve shape: Rounded Ribbons or 3D Curves. **Material Override** (clay renders), Karma's **Override Lighting**, farm aborts (**Abort Without GPU**, **Abort on Missing Textures**), and Karma's common render, object and light settings used when the Cycles ones are not set |
-| Interactive edits | Moving/editing lights, objects, materials and settings updates the render. Motion blur, the shutter and primvar AOVs change without restarting the render. Texture files changed on disk reload on the next material edit or with **Reload Textures** in the viewport's renderer menu; Copernicus `op:` textures follow COP edits (untested in the GUI); UDIM (`<UDIM>`) textures |
-| Viewport | Free view and looking through a camera. Starts each change at a lower resolution like Blender (**Start at Low Resolution** in Performance > Viewport), automatic or at a fixed **Navigation Resolution**. Image updates every 0.2 s (Cycles slows to 2 s after a while); on a 2K viewport about 15 images per second while tumbling |
-| Stability | No crash on quit, renderer switch or device change |
-| Units | Stages with `metersPerUnit` 1 and 0.01 |
-| Volumes | VDB files, `.bgeo` volumes, and VDB or native Houdini volumes made in SOPs inside a LOP stage; volumes without a material show their density |
-| Primvars | USD primvars are Cycles attributes for the Attribute, UV Map, Vertex Color, Normal Map/Tangent and USD Primvar Reader nodes, MaterialX geometry nodes and OSL `getattribute`: every interpolation on meshes (also subdivided), curves and points, constant primvars on volumes, float/double/half/int/bool scalars, vectors and arrays. Houdini's attribute names work too: `Cd`, `Alpha`, `uv`, `v`, `accel` find `displayColor`, `displayOpacity`, `st`, `velocities`, `accelerations` and the other way round. Face-varying normals (Houdini vertex `N`) are used. **Instance primvars:** per-point primvars of point instancers (Houdini Instancer LOP, SOP Import of packed primitives) and constant primvars on native instances reach the prototypes' shaders; the prototype's own primvar wins, then the innermost instancer, like Karma |
-| Baking | Texture baking like Blender's: **Bake Object** (Bake panel) renders a mesh's UV space; every render var bakes (combined, albedo, normals in tangent/object/world space, AO, emission, AOVs), with a margin. **Cycles Bake (Setup)** Tab tool. UV map, instance and **Selected to Active** settings (untested). See [doc/render-settings.md](doc/render-settings.md) |
-| Geometry | Meshes, curves (linear, Bezier, B-spline, Catmull-Rom; periodic and pinned), points, Gaussian splats (`ParticleField3DGaussianSplat`), and implicit USD shapes (Sphere, Cube, Cone, Cylinder, Capsule, Plane) as smooth meshes with texture coordinates laid out like Blender's primitives (UV sphere, cube cross layout); the cube is flat shaded. TetMesh, NurbsCurves and NurbsPatch through Hydra's conversions (untested) |
-| Motion blur | Object transforms, deformation of meshes, curves and points (time samples, velocities, accelerations), point instancers (also nested; velocities and angular velocities), volumes with velocity fields (Houdini `vel` or `vel.x/y/z`) and the camera, over the camera shutter (Motion Blur in the render settings, with Motion Steps like Blender's). A **Vector** (motion vector) pass like Blender's when motion blur is off. Animated curve widths blur. Untested: Karma-style Transform / Deformation Samples and velocity blur modes, the camera Shutter Curve, zoom blur from an animated focal length, Gaussian splat scale / orientation / opacity blur |
-| AOVs | AOV toggles on the Cycles Render Settings LOP in Karma's sections (Quick Select presets, Blender's light and debug passes under Advanced), Extra Render Vars (light path expressions with presets, shader AOVs from the AOV Output node, primvars, any Cycles pass), light path expressions in Karma's syntax (Karma's AOV presets, Split per LPE Tag, unshadowed and shadow) and the Karma Render Settings LOP's AOVs, Cryptomatte with manifests, one image per pass (Split Render Product by Render Var), husk image filters, **Light Group per Light** (one light group pass per light in one click), USD render passes (`husk --pass`: prune, visibility, camera visibility and matte collections). Every render var shows in the viewport's Render Outputs menu and in slap comps (live, and the Slap Comp Import COP). **Deep EXR** of the beauty in husk renders, like Karma's Deep Camera Map ([doc/render-settings.md](doc/render-settings.md)) |
-| Batch rendering | husk, the USD Render ROP and TOPs (USD Render Scene, USD Render Files, ROP Fetch). The Cycles Render Settings LOP is the stage's default render settings, like Karma's. Crop windows (`dataWindowNDC`) and non-square pixels match Karma. Checkpoints to resume a stopped husk render |
-| Textures | Texture cache: tiled, mipmapped `.tx` files are used, and can be generated automatically into a cache directory (Performance > Texture Cache); Texture Size Limit (Simplify) |
-| Per-light settings | Max Bounces, Multiple Importance, Shadow Caustics, ray visibility and Light Group: Cycles tab of the Light LOP. USD/Karma Diffuse and Specular multipliers at any value, shadow enable and color, Karma light filters (gobo, gel, barndoor, blocker, attenuation) |
-| Per-object settings | Ray visibility (also Raycast), shadow catcher, holdout, shadow caustics, shadow terminator, AO distance: Cycles tab of the Render Geometry Settings LOP. Settings on instanceable prims apply to their native instances |
-| OSL | **Open Shading Language** render setting (CPU and OptiX). **Cycles Script** node for `.osl`/`.oso` files like Blender's Script node, and Houdini's own OSL shader nodes (OSL Generic Shader Builder) in Cycles materials |
-| Tab menu | Cycles nodes grouped like Blender's Add menu (Input, Output, Shader, Displacement, Color, Texture, Utilities/Math, Utilities/Vector) |
+*Untested* means built in, but not checked in a render yet.
+
+| Area | State | More |
+|---|---|---|
+| Rendering | Solaris viewport (free view and through a camera), husk, USD Render ROP, TOPs. Checkpoints to resume a stopped husk render, crop windows, non-square pixels | [rendering](doc/rendering.md) |
+| Devices | NVIDIA GPUs with OptiX or CUDA, and the CPU, with matching results. A choice of GPUs; GPU and CPU together in husk | [devices](doc/rendering.md#devices) |
+| Denoising | OpenImageDenoise and OptiX, also temporal for husk sequences. DLSS only in [builds made with the DLSS SDK](#building-with-dlss), not in the release zips | [denoising](doc/rendering.md#denoising) |
+| Interactive edits | Lights, objects, materials and most settings update without a restart. Low resolution while navigating, render region, click to focus, light mix | [performance](doc/rendering.md#performance-and-responsiveness) |
+| Cycles shaders | All 100 user-facing Cycles shader nodes, plus five of this project: Layered BSDF, Glint BSDF, Outline, Parallax Occlusion and Dome Texture. Blender's layout, menus and defaults | [materials](doc/materials.md), [nodes](doc/nodes.md) |
+| Karma and MaterialX materials | Standard Surface, OpenPBR, glTF PBR, UsdPreviewSurface, Karma Hair, Houdini's VEX Principled and Classic Shader and about 100 MaterialX nodes. Within a few percent of Karma in the tests | [translation](doc/materials.md#materialx-and-karma-materials) |
+| Material settings | Bump and true displacement, emission sampling, transparent shadows, nested dielectrics, volume sampling, as in Blender's material settings | [settings](doc/materials.md#the-settings-tab) |
+| Textures | UDIM, `.rat`, Ptex, Copernicus (`op:`) with live updates; tiled and mipmapped texture cache | [texture cache](doc/rendering.md#texture-cache) |
+| OSL | On the CPU and with OptiX: **Cycles Script** node for `.osl` and `.oso` files, and Houdini's OSL shader nodes | [OSL](doc/osl.md) |
+| Lights | Sphere, rect, disk, distant and dome lights within 1 % of Karma; cylinder and geometry lights, instanced lights, light materials, light filters, light and shadow linking, light groups | [lights](doc/lights.md) |
+| World | Any Cycles material as the world, a physical sky (**Cycles Sun & Sky** LOP; its Distant Light is *untested*), Karma's Physical Sky (Atmospheric mode is approximated) | [world](doc/world.md) |
+| Geometry | Meshes, adaptive subdivision, curves, points, Gaussian splats, implicit shapes, point instancers and native instances. TetMesh and NURBS *untested* | [objects](doc/objects.md) |
+| Volumes | VDB and `.bgeo` files, and volumes made in SOPs | [volumes](doc/volumes.md) |
+| Primvars | Every numeric primvar as a shader attribute, also per instance. Houdini's names work (`Cd`, `uv`, `Alpha`, `v`) | [primvars](doc/objects.md#primvars-in-shaders) |
+| Object settings | Ray visibility, shadow catcher, holdout, shadow terminator, also per instance; Karma's trace sets | [object settings](doc/objects.md#per-object-settings) |
+| Motion blur | Transforms, deformation, instancers, volumes, cameras; motion vector pass. *Untested:* Karma-style samples and velocity blur modes, shutter curve, zoom blur, blur of splat scale, orientation and opacity | [motion blur](doc/motion-blur.md) |
+| AOVs | Blender's passes, light path expressions in Karma's syntax, Cryptomatte, deep EXR, shader and primvar AOVs, one image per light group, USD render passes | [AOVs](doc/aovs.md) |
+| Render settings | **Cycles Render Settings** LOP, a Cycles tab on the Render Settings LOP, viewport display options. Material and lighting overrides, farm aborts | [render settings](doc/render-settings.md) |
+| Baking | Texture baking like Blender's, with Selected to Active, margin and tangent space normals | [bake](doc/render-settings.md#bake) |
+
+**Tested with** Houdini 22.0.429 (USD 26.05) on Windows 11 with an NVIDIA RTX 4090; OptiX 8.0 SDK, CUDA 12.8. The
+install, a CPU and an OptiX render also pass on 22.0.508. It loads next to Arnold, Redshift, Octane and RenderMan. No other
+GPU has been tested yet.
+
+**Different from Blender:** camera rays do not see lights by default, as in Karma. [HISTORY.md](HISTORY.md#look-changes)
+lists what else can look different, also from older builds.
 
 ## Known issues
 
-The full, current list is in [doc/troubleshooting.md](doc/troubleshooting.md#known-issues). The ones most
-likely to matter:
+The full list is in [doc/troubleshooting.md](doc/troubleshooting.md#known-issues). The ones most likely to matter:
 
-- **GPUs:** NVIDIA (OptiX, CUDA) and the CPU; Intel (oneAPI) GPUs only with the separate oneAPI zip, experimental
-  and untested on Intel hardware ([doc/install.md](doc/install.md#intel-gpus-the-oneapi-zip)); AMD (HIP) GPUs are
-  not enabled. Run one GPU render at a time: two renders on the same GPU (for example the viewport and a `husk` job)
-  can stall one of them.
-- **OSL:** on the GPU only OptiX runs OSL, and OSL shaders cannot trace rays there: the Ambient Occlusion, Bevel and
-  Raycast nodes, and the Karma AO, Curvature, Rounded Edge and Distance nodes of Karma materials, do not work with
-  OSL on OptiX. Use SVM (OSL off) for these nodes on the GPU. The first OptiX render compiles every OSL shader.
-- **AOVs:** light path expressions use Karma's syntax, events, labels and prefixes; expressions that do not parse
-  or can never match, and those above the limit of 256 per render, render black with a warning naming the render
-  var (see [doc/aovs.md](doc/aovs.md#light-path-expressions)).
-- **World volumes** absorb the sky and distant lights completely, as in Blender: for fog lit by a sky or sun, use a
-  fog box (the Fog option of the Cycles Sun & Sky LOP), see [doc/world.md](doc/world.md#world-volumes).
-- **Viewport:** Houdini 22 draws no viewport overlays (light guides, selection wireframes) over the Cycles image.
-- Features marked *untested* in the manual are built in but have not been checked in a render yet.
+- **GPUs:** run one GPU render at a time. Two on the same GPU, for example the viewport and husk, can stall one of them.
+  AMD GPUs are not enabled. Intel GPUs need the separate oneAPI zip, which is experimental and has not been tested on
+  Intel hardware ([doc/install.md](doc/install.md#intel-gpus-the-oneapi-zip)).
+- **OSL on the GPU** needs OptiX and cannot trace rays from shaders: Ambient Occlusion, Bevel and Raycast nodes, and Karma's
+  AO, Curvature, Rounded Edge and Distance, do not work there. Turn OSL off for them. The first render with OSL compiles
+  for several minutes.
+- **Volumes:** very wide VDBs can show cuts and speckles. Turn on **Biased** in the Volumes settings.
+- **World volumes** absorb the sky and distant lights completely, as in Blender. For fog lit by a sky or sun, use a fog box
+  ([doc/world.md](doc/world.md#world-volumes)).
+- **Memory:** every point instancer keeps its own copy of its prototypes. Merge instancers that share prototypes.
+- **Animation:** husk dices subdivided meshes once per job, so farm chunks can differ. Set a **Dicing Camera**.
+- **Geometry lights:** the camera sees them at their full brightness; Karma shows them at 1.
+- **Live edits:** a changed material **Displacement** setting may need a restart of the render.
+- **Viewport:** Houdini draws no wireframes over a Hydra render. Use the **Wire Overlay** tool
+  ([doc/rendering.md](doc/rendering.md#wire-overlay)).
 
 ## Roadmap
 
-Planned after 1.0: AMD (HIP) GPUs, Intel (oneAPI) GPUs beyond the experimental oneAPI zip, selection wireframes
-over the viewport image, Linux and macOS builds, OSL ray tracing on OptiX, a caustics solver, Karma's Cull
-Backface / Cull Frontface, and DLSS in the release zips (it needs NVIDIA's licence first; until then build it
-yourself, see [Building with DLSS](#building-with-dlss)).
+Planned after 1.0: AMD (HIP) GPUs, Intel (oneAPI) GPUs beyond the experimental zip, Linux and macOS builds, ray tracing from
+OSL shaders on OptiX, a caustics solver, Karma's Cull Backface and Cull Frontface, wireframes as a viewport display option,
+and DLSS in the release zips (it needs NVIDIA's licence first; until then [build it yourself](#building-with-dlss)).
 
 ## Building
 
-Full instructions: the Cycles fork's [BUILDING.md](https://projects.blender.org/devanshutak25/cycles/src/branch/hc/hydra/BUILDING.md), section *Hydra Render Delegate for Houdini*.
-In short, on Windows with Visual Studio 2022, CMake, Ninja, Git LFS, the CUDA Toolkit and the OptiX 8 SDK headers:
+On Windows with Visual Studio 2022, CMake, Ninja, Git LFS, the CUDA Toolkit 12, the OptiX SDK 8 headers and Houdini 22.0.429:
 
 ```
 git clone --recurse-submodules -b houdini-22 https://projects.blender.org/cjhosken/hcycles.git
@@ -143,6 +161,10 @@ cmake --install build
 - The install step runs Houdini's `hython` to generate the shader nodes and render settings UI, so it needs a
   Houdini license.
 
+The full instructions, with OSL, path guiding and oneAPI, are in [doc/developers.md](doc/developers.md#building) and in the
+Cycles fork's [BUILDING.md](https://projects.blender.org/devanshutak25/cycles/src/branch/hc/hydra/BUILDING.md), section
+*Hydra Render Delegate for Houdini*.
+
 ### Building with DLSS
 
 DLSS is not in the release zips: they are built with `WITH_CYCLES_DLSS=OFF` (the default), so they have no DLSS
@@ -155,41 +177,19 @@ driver 620 or newer; with an older driver, put the SDK's `nvngx_dlssd.dll` in th
 responsibility of whoever makes that build. Details:
 [doc/developers.md, Building with DLSS](doc/developers.md#building-with-dlss).
 
-## Using it in Houdini
-
-1. Copy `install/houdini/packages/cycles.json` into `Documents/houdini22.0/packages` (adjust the path inside it if
-   you move the install), or start Houdini with `PXR_PLUGINPATH_NAME=<install>/houdini/dso/usd_plugins`.
-2. In Solaris, pick **Cycles** in the viewport's renderer menu.
-3. Materials: in a Material Library LOP, create a **USD Cycles Material Builder** and build the shader from the
-   Cycles nodes inside it.
-4. Settings: use the **Cycles Render Settings** LOP (or the Cycles tab of the Render Settings LOP). Viewport-only
-   settings are in the viewport's display options.
-5. Batch rendering: `husk -R Cycles scene.usd`.
-6. OSL: turn on **Open Shading Language** in the Device panel of the render settings (CPU or OptiX). Add a
-   **Cycles Script** node (Tab menu Cycles > Script), pick an `.osl` or `.oso` file and press **Load Shader**: the
-   node gets the shader's inputs and outputs (its type is saved in the hip file). Houdini's OSL Generic Shader
-   Builder also works inside a Cycles material.
-7. Motion blur: turn on **Motion Blur** in the render settings; the shutter is the camera's (Shutter Open/Close).
-   Changing either no longer restarts the viewport render. Curves, points, instancers and volumes with velocity
-   fields blur too. The **Vector** pass (Passes > Data) gives Blender-style motion vectors when Motion Blur is off;
-   it needs samples at the previous and next frame (e.g. a Cache LOP).
-   Animated LOP parameters only have the current frame: cache samples with the **Motion Blur LOP**, as for Karma.
-8. Attributes: an **Attribute** node (or USD Primvar Reader, MaterialX geometry nodes, OSL `getattribute`) reads
-   any primvar by name: Houdini names work (`Cd`, `uv`, `Alpha`), as do per-point attributes of instancers.
-9. Textures: after overwriting a texture file, use **Reload Textures** in the viewport's renderer menu.
-10. Light groups: set a **Light Group** on the Cycles tab of the Light LOP (Render Geometry Settings LOP for
-   emissive objects), and add the same name under **Light Groups** in the passes of the Cycles Render Settings
-   LOP, which writes it as `Combined_<name>`.
-
-**Device:** `AUTO` by default (best GPU, then CPU). Override with the `cycles:device` render setting
-(`AUTO`, `OPTIX`, `CUDA`, `CPU`) or the `CYCLES_DEVICE` environment variable, e.g.
-`CYCLES_DEVICE=CPU husk -R Cycles scene.usd`.
-
 ## Changes from the source repository
 
-[HISTORY.md](HISTORY.md) lists what this fork changed compared with
-[cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles), with commits, and the changes that make a scene
-render differently from older builds or from Blender. [CHANGELOG.md](CHANGELOG.md) has the changes of the releases.
+This is the `houdini-22` branch of [cjhosken/hcycles](https://projects.blender.org/cjhosken/hcycles), also on GitHub as
+[devanshutak25/hcycles](https://github.com/devanshutak25/hcycles). It started as a fork of
+[cjhosken/hdCycles](https://projects.blender.org/cjhosken/hdCycles).
+
+- This repository holds the Houdini plugin (`houdini`) and the manual (`doc`).
+- The `cycles` submodule is a fork of Cycles ([projects.blender.org](https://projects.blender.org/devanshutak25/cycles),
+  [GitHub](https://github.com/devanshutak25/hcycles-cycles), branch `hc/hydra`) with the renderer and Hydra changes. It
+  follows Blender's Cycles 5.4 (in development): blender/cycles `main` of December 2026 (`21981b16b`)
+  and later Cycles fixes of Blender.
+- [CHANGELOG.md](CHANGELOG.md) lists the changes of the releases, [HISTORY.md](HISTORY.md) the changes since
+  cjhosken/hdCycles, commit by commit.
 
 ## License and credits
 
