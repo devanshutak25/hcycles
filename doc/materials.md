@@ -306,6 +306,10 @@ attribute at the hit point (like the attribute outputs Blender adds to its Rayca
 can be hidden from Raycast rays with the **Raycast** toggle of their ray visibility (see
 [objects.md](objects.md)).
 
+Raycast rays stop at every surface, also at glass and water: a shader that casts a ray to the sun for its
+shadows finds everything under a water surface in shadow. Turn the **Raycast** visibility of the water or
+glass off. The [Outline node](#outline-node) casts such rays too.
+
 ### Parallax Occlusion node
 
 The **Parallax Occlusion** node (Cycles > Utilities > Vector, not in Blender) returns the texture
@@ -344,7 +348,7 @@ the stencil 1.
 
 | Input | Default | Description |
 |---|---|---|
-| Radius | 0.002 | Width of the line, as the tangent of the cone angle around the incoming ray (so it does not depend on the distance or the resolution) |
+| Radius | 0.002 | Width of the line, as the tangent of the cone angle around the incoming ray (so for the camera it does not depend on the distance or the resolution; see below for mirrors and glass) |
 | Depth Threshold | 0.5 | Depth line limit, relative to the distance along the ray to the tangent plane |
 | Crease Threshold | 0.1 | Crease line limit, as 1 - cos of the angle between the normals |
 | Depth Blend | 0 | 0 keeps the line width constant on screen, 1 makes it a width in stage units |
@@ -358,6 +362,18 @@ the stencil 1.
 | Primary | On | Lines seen by the camera |
 | Secondary | On | Lines in glossy reflections and refractions |
 | Random | Off | Rotate the rings randomly per point: less stepping, more noise |
+
+**Lines in mirrors and behind glass:** the angle of Radius starts at the last bounce, not at the camera.
+A line that is 2 units behind a mirror 8 units away is 5 times thinner than the same line seen
+directly at 10 units. To even the widths out, set **Depth Blend** to 1, so that Radius is a length, and let
+it grow with the distance to the camera:
+
+1. **Camera Data** node, output View Distance.
+2. **Math** node (Multiply) with the width as the second value, for example 0.002.
+3. Its output into **Radius** of the Outline node, with Depth Blend 1.
+
+Seen directly, the lines are as wide as with Radius 0.002 and Depth Blend 0. In the mirror of the example they
+are 0.8 times as wide instead of 0.2 times, as View Distance is measured straight to the camera and not along the path.
 
 Radius, the thresholds (Id Threshold too), Id and Depth Blend can be linked. Like Parallax Occlusion, the delegate
 expands the node into standard Raycast and math nodes (about 17 nodes per ray), so it works with
@@ -450,6 +466,14 @@ in **Assign To**.
 - **UVs:** the lines and the highlight direction follow the object's default UV map. For the
   Radial pattern project the UVs flat along the axis of the part, with the axis at 0.5, 0.5.
   Without UVs the metal has no lines and round highlights. Curves have round highlights as well.
+- **Line Scale depends on the UV map**, not on the size of the object: where the UVs run from 0 to 4 there
+  are 4 times as many lines as where they run from 0 to 1. Give parts of one object the same UV size.
+- **A turned knob needs two nodes:** Radial for the face, with flat UVs around 0.5, 0.5, and Linear for the
+  side, with U around the axis (Brush Angle 0).
+- **The fans of light on a turned face** need narrow lights that the face mirrors to the camera: in a test a
+  small light near the mirror direction made the brightest direction 12 times as bright as the darkest. A
+  wide light fills the whole face evenly (1.1 times), and a small light far from the mirror direction
+  leaves it nearly black.
 - **Far from the camera** many lines share a pixel and average out to a smooth surface with the
   same stretched highlight. If a render with few samples is noisier there, lower Line Strength or
   Line Scale.
