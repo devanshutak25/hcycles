@@ -133,6 +133,8 @@ def author_pane(prim):
     primvars.CreatePrimvar("st", T.TexCoord2fArray, "vertex").Set(corners, when)
     for ray in ("diffuse", "glossy", "transmission", "volume_scatter", "shadow", "raycast"):
         primvars.CreatePrimvar("cycles:object:visible_" + ray, T.Bool, "constant").Set(False)
+    # The Shadow Caustics render setting would search a caustic at every hit on the pane.
+    primvars.CreatePrimvar("cycles:object:is_caustics_receiver", T.Bool, "constant").Set(False)
 
     for time, view, distance in zip(times, views, distances):
         width, x, y = view[2], view[4], view[5]
