@@ -40,7 +40,7 @@ per-instance scale.
 
 Houdini's **Geometry Light** LOP (UsdLux `MeshLightAPI` or `LightAPI` on a mesh, curves or points
 prim) makes the geometry itself a light, like an emissive mesh in Blender. Cycles renders it as a
-mesh light (*untested*):
+mesh light:
 
 - **Material Sync Mode** No Material Response (the default of the Geometry Light LOP), or no bound
   material: the light's Color x Intensity x 2^Exposure (and color temperature) is the emission of
@@ -53,7 +53,7 @@ mesh light (*untested*):
   default world.
 - Visibility to camera and other rays is the geometry's own (Render Geometry Settings LOP).
 
-Limits: emission is two-sided; curves and points emit but are not normalized, and Cycles only
+Limits: the camera sees the light at its full brightness (Karma shows it at 1); emission is two-sided; curves and points emit but are not normalized, and Cycles only
 finds their light when rays hit them (no light sampling); volumes with `VolumeLightAPI` keep their
 own shader. Diffuse and specular multipliers and Karma's light contributions do not apply to
 geometry lights; shadow enable and color do (see [Shadows](#shadows)). Normalized instances all
@@ -209,7 +209,7 @@ up in that group's pass.
 | Saturation | `inputs:cycles:light:world_saturation` | 1 | Dome lights only: saturation of the world (0 gray, 2 doubled), the dome's color or the color of the Background and Emission shaders of its World Material |
 | Rotation | `inputs:cycles:light:world_rotation` | 0 | Dome lights only: turns the world around the light's +Y (its pole) in degrees, counterclockwise seen from above, on top of the light's transform (its texture, or the sky and environment textures of its World Material) |
 
-Exposure, Saturation and Rotation are *untested*.
+Saturation and Rotation are *untested*.
 
 ## Light and shadow linking
 

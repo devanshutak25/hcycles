@@ -200,7 +200,7 @@ other file. Delete that folder to free the space.
   image library into the same cache folder as `.rat` files, and converted again only when the COP
   cooks a different image. When the COP network changes (or the frame changes, for a time
   dependent COP), Houdini tells the render and the images update without a material edit, like
-  with Karma (*untested* in the viewport). **Reload Textures** converts them again too.
+  with Karma. **Reload Textures** converts them again too.
 - **Texture cache and size limit:** see [rendering.md](rendering.md#texture-cache).
 - **Changed files:** a texture file that changes on disk is reloaded the next time the material is
   edited. To reload without editing anything, use **Reload Textures** in the viewport's renderer

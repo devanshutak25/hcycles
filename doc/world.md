@@ -37,12 +37,11 @@ Input): its Color is the dome light's texture times its Color, Intensity and Exp
 alone without a texture), oriented like the dome. Mix it with a sky, blur it, or show a different
 background to the camera with a Light Path node, while the dome's HDRI keeps lighting the scene.
 The Cycles tab's Exposure, Saturation and Rotation apply to the world material, not again to the
-Dome Texture. In a material that is not a world, the node is black. The Dome Texture node is
-*untested*.
+Dome Texture. In a material that is not a world, the node is black.
 
 The **Exposure**, **Saturation** and **Rotation** settings in the same World folder adjust the
 world quickly, for the dome's own texture or for its world material: see [lights.md](lights.md#world)
-(*untested*).
+(Saturation and Rotation are *untested*).
 
 The dome light still decides everything that is about the light: ray visibility (Diffuse,
 Glossy, Transmission, Volume Scatter on its Cycles tab), Multiple Importance, Max Bounces, its

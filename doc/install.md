@@ -1,6 +1,6 @@
 # Installing hdCycles
 
-hdCycles is shared as a zip file named like `hdCycles-houdini22.0.429-win64-<version>.zip`. It is a
+hdCycles is shared as a zip file named like `hdCycles-houdini22.0-win64-<version>.zip`. It is a
 Houdini package: a small `cycles.json` file that tells Houdini where the plugin is, and an
 `hdCycles` folder with the plugin itself. Nothing is installed system-wide and no environment
 variables need to be set by hand.
@@ -8,7 +8,7 @@ variables need to be set by hand.
 ## Requirements
 
 - Windows 10 or 11, 64-bit.
-- Houdini 22.0.429. The check script also passes on 22.0.508 (CPU render); other Houdini 22.0 builds
+- Houdini 22.0.429. The check script also passes on 22.0.508 (CPU and OptiX); other Houdini 22.0 builds
   are untested. Houdini 21 and 22.5 will not load the plugin, because it is compiled against the USD
   libraries of Houdini 22.0.
 - For GPU rendering: an NVIDIA RTX 20 series GPU or newer and NVIDIA driver 580 or newer. Without a
@@ -135,7 +135,7 @@ MaterialX, so it does not bring library versions that clash with Houdini.
 ### Intel GPUs: the oneAPI zip
 
 Intel Arc GPUs (Arc A and B series, Core Ultra Arc graphics) render through oneAPI, which is in a
-separate zip, `hdCycles-houdini22.0.429-win64-<version>-oneapi.zip`. It contains everything the
+separate zip, `hdCycles-houdini22.0-win64-<version>-oneapi.zip`. It contains everything the
 standard zip does (NVIDIA and CPU rendering too), plus Intel's SYCL runtime (`sycl8.dll`) and the
 oneAPI GPU kernels. Install one zip or the other, never both.
 

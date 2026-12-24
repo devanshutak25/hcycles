@@ -8,7 +8,7 @@ marked *untested* are built in but have not been checked in a render yet.
 
 ## [1.0.0] - Unreleased
 
-The first release. The Cycles core follows Blender's Cycles 5.3. What works is listed in the README,
+The first release. The Cycles core follows Blender's Cycles 5.4 (in development). What works is listed in the README,
 [What works](README.md#what-works); the manual starts at [doc/index.md](doc/index.md). This entry lists what came
 after the first documented builds (December 2026).
 
