@@ -64,7 +64,8 @@ setting or clearing the World Material, binding or unbinding a material, deletin
 
 ## Orientation
 
-Houdini is Y-up. Sky Texture and Environment Texture nodes in a world material are oriented like
+Houdini is Y-up. On a stage whose up axis is Z, turn the dome light by 90 degrees around X; the Cycles Sun & Sky
+LOP does that itself. Sky Texture and Environment Texture nodes in a world material are oriented like
 dome light textures:
 
 - the zenith (top of the sky, top of a latlong HDRI) is the dome light's **+Y**,
@@ -161,7 +162,7 @@ with a Sky Texture through a Background shader, like Blender's default sky setup
 | Size, Center | 1000, (0, 0, 0) | The fog box, in scene units. Keep the camera and the scene inside it |
 | Color, Density, Anisotropy | 0.8, 0.002, 0 | The Volume Scatter shader of the fog; density per scene unit |
 | Height Falloff | 0 | Thins the fog out with height: full density up to the Ground Height, 37 % one Height Falloff above it, 5 % three above it. 0 is off |
-| Ground Height | 0 | World height (Y) where the falloff starts |
+| Ground Height | 0 | World height, along the up axis of the stage, where the falloff starts |
 | Noise Amount | 0 | Breaks the fog up into patches. 0 is even fog, 1 has clear gaps and patches of twice the Density; the average density stays about the same |
 | Noise Size, Noise Detail | 50, 2 | Size of the patches in scene units; layers of finer noise in them |
 | Wind Speed | 0 | Moves the noise, in scene units per second |
@@ -169,7 +170,10 @@ with a Sky Texture through a Background shader, like Blender's default sky setup
 
 See [Height fog, ground mist and wind](#height-fog-ground-mist-and-wind) for settings and cost.
 
-**Compass:** north is **-Z**, east **+X**, south **+Z**, west **-X** (with North Offset 0). In
+All values can be animated, for example Local Time for a time-lapse, except for the wind (see below).
+
+**Compass:** north is **-Z**, east **+X**, south **+Z**, west **-X** (with North Offset 0). On a stage
+whose up axis is Z, the zenith is +Z, north **+Y**, east **+X**, south **-Y** and west **-X**. In
 Location and Time mode the sun position comes from NOAA's solar position equations, the same as
 Blender's Sun Position add-on.
 

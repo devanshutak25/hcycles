@@ -11,8 +11,9 @@ the sun directly. The sun is placed by elevation and azimuth, or by a location, 
 (NOAA solar position, like Blender's Sun Position add-on). An optional fog box adds fog.
 
 Houdini is Y-up: the sky's zenith is the light's +Y, north is -Z and east is +X (North Offset
-rotates the compass around +Y). The delegate orients sky textures of world materials this way
-(HdCyclesMaterial, OrientWorldTextures).
+rotates the compass around +Y). On a stage with Z up the light is turned: zenith +Z, north +Y.
+The delegate orients sky textures of world materials this way (HdCyclesMaterial,
+OrientWorldTextures).
 """
 
 import argparse
@@ -112,9 +113,12 @@ def sun_compass(node):
     return elevation, azimuth + node.evalParm("northoffset")
 
 
-def sun_light_rotation(elevation, azimuth):
+def sun_light_rotation(elevation, azimuth, z_up=False):
     """rotateXYZ (degrees) of a distant light shining from the sun: its +Z toward the sun at
-    (sin(az) cos(el), sin(el), -cos(az) cos(el)), Y-up with north on -Z and east on +X."""
+    (sin(az) cos(el), sin(el), -cos(az) cos(el)), Y-up with north on -Z and east on +X. Z-up has
+    north on +Y."""
+    if z_up:
+        return (90.0 - elevation, 0.0, 180.0 - azimuth)
     return (-elevation, 180.0 - azimuth, 0.0)
 
 
@@ -128,10 +132,11 @@ def sun_angles(node):
     return math.radians(elevation), math.radians(rotation)
 
 
-def wind_velocity(speed, direction):
+def wind_velocity(speed, direction, z_up=False):
     """Wind in units per second from the compass direction (degrees) it blows toward."""
-    return (speed * math.sin(math.radians(direction)), 0.0,
-            -speed * math.cos(math.radians(direction)))
+    east = speed * math.sin(math.radians(direction))
+    north = speed * math.cos(math.radians(direction))
+    return (east, north, 0.0) if z_up else (east, 0.0, -north)
 '''
 
 
@@ -139,11 +144,31 @@ def wind_velocity(speed, direction):
 AUTHOR_SCRIPT = """import math
 
 import hou
-from pxr import Sdf, UsdGeom, UsdLux, UsdShade
+from pxr import Sdf, Usd, UsdGeom, UsdLux, UsdShade
 
 top = hou.pwd().parent()
 stage = hou.pwd().editableStage()
+z_up = UsdGeom.GetStageUpAxis(stage) == UsdGeom.Tokens.z
+# Values of animated parameters are time samples: a ROP merges the frames of a sequence.
+animated = any(p.isTimeDependent() for p in top.parms())
+when = Usd.TimeCode(hou.frame()) if animated else Usd.TimeCode.Default()
 elevation, rotation = top.hdaModule().sun_angles(top)
+
+
+def used(name):
+    # An animated amount can be 0 at this frame only.
+    return top.evalParm(name) > 0.0 or top.parm(name).isTimeDependent()
+
+
+def set_only_transform(xformable, name, add, value):
+    # An existing prim may have the operation already, in another precision or animated: reuse it
+    # as the only transform, without its time samples.
+    operation = xformable.GetPrim().GetAttribute("xformOp:" + name)
+    operation = UsdGeom.XformOp(operation) if operation else add()
+    xformable.SetXformOpOrder([operation])
+    operation.GetAttr().Clear()
+    operation.Set(value, when)
+
 
 light_path = top.evalParm("lightpath")
 material_path = top.evalParm("materialpath")
@@ -152,6 +177,9 @@ light = UsdLux.DomeLight.Define(stage, light_path)
 light.CreateIntensityAttr(1.0)
 light.GetPrim().CreateAttribute("inputs:cycles:light:world_material",
                                 Sdf.ValueTypeNames.String).Set(material_path)
+if z_up:
+    # The zenith of the sky is the light's +Y.
+    set_only_transform(light, "rotateXYZ", light.AddRotateXYZOp, (90.0, 0.0, 0.0))
 
 material = UsdShade.Material.Define(stage, material_path)
 
@@ -164,7 +192,7 @@ def shader(name, node_id, inputs, parent=material_path):
         if isinstance(value, UsdShade.Output):
             socket.ConnectToSource(value)
         else:
-            socket.Set(value)
+            socket.Set(value, Usd.TimeCode.Default() if isinstance(value, str) else when)
     return s
 
 
@@ -196,18 +224,13 @@ material.CreateOutput("cycles:surface", T.Token).ConnectToSource(
 # disc. It adds to the sun disc like in Blender: turn Sun Disc off for a single sun.
 if top.evalParm("sunlight"):
     sun = UsdLux.DistantLight.Define(stage, top.evalParm("sunlightpath"))
-    sun.CreateIntensityAttr(top.evalParm("sunlightintensity"))
-    sun.CreateColorAttr(tuple(top.evalParmTuple("sunlightcolor")))
-    sun.CreateAngleAttr(top.evalParm("sunsize"))
+    sun.CreateIntensityAttr().Set(top.evalParm("sunlightintensity"), when)
+    sun.CreateColorAttr().Set(tuple(top.evalParmTuple("sunlightcolor")), when)
+    sun.CreateAngleAttr().Set(top.evalParm("sunsize"), when)
     xform = UsdGeom.Xformable(sun.GetPrim())
     xform.ClearXformOpOrder()
-    # An existing light may have a rotate already, in double or animated: reuse it as the only
-    # transform, without its time samples.
-    rotate = sun.GetPrim().GetAttribute("xformOp:rotateXYZ")
-    rotate = UsdGeom.XformOp(rotate) if rotate else xform.AddRotateXYZOp()
-    xform.SetXformOpOrder([rotate])
-    rotate.GetAttr().Clear()
-    rotate.Set(top.hdaModule().sun_light_rotation(*top.hdaModule().sun_compass(top)))
+    set_only_transform(xform, "rotateXYZ", xform.AddRotateXYZOp,
+                       top.hdaModule().sun_light_rotation(*top.hdaModule().sun_compass(top), z_up))
 
 # Fog in a box around the scene, not as the world volume: Cycles fully absorbs the sky and sun
 # (infinitely far) in a world volume, they light the fog through the box's sides.
@@ -215,7 +238,8 @@ if top.evalParm("fog"):
     fog_path = top.evalParm("fogpath")
     fog_material = UsdShade.Material.Define(stage, fog_path + "_material")
     density = top.evalParm("fogdensity")
-    falloff = top.evalParm("fogfalloff")
+    # An animated falloff can be 0 (off) at this frame only.
+    falloff = top.evalParm("fogfalloff") or (1e9 if used("fogfalloff") else 0.0)
     noise_amount = top.evalParm("fognoise")
 
     def node(name, node_id, inputs, output, output_type=T.Float):
@@ -227,23 +251,24 @@ if top.evalParm("fog"):
             ("value%d" % (i + 1), T.Float, value) for i, value in enumerate(values)], "value")
 
     # World space: moving the box does not move the fog.
-    if falloff > 0 or noise_amount > 0:
+    if falloff > 0 or used("fognoise"):
         position = node("position", "cycles_geometry", [], "position", T.Point3f)
     if falloff > 0:
         # density * exp(-max(height above the ground, 0) / falloff)
-        height = node("height", "cycles_separate_xyz", [("vector", T.Vector3f, position)], "y")
+        height = node("height", "cycles_separate_xyz", [("vector", T.Vector3f, position)],
+                      "z" if z_up else "y")
         exponent = math_node("exponent", "multiply_add", height, -1.0 / falloff,
                              top.evalParm("fogground") / falloff)
         below = math_node("below_ground", "minimum", exponent, 0.0)
         density = math_node("height_density", "multiply",
                             math_node("falloff", "exponent", below), density)
-    if noise_amount > 0:
+    if used("fognoise"):
         speed = top.evalParm("fogwindspeed")
         if speed != 0:
             # The offset is linear in time: far apart time samples move the noise at every frame,
             # without a cook per frame. The one at 0 keeps the interpolation precise.
             velocity = top.hdaModule().wind_velocity(
-                speed, top.evalParm("fogwinddirection") + top.evalParm("northoffset"))
+                speed, top.evalParm("fogwinddirection") + top.evalParm("northoffset"), z_up)
             wind = shader("wind", "cycles_vector_math", [
                 ("math_type", T.String, "subtract"),
                 ("vector1", T.Vector3f, position),
@@ -277,14 +302,8 @@ if top.evalParm("fog"):
     fog_material.CreateOutput("cycles:volume", T.Token).ConnectToSource(
         fog.CreateOutput("volume", T.Token))
     box = UsdGeom.Cube.Define(stage, fog_path)
-    box.CreateSizeAttr(top.evalParm("fogsize"))
-    # An existing box may have a translate already, in float or animated: reuse it as the only
-    # transform, without its time samples.
-    translate = box.GetPrim().GetAttribute("xformOp:translate")
-    translate = UsdGeom.XformOp(translate) if translate else box.AddTranslateOp()
-    box.SetXformOpOrder([translate])
-    translate.GetAttr().Clear()
-    translate.Set(tuple(top.evalParmTuple("fogcenter")))
+    box.CreateSizeAttr().Set(top.evalParm("fogsize"), when)
+    set_only_transform(box, "translate", box.AddTranslateOp, tuple(top.evalParmTuple("fogcenter")))
     UsdShade.MaterialBindingAPI.Apply(box.GetPrim()).Bind(fog_material)
 """
 
@@ -438,11 +457,11 @@ def parameters():
         "foganisotropy", "Anisotropy", 0.0, -1, 1, "Scattering direction: negative back, "
         "positive forward.", strict_low=True, strict_high=True, disable_when="{ fog == 0 }"))
     fog.addParmTemplate(float_parm(
-        "fogfalloff", "Height Falloff", 0.0, 0, 200, "Thins the fog out with height (+Y): full "
+        "fogfalloff", "Height Falloff", 0.0, 0, 200, "Thins the fog out with height: full "
         "density up to the Ground Height, 37 % one Height Falloff above it, 5 % three above it. "
         "0 is off (the same density everywhere).", strict_low=True, disable_when="{ fog == 0 }"))
     fog.addParmTemplate(float_parm(
-        "fogground", "Ground Height", 0.0, -100, 100, "World height (Y) where the Height Falloff "
+        "fogground", "Ground Height", 0.0, -100, 100, "World height where the Height Falloff "
         "starts.", disable_when="{ fog == 0 } { fogfalloff == 0 }"))
     no_noise = "{ fog == 0 } { fognoise == 0 }"
     fog.addParmTemplate(float_parm(
@@ -461,7 +480,7 @@ def parameters():
         disable_when=no_noise))
     fog.addParmTemplate(float_parm(
         "fogwinddirection", "Wind Direction", 90.0, 0, 360, "Compass direction the wind blows "
-        "toward in degrees, like Azimuth: 0 north (-Z), 90 east (+X).",
+        "toward in degrees, like Azimuth: 0 north, 90 east.",
         disable_when=no_noise + " { fogwindspeed == 0 }"))
     group.append(fog)
     return group
@@ -527,7 +546,8 @@ def main():
          "date and time (NOAA solar position, like Blender's Sun Position add-on). An optional fog "
          "box adds fog.", "",
          "Houdini is Y-up: the sky's zenith is the light's +Y, north is -Z and east is +X (North "
-         "Offset rotates the compass around +Y).", "",
+         "Offset rotates the compass around +Y). A stage with Z up has the zenith at +Z, north at "
+         "+Y and east at +X.", "",
          "See %s." % node_help.manual_link("World and environment shaders", "world.md")]), log)
     definition.save(hda_path)
 
@@ -582,6 +602,15 @@ def main():
         raise RuntimeError("Wind moves the noise by %s in two seconds" % moved)
     if test.isTimeDependent():
         raise RuntimeError("Wind makes the node cook on every frame")
+    # Animated values are time samples.
+    test.parm("fogdensity").setExpression("0.01 * $F")
+    hou.setFrame(2)
+    density = test.stage().GetPrimAtPath(fog_material + "/height_density").GetAttribute(
+        "inputs:value2")
+    if density.GetTimeSamples() != [2.0]:
+        raise RuntimeError("Animated density is no time sample: %s" % density.GetTimeSamples())
+    hou.setFrame(1)
+    test.parm("fogdensity").deleteAllKeyframes()
     test.parm("sunlight").set(True)
     sun = test.stage().GetPrimAtPath("/lights/%s_sun" % test.name())
     if not sun or sun.GetTypeName() != "DistantLight":
