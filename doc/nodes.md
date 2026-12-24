@@ -1431,9 +1431,10 @@ Node type `cycles_wetness`. Outputs: Color, Roughness, Normal, Wet Mask.
 | Wetness > Wet Roughness | `wet_roughness` | 0.15 | 0 to 1 | Roughness at Wetness 1. A smoother material keeps its own roughness. |
 | Puddles > Puddles | `puddles` | 0 | 0 to 1 | Amount of standing water: 0 none, 1 everything that is flat enough. |
 | Puddles > Edge Softness | `puddle_softness` | 0.1 | 0.001 to 1 | Width of the puddle edge, in units of the height. |
-| Puddles > Max Slope | `puddle_slope` | 10 | 1 to 90 | Angle to the ground, in degrees, from which no water stays. The water gets lower from half of this angle on. Up is the Y axis of the stage. |
+| Puddles > Max Slope | `puddle_slope` | 10 | 1 to 90 | Angle to the ground, in degrees, from which no water stays. The water gets lower from half of this angle on. |
 | Puddles > Noise | `puddle_noise` | 1 | 0 to 1 | How much a noise raises and lowers the height. 0: puddles follow Height only. |
 | Puddles > Noise Size | `puddle_size` | 1 | slider 0.001 to 10, minimum 0.001 | Size of the noise that places the puddles, in scene units. |
+| Puddles > Z Up | `z_up` | Off |  | Turn on in a stage whose up axis is Z. Puddles and ripples lie on the ground of a stage with Y up otherwise. |
 | Rain Ripples > Ripples | `ripples` | 0 | slider 0 to 1, minimum 0 | Strength of the rings that rain drops make in the puddles. |
 | Rain Ripples > Density | `ripple_density` | 0.5 | 0 to 1 | How many drops fall. |
 | Rain Ripples > Size | `ripple_size` | 0.15 | slider 0.001 to 1, minimum 0.001 | Largest diameter of a ring, in scene units. |

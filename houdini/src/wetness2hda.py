@@ -54,11 +54,14 @@ INPUTS = [
      "Width of the puddle edge, in units of the height."),
     ("Puddles", "puddle_slope", "Max Slope", "float", 10.0, (1, 90, True, True),
      "Angle to the ground, in degrees, from which no water stays. The water gets lower from half "
-     "of this angle on. Up is the Y axis of the stage."),
+     "of this angle on."),
     ("Puddles", "puddle_noise", "Noise", "float", 1.0, UNIT,
      "How much a noise raises and lowers the height. 0: puddles follow Height only."),
     ("Puddles", "puddle_size", "Noise Size", "float", 1.0, (0.001, 10, True, False),
      "Size of the noise that places the puddles, in scene units."),
+    ("Puddles", "z_up", "Z Up", "boolean", False, None,
+     "Turn on in a stage whose up axis is Z. Puddles and ripples lie on the ground of a stage with "
+     "Y up otherwise."),
     ("Rain Ripples", "ripples", "Ripples", "float", 0.0, (0, 1, True, False),
      "Strength of the rings that rain drops make in the puddles."),
     ("Rain Ripples", "ripple_density", "Density", "float", 0.5, UNIT,
@@ -114,6 +117,18 @@ class Network:
     def vector(self, operation, *values, output="vector", **inputs):
         return self.node("cycles_vector_math", output, {"math_type": operation},
                          **{"vector%d" % i: v for i, v in enumerate(values, 1)}, **inputs)
+
+
+def turn(net, vector, z_up, back=False):
+    """A vector of a stage with Z up as if Y was up, or back again."""
+    parts = net.node("cycles_separate_xyz", "x", vector=vector)[0]
+    y, z = ((parts, name) for name in "yz")
+    if back:
+        y, z = net.math("multiply", z, -1.0), y
+    else:
+        y, z = z, net.math("multiply", y, -1.0)
+    turned = net.node("cycles_combine_xyz", "vector", x=(parts, "x"), y=y, z=z)
+    return net.node("cycles_mix_vector", "result", fac=z_up, a=vector, b=turned)
 
 
 def build_puddles(net, inputs, position, normal):
@@ -176,7 +191,10 @@ def build(net, inputs):
     geometry = net.parent.createNode("cycles_geometry")
     position, surface_normal = (geometry, "position"), (geometry, "normal")
 
-    puddle = build_puddles(net, inputs, position, surface_normal)
+    z_up = inputs["z_up"]
+    position = turn(net, position, z_up)
+
+    puddle = build_puddles(net, inputs, position, turn(net, surface_normal, z_up))
     wet = net.math("maximum", inputs["wetness"], puddle)
 
     # color * (1 - k) / (1 - k * color)
@@ -197,7 +215,8 @@ def build(net, inputs):
         layer = build_ripple_layer(net, inputs, cells, *layer)
         ripples = net.vector("add", ripples, layer) if ripples else layer
     ripples = net.vector("scale", ripples, scale=net.math("multiply", inputs["ripples"], 0.5))
-    water_normal = net.vector("normalize", net.vector("add", surface_normal, ripples))
+    water_normal = net.vector("normalize", net.vector("add", surface_normal,
+                                                      turn(net, ripples, z_up, back=True)))
 
     # An unconnected normal is 0.
     unset = net.math("less_than", net.vector("length", inputs["normal"], output="value"), 0.5)
@@ -214,6 +233,8 @@ def parm_template(name, label, type_name, default, limits, text):
         template.setMaxValue(high)
         template.setMinIsStrict(low_strict)
         template.setMaxIsStrict(high_strict)
+    elif type_name == "boolean":
+        template = hou.ToggleParmTemplate(name, label, default_value=default)
     else:
         template = hou.FloatParmTemplate(name, label, 3, default_value=default)
         if type_name == "color":
@@ -278,7 +299,7 @@ def connector(subnet, kind, name, label, type_name):
     node.parm("connectorkind").set(kind)
     node.parm("parmname").set(name)
     node.parm("parmlabel").set(label)
-    node.parm("parmtype").set(type_name)
+    node.parm("parmtype").set("toggle" if type_name == "boolean" else type_name)
     return node
 
 
