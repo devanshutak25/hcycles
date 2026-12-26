@@ -37,6 +37,15 @@ marked *untested* are built in but have not been checked in a render yet.
   meshes, curves, points and instances ([motion-blur.md](doc/motion-blur.md#primvars-and-displacement)).
 - **Blur Displacement** (per object, off by default): true displacement is evaluated at every motion sample, for relief
   that changes over the shutter and surfaces that bend or turn.
+- **Convert to Cycles Material** in the right-click menu of Principled Shader, MaterialX Standard Surface and OpenPBR
+  materials: makes an editable Cycles material that renders the same, with a list of what is different
+  ([materials.md](doc/materials.md#convert-houdini-materials-to-cycles-nodes)). Based on Cycles for Houdini by Karlis
+  Stigis.
+- **Import Blender File** Tab tool: loads a `.blend` file, or one collection of it with its animation, through your
+  own Blender ([blender-import.md](doc/blender-import.md)).
+- Color Ramp: **Color Mode** (RGB, HSV, HSL) and **Hue Interpolation**, like in Blender
+  ([materials.md](doc/materials.md#ramps-curves-and-angles)).
+- EXR files have the render device and the samples as own metadata, `cycles:device` and `cycles:samples`.
 
 ### Changed
 
@@ -58,6 +67,7 @@ marked *untested* are built in but have not been checked in a render yet.
   tangents of the shutter center. This changes the image of such meshes.
 - Edited or animated primvars of curves and points update in the viewport and in frame sequences. They kept their
   first values unless the points changed too.
+- A material builder with both a surface and a volume shader on its output rendered only one of them.
 
 ## [1.0.0] - 2026-12-24
 
