@@ -1560,6 +1560,7 @@ LIGHT_SETTINGS = {
     "inputs:cycles:light:world_exposure": {"type": "float", "default": 0.0},
     "inputs:cycles:light:world_saturation": {"type": "float", "default": 1.0},
     "inputs:cycles:light:world_rotation": {"type": "float", "default": 0.0},
+    "inputs:cycles:light:haze": {"type": "float", "default": 0.0},
 }
 
 # Per-camera settings, authored as "primvars:cycles:camera:<setting>" attributes by the Camera LOP
@@ -1844,6 +1845,12 @@ LIGHT_LAYOUT = [
           "counterclockwise seen from above, on top of the light's transform: its texture, or "
           "the sky and environment textures of its World Material.",
           range=(-180, 180, False, False)),
+        S("inputs:cycles:light:haze", "Distance Haze",
+          "Dome lights only: far objects fade into the color of the sky at the horizon, by the air "
+          "of the Multiple Scattering Sky Texture that is the world. 1 is the real density of that "
+          "air, which shows after some kilometers; 5 to 50 for smaller scenes, 0 is off. "
+          "It works in reflections and behind glass and adds no noise.",
+          range=(0, 20, True, False)),
     ], open=True),
 ]
 

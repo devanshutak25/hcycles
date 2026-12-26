@@ -8,7 +8,8 @@ Usage:
 The node authors a dome light whose Cycles world material is a Sky Texture through a Background
 shader, like a Blender world with a sky: the sky's sun disc lights the scene, and Cycles samples
 the sun directly. The sun is placed by elevation and azimuth, or by a location, date and time
-(NOAA solar position, like Blender's Sun Position add-on). An optional fog box adds fog.
+(NOAA solar position, like Blender's Sun Position add-on). An optional fog box adds fog, and
+distance haze fades far objects into the sky.
 
 Houdini is Y-up: the sky's zenith is the light's +Y, north is -Z and east is +X (North Offset
 rotates the compass around +Y). On a stage with Z up the light is turned: zenith +Z, north +Y.
@@ -195,6 +196,11 @@ def shader(name, node_id, inputs, parent=material_path):
             socket.Set(value, Usd.TimeCode.Default() if isinstance(value, str) else when)
     return s
 
+
+# The haze comes from the coefficients of the Multiple Scattering sky, the other models have none.
+if top.evalParm("haze") and top.parm("skytype").evalAsString() == "multiple_scattering":
+    light.GetPrim().CreateAttribute("inputs:cycles:light:haze", Sdf.ValueTypeNames.Float).Set(
+        top.evalParm("hazeamount"), when)
 
 T = Sdf.ValueTypeNames
 sky = shader("sky", "cycles_sky_texture", [
@@ -430,6 +436,21 @@ def parameters():
         disable_when=no_light, help="Color of the distant light."))
     group.append(sun)
 
+    haze = hou.FolderParmTemplate("haze_folder", "Haze", folder_type=hou.folderType.Tabs)
+    no_haze = "{ skytype != multiple_scattering }"
+    haze.addParmTemplate(hou.ToggleParmTemplate(
+        "haze", "Distance Haze", default_value=False, disable_when=no_haze,
+        help="Fades far objects into the color of the sky at the horizon, by the air of the sky "
+             "(Air, Aerosol, Altitude and the sun position). It adds no noise and almost no render "
+             "time. Only with the Multiple Scattering sky."))
+    haze.addParmTemplate(float_parm(
+        "hazeamount", "Amount", 1.0, 0, 20, "Density of the haze. 1 is the real air of the sky: "
+        "clear air shows after some kilometers, a scene of a few hundred meters looks the same. "
+        "Raise it (5 to 50) for a visible effect in smaller scenes. World height 0 is at the "
+        "sky's Altitude, higher up the haze is thinner.", strict_low=True,
+        disable_when="{ haze == 0 } " + no_haze))
+    group.append(haze)
+
     fog = hou.FolderParmTemplate("fog_folder", "Fog", folder_type=hou.folderType.Tabs)
     fog.addParmTemplate(hou.ToggleParmTemplate(
         "fog", "Fog", default_value=False,
@@ -544,7 +565,7 @@ def main():
          "shader, like a Blender world with a sky: the sky's sun disc lights the scene, and Cycles "
          "samples the sun directly. The sun is placed by elevation and azimuth, or by a location, "
          "date and time (NOAA solar position, like Blender's Sun Position add-on). An optional fog "
-         "box adds fog.", "",
+         "box adds fog, and distance haze fades far objects into the sky.", "",
          "Houdini is Y-up: the sky's zenith is the light's +Y, north is -Z and east is +X (North "
          "Offset rotates the compass around +Y). A stage with Z up has the zenith at +Z, north at "
          "+Y and east at +X.", "",
@@ -573,6 +594,20 @@ def main():
     material = usd.GetPrimAtPath(material_path)
     if not material.GetAttribute("outputs:cycles:surface").HasAuthoredConnections():
         raise RuntimeError("outputs:cycles:surface not connected")
+    # Haze: nothing is authored when it is off or the sky has no coefficients for it.
+    haze_name = "inputs:cycles:light:haze"
+    if light.HasAttribute(haze_name):
+        raise RuntimeError("Haze authored while it is off")
+    test.parm("haze").set(True)
+    test.parm("hazeamount").set(5.0)
+    if test.stage().GetPrimAtPath(light.GetPath()).GetAttribute(haze_name).Get() != 5.0:
+        raise RuntimeError("Haze amount not authored on the dome light")
+    test.parm("skytype").set("hosek_wilkie")
+    if test.stage().GetPrimAtPath(light.GetPath()).HasAttribute(haze_name):
+        raise RuntimeError("Haze authored for a Hosek / Wilkie sky")
+    test.parm("skytype").set("multiple_scattering")
+    test.parm("haze").set(False)
+    usd = test.stage()
     fog_box = usd.GetPrimAtPath("/fog/%s" % test.name())
     if not fog_box or fog_box.GetTypeName() != "Cube":
         raise RuntimeError("Fog box not created")

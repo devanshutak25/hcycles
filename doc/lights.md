@@ -218,6 +218,7 @@ up in that group's pass.
 | Exposure | `inputs:cycles:light:world_exposure` | 0 | Dome lights only: brightens or darkens the world in stops, the dome's own color and texture or its World Material (the strength of its Background and Emission shaders), on top of the light's Intensity and Exposure |
 | Saturation | `inputs:cycles:light:world_saturation` | 1 | Dome lights only: saturation of the world (0 gray, 2 doubled), the dome's color or the color of the Background and Emission shaders of its World Material |
 | Rotation | `inputs:cycles:light:world_rotation` | 0 | Dome lights only: turns the world around the light's +Y (its pole) in degrees, counterclockwise seen from above, on top of the light's transform (its texture, or the sky and environment textures of its World Material) |
+| Distance Haze | `inputs:cycles:light:haze` | 0 | Dome lights only: far objects fade into the sky at the horizon, by the air of the Multiple Scattering Sky Texture that is the world. 1 is the real density ([world.md](world.md#distance-haze)) |
 
 Saturation and Rotation are *untested*.
 

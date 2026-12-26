@@ -13,7 +13,8 @@ background for the camera than for lighting), and world volumes.
 For a Blender-like world with nodes you edit, use the **Cycles World** LOP; for a ready-made
 physical sun and sky, the **Cycles Sun & Sky** LOP (both below). Karma's **Physical Sky** LOP also
 renders, approximately: its Dome Light mode as Cycles' Hosek-Wilkie sky, its Atmospheric mode as the
-multiple scattering sky lit by its sun (no haze on objects, no ground sphere); unsupported inputs warn.
+multiple scattering sky lit by its sun (haze on objects only when asked for, no ground sphere); unsupported
+inputs warn.
 See [Karma Physical Sky](#karma-physical-sky).
 
 ## Using a material as the world
@@ -156,6 +157,9 @@ with a Sky Texture through a Background shader, like Blender's default sky setup
 | North Offset | 0 | Rotates the compass around +Y |
 | Distant Light | Off | Also creates a Distant Light shining from the sun, with Sun Size as its angle; it follows the sun position parameters. It adds to the sun disc: turn Sun Disc off for a single sun (e.g. to light link the sun or use it in a light group). Its Intensity is not normalized by the size of the sun: the default 1 gives practically no light, about 1.8 million gives the light of the sun disc (Elevation 40, Sun Size 0.545) |
 | Light Path, Intensity, Color | `/lights/${OS}_sun`, 1, white | The distant light. It does not follow a transform of the dome light or its Cycles Rotation |
+| **Haze** | | |
+| Distance Haze | Off | Fades far objects into the color of the sky at the horizon. Only with Multiple Scattering. See [Distance haze](#distance-haze) |
+| Amount | 1 | Density of the haze: 1 is the real air of the sky, 5 to 50 for smaller scenes |
 | **Fog** | | |
 | Fog | Off | Fills a box around the scene with a scattering volume, lit by the sky and sun through its sides |
 | Fog Path | `/fog/$OS` | The fog box (its material is `<path>_material`). An existing prim at this path becomes the box, and its transform is replaced by Center |
@@ -180,6 +184,32 @@ Blender's Sun Position add-on.
 **Brightness:** a physical sky with the sun is bright. The sun disc has very high values: where
 the camera sees it, a 16-bit (half float) image overflows to infinity. Lower Strength or the film exposure, or turn
 off the Camera visibility of the dome light (its Cycles tab) and use a separate backdrop.
+
+### Distance haze
+
+Mountains far away look blue and pale, because the air before them scatters sunlight. The sky already has this air,
+objects do not: without haze they stand out against the horizon. **Distance Haze** (Haze tab) adds it from the same
+coefficients as the Multiple Scattering sky, so Air, Aerosol, Ozone, Altitude and the sun position change both together.
+
+- **Amount 1 is the real air.** Clear air shows late: it adds 2 % of the horizon's brightness at 500 m, 6 to 7 % at
+  2 km and about 28 % at 10 km. A set of 200 m looks the same with it. Raise Amount to 5 to 50 there, or Aerosol for a
+  hazy day (this also changes the sky).
+- **Height:** world height 0 is at the sky's Altitude. Aerosols thin out quickly with height (37 % after 730 m), air
+  slowly (37 % after 9 km). Distances use the units of the stage (Meters Per Unit).
+- **What it reaches:** all surfaces, hair, points and volumes, in reflections, behind glass and cutouts, in deep output,
+  with motion blur. The light of lamps is dimmed over its way as well. Very far objects have exactly the color of the
+  sky at the horizon.
+- **Passes:** the light of the haze is in the Emission pass and in the light group of the dome light. Depth, normal,
+  position, Cryptomatte, albedo and alpha do not change.
+- **Cost:** a formula, no volume: no noise and no extra rays.
+- **Every dome light** whose World Material is a Multiple Scattering Sky Texture through a Background shader has it as
+  **Distance Haze** in its Cycles tab (`inputs:cycles:light:haze`, 0 is off). Other nodes between the two, a textured
+  Strength or a Saturation other than 1 turn the haze off with a warning.
+
+Limits: with the sun below about 5 degrees, haze on peaks high above the camera is too dark and too red (up to half at
+30 km). Mountains cast no shadows into the haze: use the fog box for that. The part of a surface seen through absorbing
+fog gets a little too little haze. Depth-peeled Gaussian splats, emissive volumes (fire) and baked textures get none. The fog box adds
+to the haze when both are on.
 
 ### Height fog, ground mist and wind
 
@@ -234,9 +264,13 @@ atmosphere (Atmospheric mode). Both render as a dome light:
 
 Not supported: color temperature and portals on the sky, scale heights other than 8000 / 1200 m,
 an ozone layer other than 25 / 30 km, Mie Phase other than 0.8, tinted coefficients (these warn);
-haze on objects, the ground sphere, observer altitude, the sun's color through the atmosphere (the
+the ground sphere, observer altitude, the sun's color through the atmosphere (the
 sun stays as authored) and the quality settings (lutdim, step sizes) are ignored. The Location,
 Date and Time mode is read only through the solar angles the LOP writes (*untested*).
+
+**Haze on objects:** Karma always hazes objects in Atmospheric mode. Cycles does it when the atmosphere prim has the
+float primvar `primvars:cycles:light:haze`, the Amount of the [Distance haze](#distance-haze): 1 is Karma's density.
+It is off by default, so existing images stay the same.
 
 The Dome Light mode matches Karma within 0.5 %. The Atmospheric mode is an approximation: with a
 low sun (10 degrees) the sky around the sun is about half as bright as Karma's and the sky
