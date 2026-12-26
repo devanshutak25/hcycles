@@ -1304,6 +1304,8 @@ GEOMETRY_SETTINGS = {
     "primvars:cycles:object:transform_samples": {"type": "int", "default": 0},
     "primvars:cycles:object:deform_samples": {"type": "int", "default": 0},
     "primvars:cycles:object:samples_from_stage": {"type": "boolean", "default": False},
+    "primvars:cycles:object:motion_primvars": {"type": "boolean", "default": False},
+    "primvars:cycles:object:motion_displacement": {"type": "boolean", "default": False},
     "primvars:cycles:object:use_adaptive_subdivision": {"type": "boolean", "default": False},
     "primvars:cycles:object:dicing_rate": {"type": "float", "default": 1.0},
     "primvars:cycles:object:adaptive_space": {"type": "menu", "default": "pixel",
@@ -1484,6 +1486,16 @@ GEOMETRY_LAYOUT = [
               "stage inside the shutter, like Karma's Motion Samples from Stage "
               "(karma:object:samplesfromstage, used when this is not set). Off by default, unlike "
               "in Karma."),
+            S("primvars:cycles:object:motion_primvars", "Blur Primvars",
+              "Blur animated primvars (UV maps, colors and others that the material reads) over "
+              "the shutter, at the motion samples of the points. They need time samples on the "
+              "stage. Off, the primvars of the frame are used for the whole shutter. Uses more "
+              "memory: one copy of each animated primvar per motion sample."),
+            S("primvars:cycles:object:motion_displacement", "Blur Displacement",
+              "Evaluate true displacement at every motion sample of the points instead of once at "
+              "the shutter center, for relief that changes over the shutter: with Blur Primvars "
+              "on animated heights, or on surfaces that bend or turn. Takes longer to update, by "
+              "the number of motion samples."),
         ], toggle="primvars:cycles:object:use_motion_blur"),
     ]),
     T("Volume", [

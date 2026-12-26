@@ -28,6 +28,8 @@ too, and so do its older name `instantaneousShutter` and Karma's `karma:global:e
 |---|---|
 | Object transforms | Time samples of the transforms over the shutter |
 | Deforming meshes, curves and points | Time samples of the points, or `velocities` (and `accelerations`); animated curve widths |
+| UV maps, colors and other primvars | Time samples, with the object's [Blur Primvars](#primvars-and-displacement) setting (off by default) |
+| True displacement | Evaluated at every motion sample, with the object's [Blur Displacement](#primvars-and-displacement) setting (off by default) |
 | Gaussian splats | Positions, and animated scales, orientations and opacities (*untested*) |
 | Point instancers, also nested | Time samples, or `velocities` and `angularVelocities` of the instances |
 | Volumes | A velocity field (`vel`, `v`, `velocity`, or native `vel.x/y/z`), see [volumes.md](volumes.md#motion-blur) |
@@ -98,6 +100,33 @@ The Render Geometry Settings LOP's **Cycles** tab has Blender's object **Motion 
   blurs. Off, it also has no motion vectors in the Vector pass.
 - **Steps** gives the object its own motion steps (0 uses the render setting), for example more
   steps for a spinning wheel only.
+
+## Primvars and displacement
+
+By default the primvars of the frame (UV maps, colors and everything else a material reads) are used for the whole
+shutter, and true displacement moves every motion sample by the relief of the shutter center. Two settings per object
+change that (Render Geometry Settings LOP, Cycles tab, Motion Blur panel). As constant primvars they are inherited:
+author them on a parent prim to set a whole asset.
+
+- **Blur Primvars** (`primvars:cycles:object:motion_primvars`) samples animated primvars at the motion samples of the
+  points and interpolates between them at the time of each ray. It works on meshes (also subdivided), curves and
+  points, for every interpolation, with points that move by time samples, by velocities or not at all. Primvars per
+  instance of a point instancer blur too, when the setting is on for the prototypes or the instancer.
+- **Blur Displacement** (`primvars:cycles:object:motion_displacement`) evaluates true displacement at every motion
+  sample. Use it on surfaces that bend or turn, and together with Blur Primvars for heights that change over the
+  shutter. The update takes longer, by the number of motion samples.
+
+The primvars need time samples on the stage inside or around the shutter, like the points
+([Motion needs time samples](#motion-needs-time-samples)). The number of samples is that of the points: Deformation
+Samples or the motion steps. With one deformation sample nothing of this blurs. Samples from Stage counts the time samples
+of the points, not those of the primvars.
+
+What does not blur: the normals of points and curves, the Object Info color, textures and other shader parameters,
+and primvars whose number of values changes inside the shutter. The normals of meshes, also with a normal map, follow
+the points without these settings.
+
+Karma blurs animated primvars without a setting, unless Geometry Time Samples is 1, Velocity Blur is on or motion blur
+is off for the object. Cycles needs Blur Primvars, and then blurs them with velocity blur too.
 
 ## Blur scale
 

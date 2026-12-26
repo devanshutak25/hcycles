@@ -33,6 +33,10 @@ marked *untested* are built in but have not been checked in a render yet.
   ([objects.md](doc/objects.md#uniform-subdivision)).
 - **Max Triangles** render setting: a limit for the triangles that subdivision makes of one mesh, off by default
   ([render-settings.md](doc/render-settings.md#subdivision)).
+- **Blur Primvars** (per object, off by default): animated UV maps, colors and other primvars blur over the shutter, on
+  meshes, curves, points and instances ([motion-blur.md](doc/motion-blur.md#primvars-and-displacement)).
+- **Blur Displacement** (per object, off by default): true displacement is evaluated at every motion sample, for relief
+  that changes over the shutter and surfaces that bend or turn.
 
 ### Changed
 
@@ -50,6 +54,10 @@ marked *untested* are built in but have not been checked in a render yet.
   `geometry_thin_walled` of OpenPBR, had no effect when turned on.
 - Smoke with motion blur from a velocity field whose background value is not 0 was cut off at its bounds.
 - Color spaces with an RGBA matrix changed the alpha of textures.
+- Normal maps on deforming meshes with motion blur follow the surface over the shutter. They used the normals and
+  tangents of the shutter center. This changes the image of such meshes.
+- Edited or animated primvars of curves and points update in the viewport and in frame sequences. They kept their
+  first values unless the points changed too.
 
 ## [1.0.0] - 2026-12-24
 

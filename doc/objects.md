@@ -54,6 +54,8 @@ sample settings work together.
 | Transform Samples | `primvars:cycles:object:transform_samples` | 0 | Number of samples of the transform over the shutter, like Karma's Transform Time Samples. 1 is no transform blur, 0 uses the motion steps. Even numbers are rounded up to the next odd one, so that one sample is at the frame. *Untested* |
 | Deformation Samples | `primvars:cycles:object:deform_samples` | 0 | Number of samples of the points over the shutter, like Karma's Geometry Time Samples. 1 is no deformation blur, 0 uses the motion steps. *Untested* |
 | Samples from Stage | `primvars:cycles:object:samples_from_stage` | Off | Take the number of transform and deformation samples from the time samples of the stage inside the shutter, like Karma's Motion Samples from Stage. Off by default, unlike in Karma, so existing scenes keep their motion steps. *Untested* |
+| Blur Primvars | `primvars:cycles:object:motion_primvars` | Off | Blur animated primvars (UV maps, colors and others the material reads) over the shutter, at the motion samples of the points, see [motion-blur.md](motion-blur.md#primvars-and-displacement) |
+| Blur Displacement | `primvars:cycles:object:motion_displacement` | Off | Evaluate true displacement at every motion sample instead of once at the shutter center, for relief that changes over the shutter |
 
 ### Visibility > Ray Visibility
 
