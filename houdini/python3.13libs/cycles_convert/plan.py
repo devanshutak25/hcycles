@@ -127,6 +127,18 @@ class Plan:
     def maximum(self, a, b, name="maximum"):
         return self._op(max, "maximum", a, b, name)
 
+    def greater_than(self, a, b, name="greater_than"):
+        return self._op(lambda x, y: float(x > y), "greater_than", a, b, name)
+
+    def logarithm(self, value, name="logarithm"):
+        return self._op(math.log, "logarithm", value, math.e, name)
+
+    def combine(self, channels, name="combine"):
+        """A color of three floats."""
+        if all(is_constant(c) for c in channels):
+            return tuple(channels)
+        return Socket(self.add("combine_color", name, **dict(zip("rgb", channels))), "color")
+
     def saturate(self, value, name="saturate"):
         return self.minimum(self.maximum(value, 0.0, name + "_low"), 1.0, name)
 

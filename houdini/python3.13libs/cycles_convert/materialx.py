@@ -15,8 +15,6 @@ there is an equal one. Others are copied, as MaterialX nodes also work in a Cycl
 input is a snapshot of the network, see host.py.
 """
 
-import math
-
 from .plan import BLACK, WHITE, Plan, Socket, as_color, close, is_constant, kind
 
 SURFACES = ("mtlxstandard_surface", "mtlxopen_pbr_surface")
@@ -375,39 +373,42 @@ class Network:
         plan = self.plan
         color, thin = self.value(ident, "transmission_color"), self.value(ident, "thin_walled")
         depth = self.value(ident, "transmission_depth")
-        scatter = self.value(ident, "transmission_scatter", BLACK)
-        if not is_constant(depth):
-            plan.approx("Transmission Depth", "its texture, volumes in Cycles have no UVs")
-            depth = self.parm(ident, "transmission_depth")
-        if not is_constant(thin):
-            plan.approx("Thin Walled", "its input, the transmission is tinted as if it was off")
-            thin = 0.0
-        if thin:
+        if is_constant(thin) and thin:
             return color
-        if depth <= 0.0:
-            return plan.multiply(color, color, "transmission_color_squared")
-        # The interior absorbs, the surface has no tint.
-        for value, name in ((color, "transmission_color"), (scatter, "transmission_scatter")):
-            if not is_constant(value):
-                plan.approx(name, "its texture, volumes in Cycles have no UVs")
-        if not is_constant(color):
-            color = self.parm(ident, "transmission_color")
-        if not is_constant(scatter):
-            scatter = self.parm(ident, "transmission_scatter")
-        if close(color, WHITE) and close(scatter, BLACK):
-            return WHITE
-        if "volume" in plan.outputs:
-            plan.skip("Transmission Depth", "a material has one volume, that of its first surface")
-            return WHITE
-        scattering = tuple(s / depth for s in scatter)
-        absorption = [-math.log(max(c, 1e-6)) / depth - s for c, s in zip(color, scattering)]
-        lowest = min(*absorption, 0.0)
-        volume = plan.add("volume_coefficients", "transmission_volume",
-                          absorption_coeffs=tuple(a - lowest for a in absorption),
-                          scatter_coeffs=scattering, emission_coeffs=BLACK,
-                          anisotropy=self.parm(ident, "transmission_scatter_anisotropy"))
+        squared = plan.multiply(color, color, "transmission_color_squared")
+        if is_constant(depth) and depth <= 0.0:
+            return plan.lerp(squared, color, thin, "thin_walled_color")
+        # The interior absorbs, the surface has no tint where the depth is above 0.
+        inside = plan.greater_than(depth, 0.0, "has_depth")
+        self.interior(color, depth, inside, self.value(ident, "transmission_scatter", BLACK),
+                      self.value(ident, "transmission_scatter_anisotropy"))
+        return plan.lerp(plan.lerp(squared, WHITE, inside, "depth_color"), color, thin,
+                         "thin_walled_color")
+
+    def interior(self, color, depth, inside, scatter, anisotropy):
+        """InteriorVolume() of the delegate."""
+        plan = self.plan
+        if is_constant(color) and is_constant(scatter) and close(color, WHITE) and \
+                close(scatter, BLACK):
+            return
+        density = plan.divide(inside, depth, "inverse_depth")
+        scattering, absorption = [], []
+        for i in range(3):
+            extinction = plan.multiply(
+                plan.logarithm(plan.maximum(plan.channel(color, i, "transmission_color"), 1e-6,
+                                            "color_limit"), "log_color"),
+                plan.multiply(density, -1.0, "negative"), "extinction")
+            scattering.append(plan.multiply(plan.channel(scatter, i, "transmission_scatter"),
+                                            density, "scattering"))
+            absorption.append(plan.subtract(extinction, scattering[i], "absorption"))
+        lowest = plan.minimum(plan.minimum(absorption[0], absorption[1], "lowest"),
+                              plan.minimum(absorption[2], 0.0, "lowest"), "lowest")
+        volume = plan.add(
+            "volume_coefficients", "transmission_volume", emission_coeffs=BLACK,
+            anisotropy=anisotropy, scatter_coeffs=plan.combine(scattering, "scatter_coefficients"),
+            absorption_coeffs=plan.combine([plan.subtract(a, lowest, "absorption")
+                                            for a in absorption], "absorption_coefficients"))
         plan.outputs["volume"] = Socket(volume, "volume", "closure")
-        return WHITE
 
     def displacement(self, ident):
         plan = self.plan
