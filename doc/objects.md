@@ -38,6 +38,8 @@ and **Volume** (Volume, Gaussian Splats).
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
 | Pass Index | `primvars:cycles:object:pass_id` | 0 | Index number for the Object Index pass (`IndexOB`) and the Object Index output of the Object Info node, like Blender's object Pass Index |
+| Cryptomatte Name | `primvars:cycles:object:cryptomatte_name` | (empty) | Name in the [Cryptomatte](aovs.md#cryptomatte) Object layers instead of the prim path. Objects with the same name share one matte |
+| Cryptomatte Asset | `primvars:cycles:object:cryptomatte_asset` | (empty) | Name in the Cryptomatte Asset layers instead of the path of the parent prim |
 
 ### Motion Blur
 

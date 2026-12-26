@@ -65,6 +65,7 @@ material that mixes them, each node follows its own rule. The differences are in
 | Surface > Transparent Shadows | `config:cycles:use_transparent_shadow` | On | Use transparent shadows for this material if it contains a Transparent BSDF. Turning it off renders faster but shadows are not accurate |
 | Surface > Bump Map Correction | `config:cycles:use_bump_map_correction` | On | Apply corrections to solve shadow terminator artifacts caused by bump mapping |
 | Surface > Cryptomatte Pass Through | `config:cycles:use_cryptomatte_pass_through` | On | The [Refracted Cryptomatte](aovs.md#refracted-cryptomatte) layers see through this material's transmission and transparency, rough glass included. Off keeps the material's own ID there |
+| Surface > Cryptomatte Name | `config:cycles:cryptomatte_name` | (empty) | Name in the [Cryptomatte](aovs.md#cryptomatte) Material layers instead of the material's prim path. Materials with the same name share one matte |
 | Volume > Sampling | `config:cycles:volume_sampling_method` | Multiple Importance | Sampling method for volumes: Distance, Equiangular, Multiple Importance |
 | Volume > Interpolation | `config:cycles:volume_interpolation_method` | Linear | Interpolation of smoke and fire volumes: Linear or Cubic |
 | Volume > Step Rate | `config:cycles:volume_step_rate` | 1 | Scale of the distance between volume shader samples. Lower values give more accurate and detailed results, but take longer |

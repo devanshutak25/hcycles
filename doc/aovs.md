@@ -238,6 +238,12 @@ The Cryptomatte metadata (layer names, hash type, conversion and the manifest of
 into the EXR header by `husk`, so Nuke's and other Cryptomatte tools can pick objects by name.
 Write Cryptomatte to EXR; other formats cannot hold the metadata.
 
+**Custom names:** Cryptomatte Name and Cryptomatte Asset on the Render Geometry Settings LOP (Cycles tab,
+Visibility > Relations, `primvars:cycles:object:cryptomatte_name` and `cryptomatte_asset`) and
+Cryptomatte Name in the Settings tab of a material (`config:cycles:cryptomatte_name`) replace the
+paths. Prims with the same name share one matte and one manifest entry. An array of names on a point
+instancer names its points one by one. Light linking, baking and picking keep using the prim paths.
+
 The manifests list only names that can appear in the image: lights and the world write no
 Cryptomatte, so light prims are not in the object and asset manifests, and the material manifest
 has only the materials of the rendered geometry (Cycles' `default_surface` stands for geometry

@@ -51,6 +51,11 @@ def settings_folder():
         "The Refracted Cryptomatte layers (CryptoObjectRefract, ...) see through this material's "
         "transmission and transparency, rough glass included. Turn off to keep the material's "
         "own ID there, like an opaque surface (frosted glass to be keyed as itself)."))
+    surface.addParmTemplate(hou.StringParmTemplate(
+        "cycles_cryptomatte_name", "Cryptomatte Name", 1,
+        help="Name of this material in the Cryptomatte Material layers instead of its prim path. "
+             "Materials with the same name share one matte.",
+        tags={"cycles_material_setting": "cryptomatte_name"}))
 
     volume = hou.FolderParmTemplate("cycles_volume", "Volume",
                                     folder_type=hou.folderType.Collapsible)

@@ -23,6 +23,8 @@ marked *untested* are built in but have not been checked in a render yet.
 - **Adaptive Space** Object with an **Edge Length** for Adaptive Subdivision: triangles that do not depend on the
   camera ([objects.md](doc/objects.md#subdivision)), and **Freeze Viewport Dicing**
   ([render-settings.md](doc/render-settings.md#subdivision)).
+- Custom **Cryptomatte** names per object, asset, point instance and material
+  ([aovs.md](doc/aovs.md#cryptomatte)).
 
 ### Changed
 

@@ -1290,6 +1290,8 @@ GEOMETRY_SETTINGS = {
     "primvars:cycles:object:ao_distance": {"type": "float", "default": 0.0},
     "primvars:cycles:object:lightgroup": {"type": "string", "default": ""},
     "primvars:cycles:object:pass_id": {"type": "int", "default": 0},
+    "primvars:cycles:object:cryptomatte_name": {"type": "string", "default": ""},
+    "primvars:cycles:object:cryptomatte_asset": {"type": "string", "default": ""},
     "primvars:cycles:object:use_motion_blur": {"type": "boolean", "default": True},
     "primvars:cycles:object:motion_steps": {"type": "int", "default": 0},
     "primvars:cycles:object:transform_samples": {"type": "int", "default": 0},
@@ -1327,6 +1329,12 @@ GEOMETRY_LAYOUT = [
               "Index number for the Object Index pass and the Object Index output of the Object "
               "Info node.",
               range=(0, 1000, True, False)),
+            S("primvars:cycles:object:cryptomatte_name", "Cryptomatte Name",
+              "Name of the object in the Cryptomatte Object layers instead of its prim path. "
+              "Objects with the same name share one matte."),
+            S("primvars:cycles:object:cryptomatte_asset", "Cryptomatte Asset",
+              "Name of the object's asset in the Cryptomatte Asset layers instead of the path of "
+              "its parent prim. Objects with the same name share one matte."),
         ]),
         P("Ray Visibility", [
             S("primvars:cycles:object:visible_camera", "Camera",
