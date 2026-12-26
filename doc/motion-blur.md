@@ -80,7 +80,7 @@ instance transforms and for the prototype transform, which must have the same mo
 
 Karma's **Velocity Blur** menu (`karma:object:vblur` on geometry, `karma:object:instance_vblur` on
 point instancers, Karma tab of the Render Geometry Settings LOP) chooses how points move over the
-shutter, also with Cycles (points and curves *untested*):
+shutter, also with Cycles:
 
 | Karma Velocity Blur | Motion |
 |---|---|
