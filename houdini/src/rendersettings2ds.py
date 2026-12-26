@@ -1314,6 +1314,7 @@ GEOMETRY_SETTINGS = {
     "primvars:cycles:object:adaptive_object_edge_length": {"type": "float", "default": 0.01},
     "primvars:cycles:object:dielectric_priority": {"type": "int", "default": 0},
     "primvars:cycles:object:use_generated_bounds": {"type": "boolean", "default": False},
+    "primvars:cycles:object:decals": {"type": "boolean", "default": True},
     "primvars:cycles:object:subdivision_uniform": {"type": "boolean", "default": False},
     "primvars:cycles:object:volume_step_size": {"type": "float", "default": 0.0},
     "primvars:cycles:object:volume_space": {"type": "menu", "default": "object",
@@ -1427,6 +1428,11 @@ GEOMETRY_LAYOUT = [
               "Meshes only: the Generated coordinates run from 0 to 1 over the bounding box of the "
               "mesh, on its surface and in a volume inside it, like Blender's. Off, they are the "
               "positions in the space of the object. Textures without a Vector input use them."),
+        ]),
+        P("Decals", [
+            S("primvars:cycles:object:decals", "Receive Decals",
+              "Cycles Decal LOPs project on this object. Off, it keeps its own surface inside of "
+              "their boxes."),
         ]),
         P("Light Group", [
             S("primvars:cycles:object:lightgroup", "Light Group",

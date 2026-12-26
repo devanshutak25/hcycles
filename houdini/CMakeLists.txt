@@ -224,6 +224,17 @@ install(CODE "
     message(WARNING \"cycleswater2hda.py failed with exit code \${_water_result}\")
   endif()
 
+  message(STATUS \"Generating Cycles Decal LOP\")
+  execute_process(
+    COMMAND \"${HYTHON_EXECUTABLE}\"
+            \"${CMAKE_CURRENT_SOURCE_DIR}/src/cyclesdecal2hda.py\"
+            --hda-install-dir \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\"
+    RESULT_VARIABLE _decal_result
+  )
+  if(NOT _decal_result EQUAL 0)
+    message(WARNING \"cyclesdecal2hda.py failed with exit code \${_decal_result}\")
+  endif()
+
   message(STATUS \"Generating Cycles Cryptomatte Properties COP\")
   execute_process(
     COMMAND \"${HYTHON_EXECUTABLE}\"

@@ -82,6 +82,7 @@ The [quick start](doc/quickstart.md) has each step in detail. Next: [motion blur
 | Cycles shaders | All 100 user-facing Cycles shader nodes, plus five of this project: Layered BSDF, Glint BSDF, Outline, Parallax Occlusion and Dome Texture. Blender's layout, menus and defaults | [materials](doc/materials.md), [nodes](doc/nodes.md) |
 | Karma and MaterialX materials | Standard Surface, OpenPBR, glTF PBR, UsdPreviewSurface, Karma Hair, Houdini's VEX Principled and Classic Shader and about 100 MaterialX nodes. Within a few percent of Karma in the tests | [translation](doc/materials.md#materialx-and-karma-materials) |
 | Ready-made materials | **Cycles Water** LOP (sea, pool and river, with foam) and **Cycles Brushed Metal** LOP | [water](doc/materials.md#water), [brushed metal](doc/materials.md#brushed-metal) |
+| Decals | **Cycles Decal** LOP: images projected over the materials of objects, with color, roughness and normal map | [decals](doc/materials.md#decals) |
 | Material settings | Bump and true displacement, emission sampling, transparent shadows, nested dielectrics, volume sampling, as in Blender's material settings | [settings](doc/materials.md#the-settings-tab) |
 | Textures | UDIM, `.rat`, Ptex, Copernicus (`op:`) with live updates; tiled and mipmapped texture cache | [texture cache](doc/rendering.md#texture-cache) |
 | OSL | On the CPU and with OptiX: **Cycles Script** node for `.osl` and `.oso` files, and Houdini's OSL shader nodes | [OSL](doc/osl.md) |

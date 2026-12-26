@@ -1176,6 +1176,58 @@ shadow. [Shadow Caustics](render-settings.md#light-paths--caustics) (MNEE) does 
 Pool and River presets: the method ignores the color that a Volume body gives the light, so the
 render setting leaves such materials out and their caustics stay path traced.
 
+## Decals
+
+The **Cycles Decal** LOP (Tab menu: **Cycles > Cycles Decal**) projects an image on every surface inside
+of a box: stickers, prints, dirt, scratches or bullet holes. The surfaces keep their own materials and need no
+UVs. It works on Cycles, MaterialX, Karma, UsdPreviewSurface and Houdini's VEX materials, and on objects without a
+material.
+
+The node makes an orthographic camera, by default `/decals/<node name>`. What the camera frames is the picture, and
+its clipping range is the depth of the box. Move it with the handles so that the surface is about in the middle of the
+depth. To aim it, you can also look through the camera. Only Cycles shows decals; Karma and other renderers ignore
+the camera.
+
+| Parameter | Primvar `cycles:decal:` | Default | Description |
+|---|---|---|---|
+| Primitive Path | | `/decals/$OS` | The camera to create |
+| Objects | `link` | (empty) | Objects that take the decal. Empty: all inside of the box |
+| Translate, Rotate | | 0 | Middle of the front of the box. The decal goes from there along -Z, with X to the right and Y up |
+| Size, Depth | | 1, 1 | The box in scene units. Nothing outside of it changes |
+| Opacity | `opacity` | 1 | Amount of the whole decal |
+| Color Map, Color | `color_map`, `color` | none, white | Image times color. The alpha of the image is part of the mask |
+| Mask Map | `mask_map` | none | Its red channel multiplies the alpha |
+| Color Amount | `color_amount` | 1 | How much the color covers that of the material |
+| Metallic | `metallic` | 0 | The decal covers metal and glass like paint: by the Color Amount, metallic goes to this value and transmission to 0 |
+| Roughness Amount | `roughness_amount` | 0 | How much the decal changes the roughness. 0 keeps that of the material |
+| Roughness, Roughness Map | `roughness`, `roughness_map` | 0.5, none | Roughness of the decal. The map (red channel) replaces the value |
+| Normal Map, Normal Strength | `normal_map`, `normal_strength` | none, 1 | Tangent space, +Y up. It is added to the bumps of the material |
+| Order | `order` | 0 | Where decals overlap, the higher one is on top; equal ones by primitive path |
+| Depth Fade | `depth_fade` | 0.1 | Part of the depth over which the decal fades at both ends |
+| Angle Limit, Angle Fade | `angle_limit`, `angle_fade` | 80, 10 | No decal where the surface turns away from the projector by more degrees than the limit, with a fade before it |
+| Both Sides | `both_sides` | Off | Also on surfaces that face away from the projector |
+
+A camera from another tool is a decal too when it has `primvars:cycles:decal:enable` = 1 and the primvars above.
+
+- **Several decals:** use one node per decal, in a chain. Every material in the scene calculates every decal, also the
+  ones that do not reach it. Many decals make the render slower.
+- **Turn decals off for an object** with **Receive Decals** ([objects.md](objects.md#shading--decals)), or name the
+  objects of a decal in **Objects**. The node marks those objects with a primvar, so it must come after them.
+- **Transparent border:** the box cuts the image off hard. Leave some transparent pixels around the picture.
+- **Moving objects:** within the shutter a decal sticks to objects that move, turn or deform. From frame to frame the
+  box stays where it is. Parent the camera to an object that moves as a whole to take the decal along. On a character
+  that bends, the decal slides over the skin. An animated decal is taken at the center of the shutter: its own movement
+  is not blurred.
+- **Instances:** the box is in world space, so a decal is on the copies that are inside of it. A decal inside of an
+  instanced asset is not repeated with its copies.
+- Coat, sheen and thin film stay above the decal, as varnish on a sticker. The decal follows displacement, but does
+  not displace.
+- An open sheet, such as a grid, shows the decal from both sides.
+- Emission, volumes, hair, toon and glass BSDFs, OSL closures, the world and lights take no decals. The Glossy and
+  Metallic BSDFs take only roughness and normal. A decal on glass does not change its fake caustics. The clay
+  [material override](#material-override) shows no decals.
+- With OSL on the GPU, moving a decal compiles all materials it is in again.
+
 ## Material override
 
 To check the lighting with every material replaced, for example a clay render, set **Material

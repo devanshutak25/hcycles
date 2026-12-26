@@ -143,6 +143,12 @@ Shadow caustics also need **Shadow Caustics** on the light (see [lights.md](ligh
 |---|---|---|---|
 | Generated From Bounds | `primvars:cycles:object:use_generated_bounds` | Off | Meshes only: the Generated output of the Texture Coordinate node, which textures without a linked Vector also use, runs from 0 to 1 over the bounding box of the mesh, on its surface and in a volume inside it, like in Blender. Off, it is the position in the space of the object. The box is that of the rendered frame, before subdivision and displacement |
 
+### Shading > Decals
+
+| Setting | USD attribute | Default | Description |
+|---|---|---|---|
+| Receive Decals | `primvars:cycles:object:decals` | On | [Decals](materials.md#decals) are projected on the object. Off, it keeps its own surface inside of their boxes. Also per point of a point instancer |
+
 ### Shading > Light Group
 
 | Setting | USD attribute | Default | Description |
