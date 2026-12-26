@@ -16,6 +16,8 @@ marked *untested* are built in but have not been checked in a render yet.
   being part of its unshadowed light ([lights.md](doc/lights.md#visibility--ray-visibility)).
 - Nested dielectrics: the camera can be inside the media, and 7 instead of 3 media can be nested
   ([materials.md](doc/materials.md#nested-dielectrics)).
+- **Two-Sided** rect and disk lights (Light LOP, Cycles tab, off by default), like Karma's Single Sided off
+  ([lights.md](doc/lights.md#light)).
 
 ### Changed
 

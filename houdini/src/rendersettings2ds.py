@@ -1474,6 +1474,7 @@ LIGHT_SETTINGS = {
     "inputs:cycles:light:use_soft_falloff": {"type": "boolean", "default": False},
     "inputs:cycles:light:spread": {"type": "float", "default": 180.0},
     "inputs:cycles:light:is_portal": {"type": "boolean", "default": False},
+    "inputs:cycles:light:two_sided": {"type": "boolean", "default": False},
     "inputs:cycles:light:visible_camera": {"type": "boolean", "default": False},
     "inputs:cycles:light:visible_diffuse": {"type": "boolean", "default": True},
     "inputs:cycles:light:visible_glossy": {"type": "boolean", "default": True},
@@ -1713,6 +1714,11 @@ LIGHT_LAYOUT = [
           "Rect and disk lights only: use the light as a portal. It emits no light itself, but "
           "guides the sampling of the world (dome light) through windows and openings, to "
           "reduce noise in interiors."),
+        S("inputs:cycles:light:two_sided", "Two-Sided",
+          "Rect and disk lights only: also emit from the back, as brightly as from the front "
+          "(the light then gives twice the light, also a normalized one), like Karma's Single "
+          "Sided off.",
+          disablewhen="{ inputs:cycles:light:is_portal == 1 }"),
     ], open=True),
     P("Visibility", [
         P("Ray Visibility", [

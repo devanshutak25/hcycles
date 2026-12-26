@@ -153,6 +153,7 @@ settings use Blender's defaults, except that lights are invisible to camera rays
 | Soft Falloff | `inputs:cycles:light:use_soft_falloff` | Off | Sphere lights only: apply falloff to avoid sharp edges where the light's sphere intersects other objects. Off by default so the light is a true sphere like in USD and Karma (in Blender it is on) |
 | Spread | `inputs:cycles:light:spread` | 180 | Rect and disk lights only: how widely the light fans out, in degrees (like a gridded softbox). 180 emits over the whole front hemisphere |
 | Portal | `inputs:cycles:light:is_portal` | Off | Rect and disk lights only: the light emits nothing itself but guides world (dome light) sampling through windows and openings, to reduce noise in interiors |
+| Two-Sided | `inputs:cycles:light:two_sided` | Off | Rect and disk lights only: the light also emits from its back, as brightly as from its front, also with Normalize (as Karma does with Single Sided off), so it gives twice the light. A texture is in the same place on both sides. Each side is a light of its own to Cycles. Not for portals |
 
 Blender's other light settings are the standard USD ones on the Light LOP's other tabs: power is
 Intensity/Exposure, Radius/Size are Radius/Width/Height, Spot Size and Blend are Shaping > Cone
@@ -186,9 +187,11 @@ authored, like Karma's Render Light Geometry for Camera:
 | Contributions | `inputs:karma:light:contribs` | Diffuse, Glossy (`reflect` and `coat`), Transmission (`refract`), Volume Scatter ray visibility; `sss` has no Cycles ray type. *Untested* |
 | Spread | `inputs:karma:light:spread` | Spread: Karma's 0 (parallel) to 1 (diffuse) as 0 to 180 degrees, linearly (approximate between the ends). *Untested* |
 
-Karma's **Single Sided** off (`inputs:karma:light:singlesided`, rect and disk lights) and **Light
-Geometry Casts Shadow** on (`inputs:karma:light:lightgeocastsshadow`) have no Cycles equivalent:
-area lights stay one-sided and lights never block light. The light's render stats show a warning.
+Karma's **Single Sided** off (`inputs:karma:light:singlesided`, rect and disk lights) is not
+followed: the light stays one-sided, with a warning in its render stats, until you turn on
+**Two-Sided** in its Cycles tab. **Light Geometry Casts Shadow** on
+(`inputs:karma:light:lightgeocastsshadow`) has no Cycles equivalent: lights never block light. The
+render stats show a warning.
 
 Karma's **Contributes to Caustics** off (`inputs:karma:light:contributescaustics` = 0) has no Cycles
 equivalent either: the light still lights caustic paths, and its render stats show a warning.
