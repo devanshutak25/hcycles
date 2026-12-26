@@ -128,8 +128,9 @@ Samples or the motion steps. With one deformation sample nothing of this blurs. 
 of the points, not those of the primvars.
 
 What does not blur: the normals of points and curves, the Object Info color, textures and other shader parameters,
-and primvars whose number of values changes inside the shutter. The normals of meshes, also with a normal map, follow
-the points without these settings.
+primvars read by a volume material, and primvars whose number of values changes inside the shutter. The normals of meshes, also with a normal map, follow
+the points without these settings. With a normal map a deforming mesh also stores its tangents at every motion sample:
+36 MB per sample and tangent set for a million triangles.
 
 Karma blurs animated primvars without a setting, unless Geometry Time Samples is 1, Velocity Blur is on or motion blur
 is off for the object. Cycles needs Blur Primvars, and then blurs them with velocity blur too.
