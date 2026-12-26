@@ -118,6 +118,18 @@ RAMPS = {
                                   "monotonecubic") for c in "xyz"]},
 }
 
+# Blender's settings of the color ramp widget. They are no Cycles sockets: the shader translator bakes
+# them into the ramp's table. (name, label, items, hidewhen, help), the first item is the default.
+RAMP_MODES = {"rgb_ramp": [
+    ("color_mode", "Color Mode", [("rgb", "RGB"), ("hsv", "HSV"), ("hsl", "HSL")], [],
+     "Color space in which the colors between the keys are interpolated. HSV and HSL interpolate "
+     "linearly, whatever the interpolation of the keys"),
+    ("hue_interpolation", "Hue Interpolation",
+     [("near", "Near"), ("far", "Far"), ("cw", "Clockwise"), ("ccw", "Counter-Clockwise")],
+     [{"color_mode": "rgb"}],
+     "The way around the color wheel from the hue of one key to the hue of the next"),
+]}
+
 # Defaults of Cycles sockets that Blender does not show, where Blender uses other values.
 SOCKET_DEFAULTS = {"vector_curves": {"min_x": -1.0}}
 
@@ -432,6 +444,10 @@ def node_layout(cycles_node, layouts, problems):
     for socket_name, label in LEADING_SOCKETS.get(name, []):
         if socket_name in sockets:
             add(sockets[socket_name], label=label)
+
+    for socket_name, mode_label, items, conditions, text in RAMP_MODES.get(name, []):
+        add({"name": socket_name, "type": "menu"}, label=mode_label, default=items[0][0],
+            menu=items, hidewhen=conditions, help=text, linkable=False)
 
     # Ramp and curve widgets, drawn above the inputs like in Blender. Not linkable: tables are no
     # shader inputs.

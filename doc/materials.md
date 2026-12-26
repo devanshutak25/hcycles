@@ -224,6 +224,9 @@ other file. Delete that folder to free the space.
   edited. To reload without editing anything, use **Reload Textures** in the viewport's renderer
   menu.
 
+- **Color Mode** of the Color Ramp interpolates the colors in RGB, HSV or HSL, and **Hue
+  Interpolation** chooses the way around the color wheel, like in Blender. HSV and HSL are always
+  linear between the keys. Houdini's ramp widget still draws the RGB colors.
 ### Ptex textures
 
 The **Image Texture** node reads Ptex files (`.ptx`, for example painted in Mari) like Karma: no UV

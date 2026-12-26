@@ -132,6 +132,8 @@ Node type `cycles_rgb_ramp`. Outputs: Color, Alpha.
 
 | Input | Parameter | Default | Range or choices | Description |
 |---|---|---|---|---|
+| Color Mode | `color_mode` | RGB | RGB, HSV, HSL | Color space in which the colors between the keys are interpolated. HSV and HSL interpolate linearly, whatever the interpolation of the keys |
+| Hue Interpolation | `hue_interpolation` | Near | Near, Far, Clockwise, Counter-Clockwise | The way around the color wheel from the hue of one key to the hue of the next |
 | Color Ramp | `ramp` | ramp |  | Float |
 | Alpha | `ramp_alpha` | ramp |  | Float |
 | Factor | `fac` | 0.5 | 0 to 1 | Float |

@@ -17,6 +17,7 @@ loses per-key and monotone cubic interpolation, and its key count input has the 
 Cycles socket.
 """
 
+import colorsys
 import math
 
 import hou
@@ -38,6 +39,46 @@ def eval_ramp(parm_tuple, time_code):
     return parm.evalAsRampAtFrame(time_code.GetValue())
 
 
+# Parameters of the Color Ramp node that change how its table is baked (blender_layout.py).
+RAMP_MODE_PARMS = ("color_mode", "hue_interpolation")
+
+
+def lookup_hue_ramp(ramp, mode, direction):
+    """The table of a color ramp that Blender interpolates in HSV or HSL: linear between the keys,
+    with the hue going the near, far, clockwise (cw) or counterclockwise (ccw) way around."""
+    if mode == "hsv":
+        encode, decode = colorsys.rgb_to_hsv, colorsys.hsv_to_rgb
+    else:
+        def encode(*rgb):  # Has no lightness above 1.
+            return colorsys.rgb_to_hls(*(min(max(c, 0.0), 1.0) for c in rgb))
+        decode = colorsys.hls_to_rgb
+    keys = sorted(zip(ramp.keys(), ramp.values()), key=lambda key: key[0])
+    positions = [key[0] for key in keys]
+    colors = [encode(*key[1]) for key in keys]
+    table = []
+    for t in POSITIONS:
+        i = sum(position <= t for position in positions)
+        if i == 0 or i == len(keys):
+            table.append(tuple(keys[min(i, len(keys) - 1)][1]))
+            continue
+        a, b = colors[i - 1], colors[i]
+        fac = (t - positions[i - 1]) / (positions[i] - positions[i - 1])
+        turn = b[0] - a[0]
+        if direction == "near":
+            turn -= round(turn)
+        elif direction == "far":
+            turn -= round(turn)
+            if abs(turn) < 0.5:
+                turn += -1.0 if turn > 0.0 else 1.0
+        elif direction == "cw" and turn < 0.0:
+            turn += 1.0
+        elif direction == "ccw" and turn > 0.0:
+            turn -= 1.0
+        table.append(decode((a[0] + turn * fac) % 1.0,
+                            *(x + (y - x) * fac for x, y in zip(a[1:], b[1:]))))
+    return table
+
+
 class TableParmTranslator(RampParmTranslator):
     """Bakes the ramps of one Cycles table socket. Every ramp of the socket authors the whole
     table, so editing any channel updates it."""
@@ -48,7 +89,13 @@ class TableParmTranslator(RampParmTranslator):
     def isParmChanged(self, parm_names):
         # The input maps to one channel's parameter only: an edit of any channel authors it again.
         return any(RampParmTranslator(pt).isParmChanged(parm_names)
-                   for pt in self.channels().values())
+                   for pt in self.channels().values()) or \
+            self.hue_mode() is not None and any(name in RAMP_MODE_PARMS for name in parm_names)
+
+    def hue_mode(self):
+        """rgb, hsv or hsl for the colors of a Color Ramp node, None for other ramps."""
+        parm = self.parmTuple().node().parm("color_mode")
+        return parm.evalAsString() if parm and self.attribName() == "ramp" else None
 
     def channels(self):
         socket = self.attribName()
@@ -64,7 +111,10 @@ class TableParmTranslator(RampParmTranslator):
             ramp = ramps[None]
             if ramp.isColor():
                 sdf_type = Sdf.ValueTypeNames.Color3fArray
-                value = Vt.Vec3fArray([Gf.Vec3f(*ramp.lookup(t)) for t in POSITIONS])
+                mode = self.hue_mode() or "rgb"
+                table = [ramp.lookup(t) for t in POSITIONS] if mode == "rgb" else lookup_hue_ramp(
+                    ramp, mode, self.parmTuple().node().evalParm("hue_interpolation"))
+                value = Vt.Vec3fArray([Gf.Vec3f(*color) for color in table])
             else:
                 sdf_type = Sdf.ValueTypeNames.FloatArray
                 value = Vt.FloatArray([ramp.lookup(t) for t in POSITIONS])
@@ -84,7 +134,8 @@ class TableParmTranslator(RampParmTranslator):
 
         # A Color Ramp with only constant keys is not interpolated, like in Blender.
         if self.attribName() == "ramp" and None in ramps and ramps[None].isColor():
-            constant = all(b == hou.rampBasis.Constant for b in ramps[None].basis())
+            constant = self.hue_mode() in (None, "rgb") and \
+                all(b == hou.rampBasis.Constant for b in ramps[None].basis())
             shaderutils.createUsdInputAttrib(usd_shader, "interpolate",
                                              Sdf.ValueTypeNames.Bool).Set(not constant, time_code)
 
@@ -160,7 +211,23 @@ def hold_radians(usd_input):
         usd_input.GetAttr().SetTypeName(Sdf.ValueTypeNames.Float)
 
 
+def is_beside_surface(shader_node, output_name):
+    """Whether this is a volume shader wired to the output of a material that also has a surface."""
+    if output_name != "volume" or not isinstance(shader_node.parent(), hou.VopNode):
+        return False
+    return any(wire.inputDataType() == "surface" and wire.inputName() != "volume"
+               for child in shader_node.parent().children() if child.type().name() == "suboutput"
+               for wire in child.inputConnections() if wire.inputNode())
+
+
 class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
+    def usdShaderTypeToken(self, shader_node, shader_node_output_name, requested_shader_type):
+        # Houdini knows volume shaders as surfaces: of a surface and a volume only one would stay.
+        if is_beside_surface(shader_node, shader_node_output_name):
+            return "volume"
+        return ShaderTranslatorHelper.usdShaderTypeToken(
+            self, shader_node, shader_node_output_name, requested_shader_type)
+
     def createAndConnectUsdTerminalShader(self, shader_node, requested_shader_type,
                                           shader_node_output_name):
         result = ShaderTranslatorHelper.createAndConnectUsdTerminalShader(
@@ -203,6 +270,9 @@ class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
             return TableParmTranslator(parm_tuple)
         if tags.get("cycles_units") == "degrees":
             return RadiansParmTranslator(parm_tuple)
+        if parm_tuple.node().type().name() == "cycles_rgb_ramp" and \
+                parm_tuple.name() in RAMP_MODE_PARMS:
+            return None  # Baked into the table of the ramp.
         return ShaderTranslatorHelper.parameterTranslator(self, parm_tuple)
 
     def setUsdAncestorInputValue(self, parm_tuple, input_node, ancestor_input):
@@ -211,22 +281,6 @@ class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
         # A Subnet Input VOP feeds other inputs of the ancestor too: compare the names.
         ancestor_node = (input_node.parent() if shaderutils.isSubnetInputDefiner(input_node) else
                          input_node)
-def is_beside_surface(shader_node, output_name):
-    """Whether this is a volume shader wired to the output of a material that also has a surface."""
-    if output_name != "volume" or not isinstance(shader_node.parent(), hou.VopNode):
-        return False
-    return any(wire.inputDataType() == "surface" and wire.inputName() != "volume"
-               for child in shader_node.parent().children() if child.type().name() == "suboutput"
-               for wire in child.inputConnections() if wire.inputNode())
-
-
-
-    def usdShaderTypeToken(self, shader_node, shader_node_output_name, requested_shader_type):
-        # Houdini knows volume shaders as surfaces: of a surface and a volume only one would stay.
-        if is_beside_surface(shader_node, shader_node_output_name):
-            return "volume"
-        return ShaderTranslatorHelper.usdShaderTypeToken(
-            self, shader_node, shader_node_output_name, requested_shader_type)
 
         if not any(feeds_degrees(c) for c in output_connections(input_node)
                    if self.usdShaderInputName(ancestor_node,
