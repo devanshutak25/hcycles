@@ -1477,6 +1477,7 @@ LIGHT_SETTINGS = {
     "inputs:cycles:light:visible_glossy": {"type": "boolean", "default": True},
     "inputs:cycles:light:visible_transmission": {"type": "boolean", "default": True},
     "inputs:cycles:light:visible_volume_scatter": {"type": "boolean", "default": True},
+    "inputs:cycles:light:is_shadow_catcher": {"type": "boolean", "default": True},
     "inputs:cycles:light:lightgroup": {"type": "string", "default": ""},
     "inputs:cycles:light:world_material": {"type": "string", "default": ""},
     "inputs:cycles:light:map_resolution": {"type": "int", "default": 0},
@@ -1715,6 +1716,10 @@ LIGHT_LAYOUT = [
             S("inputs:cycles:light:visible_volume_scatter", "Volume Scatter",
               "Light contribution to volume scattering."),
         ], open=True),
+        S("inputs:cycles:light:is_shadow_catcher", "Shadow Catcher",
+          "The light also exists in the footage behind shadow catcher objects, so blocking it "
+          "gives a shadow. Turn it off for a light that is only in the render: its light on "
+          "a shadow catcher then brightens the footage. Dome lights: the world."),
     ], open=True),
     P("Light Group", [
         S("inputs:cycles:light:lightgroup", "Light Group",

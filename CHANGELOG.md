@@ -6,6 +6,13 @@ repositories. Changes against [cjhosken/hdCycles](https://projects.blender.org/c
 are in [HISTORY.md, Changes from the source repository](HISTORY.md#changes-from-the-source-repository). Features
 marked *untested* are built in but have not been checked in a render yet.
 
+## [Unreleased]
+
+### Added
+
+- **Shadow Catcher** switch of lights: a light that is not in the footage brightens the shadow catcher instead of
+  being part of its unshadowed light ([lights.md](doc/lights.md#visibility--ray-visibility)).
+
 ## [1.0.0] - 2026-12-24
 
 The first release. The Cycles core follows Blender's Cycles 5.4 (in development). What works is listed in the README,

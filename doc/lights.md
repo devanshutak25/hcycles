@@ -169,6 +169,13 @@ Angle and Cone Softness, Cast Shadow is Shadow > Enable (as a white shadow color
 | Transmission | `inputs:cycles:light:visible_transmission` | On | Light contribution to transmission |
 | Volume Scatter | `inputs:cycles:light:visible_volume_scatter` | On | Light contribution to volume scattering |
 
+**Shadow Catcher** (`inputs:cycles:light:is_shadow_catcher`, on by default, below Ray Visibility) says whether the
+light also exists in the footage behind [shadow catcher](objects.md) objects. On, blocking the light gives a shadow.
+Off, the light is only in the render: all its light on a shadow catcher is added to the footage. The Shadow Catcher
+pass is the light on the catcher divided by the light it gets without the other objects, and that reference then
+leaves this light out, so the pass can be brighter than 1. With several dome lights the first one decides. Geometry
+lights do not have the setting.
+
 ### Karma light settings
 
 These Karma light properties (Karma tab of the Light LOP) are used while the Cycles setting is not
