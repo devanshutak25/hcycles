@@ -48,13 +48,14 @@ def input_nodes(node):
 
 
 def terminals(node):
-    """(surface, displacement or None) of a shader, material or material builder."""
+    """(surface, displacement or None, other nodes on the output) of a shader, material or material
+    builder. The surface can be in several materials."""
     if is_surface(node):
-        users = [output for output in node.outputs() if type_of(output) == "mtlxsurfacematerial"]
-        if isinstance(node.parent(), hou.VopNode):
-            users.append(node.parent())
-        pairs = [pair for user in users for pair in terminals(user) if pair[0] == node]
-        return pairs[:1] or [(node, None)]
+        # The parent first: its output can have more than the material inside it.
+        users = [node.parent()] if isinstance(node.parent(), hou.VopNode) else []
+        users += [output for output in node.outputs() if type_of(output) == "mtlxsurfacematerial"]
+        found = [t for user in users for t in terminals(user) if t[0] == node]
+        return found or [(node, None, [])]
     if type_of(node) == "mtlxsurfacematerial":
         nodes = input_nodes(node)
     elif type_of(node) == "subnet":
@@ -62,23 +63,30 @@ def terminals(node):
                  for n in input_nodes(child)]
     else:
         return []
-    displacement = next((n for n in nodes if type_of(n) == "mtlxdisplacement"), None)
-    return [(n, displacement) for n in nodes if is_surface(n)] + \
-        [pair for n in nodes if type_of(n) == "mtlxsurfacematerial" for pair in terminals(n)]
+    others = [n for n in nodes if not is_surface(n) and type_of(n) != "mtlxsurfacematerial"]
+    displacement = next((n for n in others if type_of(n) == "mtlxdisplacement"), None)
+    unused = [n for n in others if n != displacement]
+    found = [(n, displacement, unused) for n in nodes if is_surface(n)]
+    for material in nodes:
+        if type_of(material) == "mtlxsurfacematerial":
+            # Its own displacement is used, those next to it are not.
+            found += [(surface, inner, rest + others) for surface, inner, rest in
+                      terminals(material)]
+    return found
 
 
 def sources(node):
-    """(surface, displacement, the node to put the new material next to) of a VOP, or of the
-    materials in a Material Library LOP or material network."""
+    """The terminals() and the node to put the new material next to, of a VOP, or of the materials
+    in a Material Library LOP or material network."""
     if not isinstance(node, hou.VopNode):
         if node.childTypeCategory() != hou.vopNodeTypeCategory():
             return []
         return [source for child in node.children() for source in sources(child)]
-    pairs = terminals(node)
+    found = terminals(node)
     anchor = node
     while isinstance(anchor.parent(), hou.VopNode):
         anchor = anchor.parent()
-    return [(*pair, anchor) for pair in pairs] if is_editable(anchor.parent()) else []
+    return [(*terminal, anchor) for terminal in found] if is_editable(anchor.parent()) else []
 
 
 # Snapshots
@@ -147,12 +155,17 @@ def snapshot(surface, displacement):
             "open_pbr_inputs": [template.name() for template in open_pbr.parmTemplates()]}
 
 
-def make_plan(surface, displacement):
-    if type_of(surface) != PRINCIPLED:
-        return plan_materialx(snapshot(surface, displacement))
-    parms, animated = snapshot_parms(surface)
-    return plan_principled({"name": surface.path(), "parms": parms, "animated": animated,
-                            "connected": sorted(snapshot_inputs(surface))})
+def make_plan(surface, displacement, unused):
+    if type_of(surface) == PRINCIPLED:
+        parms, animated = snapshot_parms(surface)
+        plan = plan_principled({"name": surface.path(), "parms": parms, "animated": animated,
+                                "connected": sorted(snapshot_inputs(surface))})
+        unused = [displacement, *unused] if displacement else unused
+    else:
+        plan = plan_materialx(snapshot(surface, displacement))
+    for node in unused:
+        plan.skip(node.name(), "%s on the output of the material" % type_of(node))
+    return plan
 
 
 # Building
@@ -211,7 +224,8 @@ def build(plan, anchor, name):
             if item.copy_of:
                 made[key] = copies[item.copy_of]
                 continue
-            node = made[key] = builder.createNode("cycles_" + item.type, item.name)
+            node = made[key] = builder.createNode("cycles_" + item.type, item.name,
+                                                  force_valid_node_name=True)
             if any(name in item.parms for name, *_ in MATERIALX_TOGGLES):
                 add_materialx_toggles(node)
             for parm, value in item.parms.items():

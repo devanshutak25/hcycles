@@ -411,9 +411,6 @@ class Network:
 
     def displacement(self, ident):
         plan = self.plan
-        if short(self.nodes[ident]["type"]) != "mtlxdisplacement":
-            plan.skip("Displacement", "made by %s" % short(self.nodes[ident]["type"]))
-            return
         height = self.value(ident, "displacement")
         if is_constant(height) and close(height, 0.0):
             return

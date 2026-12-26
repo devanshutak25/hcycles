@@ -100,7 +100,8 @@ The converted material renders like the original in Cycles, since it uses the ma
 uses for the original. What is different is listed in the comment of the new node:
 
 - **Not carried over:** VOPs wired into a Principled Shader, its noise, vector and input
-  displacement, textures on Transmission Color and At Distance, packed colors, rounded edges;
+  displacement, volumes and other shaders on the output of the material (a displacement that is not
+  a single MaterialX Displacement node), textures on Transmission Color and At Distance, packed colors, rounded edges;
   Coat Anisotropy of Standard Surface.
 - **Approximated:** animated parameters and promoted parameters have their current value; the
   strength of a Principled Shader's normal map; textures on the transmission depth of Standard

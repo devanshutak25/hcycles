@@ -32,13 +32,15 @@ def convert(nodes):
     with hou.undos.group("Convert to Cycles Material"):
         for node in nodes:
             sources = host.sources(node)
-            for surface, displacement, anchor in sources:
-                if surface.path() in done:
+            for surface, displacement, unused, anchor in sources:
+                # Materials can share a surface and have different displacements.
+                key = (surface.path(), displacement.path() if displacement else None)
+                if key in done:
                     continue
-                done.add(surface.path())
-                plan = host.make_plan(surface, displacement)
-                siblings = [s for s, _, a in sources if a == anchor]
-                name = anchor.name() if len(siblings) == 1 else \
+                done.add(key)
+                plan = host.make_plan(surface, displacement, unused)
+                surfaces = {s.path() for s, *_, a in sources if a == anchor}
+                name = anchor.name() if len(surfaces) == 1 else \
                     "%s_%s" % (anchor.name(), surface.name())
                 material = host.build(plan, anchor, name + "_cycles")
                 results.append(Conversion(surface.path(), material, plan.message(),
