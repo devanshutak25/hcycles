@@ -73,8 +73,24 @@ overlay (frustum, guides) still draws the perspective projection.
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
 | Blades | `cycles:camera:blades` | 0 | Number of blades in the aperture for polygonal bokeh (at least 3, 0 for a round bokeh). The aperture size comes from the camera's F-Stop |
-| Rotation | `cycles:camera:blades_rotation` | 0 | Rotation of the blades |
+| Rotation | `cycles:camera:blades_rotation` | 0 | Rotation of the blades or the image |
 | Ratio | `cycles:camera:aperture_ratio` | 1 | Distortion to simulate an anamorphic lens bokeh |
+| Image | `cycles:camera:aperture_image` | (empty) | Image that shapes the bokeh instead of the blades, see below |
+| Use Image Color | `cycles:camera:aperture_image_color` | Off | Tint the light with the colors of the image |
+
+**Aperture image:** highlights behind the plane of focus show the image upright, those in front of it turned by 180
+degrees. Bright pixels let more light through, black ones none. The longer side of the image spans the diameter of the
+round aperture and the image keeps its shape, so a white disc on black that touches the edges gives the round bokeh.
+Only the shape of the bokeh changes, not the exposure: the brightness of the whole image does not matter. The file is
+read like a color texture (8-bit images as sRGB, EXR as linear), alpha takes light away, and images are scaled to
+between 256 and 1024 pixels. A file that is missing or black gives a warning and the aperture without the image. `op:` paths of
+COP images work as in textures.
+
+With **Use Image Color** the image is a color filter in the aperture. The whole render gets the average color of the
+image, at the same brightness (the mean of red, green and blue); highlights out of focus show its colors. Alpha,
+Cryptomatte, mist, deep output and the AO pass do not change; the color passes (Diffuse Color and so on) are tinted.
+Custom lens scripts get the position on the image from `cam:aperture_position` and must multiply their `throughput` with the
+color `cam:aperture_color` themselves; Karma's Physical Lens does.
 
 ### Motion Blur
 

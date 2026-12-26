@@ -10,6 +10,8 @@ marked *untested* are built in but have not been checked in a render yet.
 
 ### Added
 
+- **Aperture Image** of the camera: an image shapes the bokeh, also in color
+  ([cameras.md](doc/cameras.md#depth-of-field--aperture)).
 - **Shadow Catcher** switch of lights: a light that is not in the footage brightens the shadow catcher instead of
   being part of its unshadowed light ([lights.md](doc/lights.md#visibility--ray-visibility)).
 

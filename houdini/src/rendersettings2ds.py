@@ -1248,6 +1248,8 @@ TYPES = {
     "string": ("string", "string", "string"),
     "color": ("color3f", "color", "float3"),
     "file": ("string", "file", "string"),
+    # Resolved by USD's asset resolver, relative to the layer
+    "asset": ("asset", "file", "string"),
     # Houdini's ramp convention: the values, "<name>_pos" and "<name>_basis" arrays
     "ramp": ("ramp", "ramp_flt", "ramp"),
 }
@@ -1520,6 +1522,8 @@ CAMERA_SETTINGS = {
     "primvars:cycles:camera:blades": {"type": "int", "default": 0},
     "primvars:cycles:camera:blades_rotation": {"type": "float", "default": 0.0},
     "primvars:cycles:camera:aperture_ratio": {"type": "float", "default": 1.0},
+    "primvars:cycles:camera:aperture_image": {"type": "asset", "default": ""},
+    "primvars:cycles:camera:aperture_image_color": {"type": "boolean", "default": False},
     "primvars:cycles:camera:rolling_shutter_type": {"type": "menu", "default": "none",
                                            "enum_values": {"none": "None",
                                                            "top": "Top-Bottom"}},
@@ -1603,13 +1607,22 @@ CAMERA_LAYOUT = [
                 S("primvars:cycles:camera:blades", "Blades",
                   "Number of blades in the aperture for polygonal bokeh (at least 3, 0 for a round "
                   "bokeh). The aperture size comes from the camera's F-Stop.",
-                  range=(0, 16, True, False)),
+                  range=(0, 16, True, False),
+                  disablewhen="{ primvars:cycles:camera:aperture_image != \"\" }"),
                 S("primvars:cycles:camera:blades_rotation", "Rotation",
-                  "Rotation of the blades in the aperture, in degrees.",
+                  "Rotation of the blades or the image in the aperture, in degrees.",
                   range=(-180, 180, True, True)),
                 S("primvars:cycles:camera:aperture_ratio", "Ratio",
                   "Distortion to simulate an anamorphic lens bokeh.",
                   range=(0.01, 2, True, False)),
+                S("primvars:cycles:camera:aperture_image", "Image",
+                  "Image that shapes the bokeh instead of the blades: out of focus highlights "
+                  "look like it, bright pixels let more light through. Its longer side spans the "
+                  "round aperture. The exposure does not depend on how bright the image is."),
+                S("primvars:cycles:camera:aperture_image_color", "Use Image Color",
+                  "Tint the light with the colors of the image, like a filter in the aperture. "
+                  "Off, only its brightness counts.",
+                  disablewhen="{ primvars:cycles:camera:aperture_image == \"\" }"),
             ], open=True),
         ], open=True),
     ]),
