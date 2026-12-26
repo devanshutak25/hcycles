@@ -23,7 +23,8 @@ another one, set the environment variable `CYCLES_BLENDER` to its program file.
   other Cycles settings.
 - Perspective cameras with focus, F-stop and the shape of the aperture.
 - Animation of objects, cameras and lights, and deformation as animated points. Animated shader
-  values have the value of the current frame.
+  values, light spread, spot blend, ellipse size, ray visibility, light nodes and the shape of the
+  aperture have the value of the current frame.
 
 Not imported: render settings, light linking, orthographic and panoramic cameras, the nodes of spot
 lights, OSL nodes and the compositor. Python scripts and scripted drivers in the file do not run.

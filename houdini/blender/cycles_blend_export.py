@@ -520,11 +520,14 @@ class Exporter:
             self.set_config(usd_material, "volume_%s_method" % name, Sdf.ValueTypeNames.Token,
                             getattr(settings, "volume_" + name).lower())
 
+    def is_animated(self, bl_id):
+        data = bl_id.animation_data if bl_id else None
+        return bool(data and (data.action or data.drivers or data.nla_tracks))
+
     def check_animation(self, label, bl_id):
-        for data in (bl_id.animation_data, bl_id.node_tree.animation_data):
-            if data and (data.action or data.drivers):
-                self.report.add("%s: animated and driven values are exported for the current "
-                                "frame only" % label)
+        if self.is_animated(bl_id) or self.is_animated(bl_id.node_tree):
+            self.report.add("%s: animated and driven values are exported for the current "
+                            "frame only" % label)
 
     def export_material(self, bl_material, usd_material):
         types = Sdf.ValueTypeNames
@@ -588,19 +591,24 @@ class Exporter:
         """What Blender's exporter leaves out or writes for other renderers."""
         types = Sdf.ValueTypeNames
         light, label = obj.data, "Light '%s'" % obj.name
+        if self.is_animated(light) or self.is_animated(light.node_tree):
+            self.report.add("%s: only its strength, color and size are exported as animation, not "
+                            "the size of an ellipse, the spread, the spot blend, the nodes and the "
+                            "Cycles settings" % label)
         api = UsdLux.LightAPI(prim)
         if light.type == "SUN":
             # The exporter writes a quarter of the strength and half of the angle: scale them, which
             # keeps their animation.
-            for attr, value in ((api.GetIntensityAttr(), light.energy),
-                                (UsdLux.DistantLight(prim).GetAngleAttr(),
-                                 math.degrees(light.angle))):
+            for attr, value, factor in ((api.GetIntensityAttr(), light.energy, 4.0),
+                                        (UsdLux.DistantLight(prim).GetAngleAttr(),
+                                         math.degrees(light.angle), 2.0)):
                 exported = attr.Get(frame)
                 if exported:
-                    samples = attr.GetTimeSamples()
-                    for time, sample in [(t, attr.Get(t)) for t in samples] or \
-                            [(Usd.TimeCode.Default(), exported)]:
-                        attr.Set(sample * value / exported, time)
+                    factor = value / exported  # Also right if the exporter changes.
+                samples = attr.GetTimeSamples()
+                for time, sample in [(t, attr.Get(t)) for t in samples] or \
+                        [(Usd.TimeCode.Default(), exported or 0.0)]:
+                    attr.Set(sample * factor, time)
         elif light.type == "SPOT" and light.spot_blend:
             # The soft part of Blender's cone is a part of its cosine, here it is one of the angle.
             half_angle = light.spot_size / 2.0
@@ -611,7 +619,9 @@ class Exporter:
             attr.Set(1.0 - inner / half_angle)
         elif light.type == "AREA":
             if light.shape == "ELLIPSE":
-                UsdLux.DiskLight(prim).GetRadiusAttr().Set(0.5)
+                radius = UsdLux.DiskLight(prim).GetRadiusAttr()
+                radius.Clear()  # Its animation, which would win over the value.
+                radius.Set(0.5)
                 UsdGeom.Xformable(prim).AddScaleOp(opSuffix="ellipse").Set(
                     Gf.Vec3f(light.size, light.size_y, 1.0))
             prim.CreateAttribute("inputs:cycles:light:spread", types.Float).Set(
@@ -642,11 +652,13 @@ class Exporter:
                 identifier(prim.GetPath().pathString[1:].replace("/", "_")) + "_nodes")
             material = UsdShade.Material.Define(stage, path)
             Network(self, light, material)
-            self.check_animation(label, light)
             UsdShade.MaterialBindingAPI.Apply(prim).Bind(material)
 
     def export_camera(self, prim, obj):
         types, dof = Sdf.ValueTypeNames, obj.data.dof
+        if dof.use_dof and self.is_animated(obj.data):
+            self.report.add("Camera '%s': the blades, rotation and ratio of the aperture are "
+                            "exported for the current frame only" % obj.name)
         if dof.use_dof:
             for name, sdf_type, value in (
                     ("blades", types.Int, dof.aperture_blades),
