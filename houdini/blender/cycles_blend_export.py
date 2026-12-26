@@ -1,26 +1,34 @@
 # TODO: licence header, user decision
-"""Export a .blend file to USD with its materials and world as Cycles nodes.
+"""Export a .blend file to USD with its materials, light nodes and world as Cycles nodes.
 
 Runs inside Blender, never in Houdini:
 
     blender --background --factory-startup --disable-autoexec scene.blend --python-exit-code 1
-            --python cycles_blend_export.py -- scene.usdc
+            --python cycles_blend_export.py -- scene.usdc [--collection Name]
+            [--frames first last] [--list]
+
+--collection exports the objects of one collection with the Y axis up, without the world. --frames
+exports the animation, else the file has the current frame. --list writes no USD file but
+scene_list.json with the collections and the frame range.
 
 Blender's own USD exporter writes the scene. The hook below adds a Cycles network to every material
-(outputs:cycles:surface, next to the exporter's preview network) and a dome light with the world's
-network. The file keeps Blender's Z up axis. blender_nodes.json next to this script names the
-Cycles node and sockets of each Blender node. Packed and generated images go to scene_textures.
-scene_report.txt lists everything that was not carried over.
+(outputs:cycles:surface, next to the exporter's preview network), the light settings that USD does
+not have, and a dome light with the world's network. The file of a whole scene keeps Blender's Z up
+axis. blender_nodes.json next to this script names the Cycles node and sockets of each Blender node.
+Packed and generated images go to scene_textures. scene_report.txt lists everything that was not
+carried over.
 """
 
+import argparse
 import json
+import math
 import os
 import re
 import sys
 import traceback
 
 import bpy
-from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdShade, Vt
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdShade, Vt
 
 SDF_TYPES = {
     "boolean": Sdf.ValueTypeNames.Bool, "int": Sdf.ValueTypeNames.Int,
@@ -163,14 +171,17 @@ class Images:
 
 
 class Network:
-    """Translates the shader nodes of a material or world to Cycles nodes below a USD material."""
+    """Translates the shader nodes of a material, light or world to Cycles nodes below a USD
+    material."""
 
     def __init__(self, exporter, bl_id, usd_material):
         self.exporter = exporter
         self.material = usd_material
         self.stage = usd_material.GetPrim().GetStage()
         self.is_world = isinstance(bl_id, bpy.types.World)
-        self.label = "%s '%s'" % ("World" if self.is_world else "Material", bl_id.name)
+        kind = "World" if self.is_world else "Light" if isinstance(bl_id, bpy.types.Light) else \
+            "Material"
+        self.label = "%s '%s'" % (kind, bl_id.name)
         self.shaders = {}
         self.generated = None
         self.tangents = {}
@@ -179,10 +190,12 @@ class Network:
         inlined = bl_id.inline_shader_nodes()
         tree = inlined.node_tree
         self.output = tree.get_output_node("CYCLES")
-        self.volume_nodes = self.upstream("Volume")
+        # Lights have no volume.
+        self.volume_nodes = self.upstream("Volume") if kind != "Light" else set()
 
         for node in tree.nodes:
-            if node.bl_idname not in ("ShaderNodeOutputMaterial", "ShaderNodeOutputWorld"):
+            if node.bl_idname not in ("ShaderNodeOutputMaterial", "ShaderNodeOutputWorld",
+                                       "ShaderNodeOutputLight"):
                 self.export_node(node)
         for node in tree.nodes:
             if node.name in self.shaders:
@@ -491,7 +504,8 @@ class Network:
 
 
 class Exporter:
-    def __init__(self, path):
+    def __init__(self, path, collection):
+        self.collection = collection
         self.report = Report()
         self.images = Images(os.path.splitext(path)[0] + "_textures")
         folder = os.path.dirname(os.path.abspath(__file__))
@@ -560,6 +574,86 @@ class Exporter:
                 ("visible_volume_scatter", types.Bool, visible.scatter)):
             light.GetPrim().CreateAttribute("inputs:cycles:light:" + name, sdf_type).Set(value)
 
+    def is_plain(self, tree):
+        """Whether the nodes of a light are the default ones, a white Emission of strength 1."""
+        output = tree.get_output_node("CYCLES")
+        links = output.inputs["Surface"].links if output else ()
+        if not links or links[0].from_node.bl_idname != "ShaderNodeEmission":
+            return False
+        color, strength = links[0].from_node.inputs[:2]
+        return not color.is_linked and not strength.is_linked and \
+            tuple(color.default_value)[:3] == (1.0, 1.0, 1.0) and strength.default_value == 1.0
+
+    def export_light(self, stage, prim, obj, frame):
+        """What Blender's exporter leaves out or writes for other renderers."""
+        types = Sdf.ValueTypeNames
+        light, label = obj.data, "Light '%s'" % obj.name
+        api = UsdLux.LightAPI(prim)
+        if light.type == "SUN":
+            # The exporter writes a quarter of the strength and half of the angle: scale them, which
+            # keeps their animation.
+            for attr, value in ((api.GetIntensityAttr(), light.energy),
+                                (UsdLux.DistantLight(prim).GetAngleAttr(),
+                                 math.degrees(light.angle))):
+                exported = attr.Get(frame)
+                if exported:
+                    samples = attr.GetTimeSamples()
+                    for time, sample in [(t, attr.Get(t)) for t in samples] or \
+                            [(Usd.TimeCode.Default(), exported)]:
+                        attr.Set(sample * value / exported, time)
+        elif light.type == "SPOT" and light.spot_blend:
+            # The soft part of Blender's cone is a part of its cosine, here it is one of the angle.
+            half_angle = light.spot_size / 2.0
+            cosine = math.cos(half_angle)
+            inner = math.acos(cosine + (1.0 - cosine) * light.spot_blend)
+            attr = UsdLux.ShapingAPI(prim).GetShapingConeSoftnessAttr()
+            attr.Clear()
+            attr.Set(1.0 - inner / half_angle)
+        elif light.type == "AREA":
+            if light.shape == "ELLIPSE":
+                UsdLux.DiskLight(prim).GetRadiusAttr().Set(0.5)
+                UsdGeom.Xformable(prim).AddScaleOp(opSuffix="ellipse").Set(
+                    Gf.Vec3f(light.size, light.size_y, 1.0))
+            prim.CreateAttribute("inputs:cycles:light:spread", types.Float).Set(
+                math.degrees(light.spread))
+        settings = light.cycles
+        for name, sdf_type, value in (
+                ("max_bounces", types.Int, settings.max_bounces),
+                ("use_mis", types.Bool, settings.use_multiple_importance_sampling),
+                ("is_portal", types.Bool, light.type == "AREA" and settings.is_portal),
+                ("use_soft_falloff", types.Bool, getattr(light, "use_soft_falloff", False)),
+                ("lightgroup", types.String, obj.lightgroup),
+                ("visible_camera", types.Bool, obj.visible_camera),
+                ("visible_diffuse", types.Bool, obj.visible_diffuse),
+                ("visible_glossy", types.Bool, obj.visible_glossy),
+                ("visible_transmission", types.Bool, obj.visible_transmission),
+                ("visible_volume_scatter", types.Bool, obj.visible_volume_scatter)):
+            prim.CreateAttribute("inputs:cycles:light:" + name, sdf_type).Set(value)
+        if not light.use_shadow:
+            UsdLux.ShadowAPI.Apply(prim).CreateShadowEnableAttr(False)
+        if obj.light_linking.receiver_collection or obj.light_linking.blocker_collection:
+            self.report.add("%s: light linking is not exported" % label)
+        if light.use_nodes and light.node_tree and not self.is_plain(light.node_tree):
+            if light.type == "SPOT":
+                self.report.add("%s: its nodes are not exported, they would replace the cone"
+                                % label)
+                return
+            path = stage.GetDefaultPrim().GetPath().AppendChild(
+                identifier(prim.GetPath().pathString[1:].replace("/", "_")) + "_nodes")
+            material = UsdShade.Material.Define(stage, path)
+            Network(self, light, material)
+            self.check_animation(label, light)
+            UsdShade.MaterialBindingAPI.Apply(prim).Bind(material)
+
+    def export_camera(self, prim, obj):
+        types, dof = Sdf.ValueTypeNames, obj.data.dof
+        if dof.use_dof:
+            for name, sdf_type, value in (
+                    ("blades", types.Int, dof.aperture_blades),
+                    ("blades_rotation", types.Float, math.degrees(dof.aperture_rotation)),
+                    ("aperture_ratio", types.Float, dof.aperture_ratio)):
+                prim.CreateAttribute("primvars:cycles:camera:" + name, sdf_type).Set(value)
+
     def uses_generated(self, prim):
         prims = [prim] + [s.GetPrim() for s in
                           UsdShade.MaterialBindingAPI(prim).GetMaterialBindSubsets()]
@@ -621,7 +715,21 @@ class Exporter:
         for path, data in prim_map.items():
             if isinstance(data[0], bpy.types.Material):
                 self.export_material(data[0], UsdShade.Material.Get(stage, path))
-        self.export_world(stage, depsgraph.scene.world)
+            elif isinstance(data[0], bpy.types.Object):
+                # The map has the prim of the transform or of the data.
+                prim = stage.GetPrimAtPath(path)
+                obj = data[0].evaluated_get(depsgraph)
+                for p in [prim, *prim.GetChildren()]:
+                    if obj.type == "LIGHT" and p.HasAPI(UsdLux.LightAPI) and \
+                            not p.GetAttribute("inputs:cycles:light:use_mis"):
+                        self.export_light(stage, p, obj, depsgraph.scene.frame_current)
+                    elif obj.type == "CAMERA" and p.IsA(UsdGeom.Camera):
+                        self.export_camera(p, obj)
+        if not self.collection:
+            self.export_world(stage, depsgraph.scene.world)
+        for obj in depsgraph.objects:
+            if obj.type == "CAMERA" and obj.data.type != "PERSP":
+                self.report.add("Camera '%s': only perspective cameras are exported" % obj.name)
         self.add_primvars(stage, depsgraph, prim_map)
 
 
@@ -652,10 +760,37 @@ class CyclesExportHook(bpy.types.USDHook):
         exporter.export_scene(context)
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(prog="cycles_blend_export.py")
+    parser.add_argument("path")
+    parser.add_argument("--collection", default="")
+    parser.add_argument("--frames", nargs=2, type=int)
+    parser.add_argument("--list", action="store_true")
+    return parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+
+
+def write_list(path):
+    scene = bpy.context.scene
+    with open(os.path.splitext(path)[0] + "_list.json", "w", encoding="utf-8") as f:
+        json.dump({"collections": [c.name for c in scene.collection.children_recursive
+                                   if c.all_objects],
+                   "frames": [scene.frame_start, scene.frame_end]}, f)
+
+
 def main():
     global exporter
-    path = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
-    exporter = Exporter(path)
+    args = parse_args()
+    path = os.path.abspath(args.path)
+    if args.list:
+        write_list(path)
+        return
+    scene = bpy.context.scene
+    if args.collection and args.collection not in \
+            [c.name for c in scene.collection.children_recursive]:
+        sys.exit("There is no collection '%s' in the scene" % args.collection)
+    if args.frames:
+        scene.frame_start, scene.frame_end = args.frames
+    exporter = Exporter(path, args.collection)
     if bpy.app.autoexec_fail:
         exporter.report.add("Python in the file did not run (%s): scripted drivers keep their last "
                             "value" % bpy.app.autoexec_fail_message)
@@ -668,7 +803,13 @@ def main():
     result = bpy.ops.wm.usd_export(
         filepath=path, evaluation_mode="RENDER", use_instancing=True, export_hair=True,
         convert_world_material=False, rename_uvmaps=False, allow_unicode=False,
-        export_textures_mode="KEEP")
+        export_textures_mode="KEEP", collection=args.collection,
+        export_animation=bool(args.frames),
+        # Deformed points instead of skeletons, which also have the modifiers after the armature.
+        export_armatures=False, export_shapekeys=False,
+        # A collection is referenced into a stage of Houdini, which is Y up.
+        convert_orientation=bool(args.collection), export_global_forward_selection="NEGATIVE_Z",
+        export_global_up_selection="Y")
     bpy.utils.unregister_class(CyclesExportHook)
 
     report = os.path.splitext(path)[0] + "_report.txt"
