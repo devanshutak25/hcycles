@@ -178,6 +178,7 @@ SESSION_SETTINGS = {
     "cycles:preview_freeze_dicing": {"type": "boolean", "default": False},
     "cycles:offscreen_dicing_scale": {"type": "float", "default": 4.0},
     "cycles:max_subdivisions": {"type": "int", "default": 12},
+    "cycles:max_subdivision_triangles": {"type": "int", "default": 0},
     "cycles:dicing_camera": {"type": "string", "default": ""},
     "cycles:bake_object": {"type": "string", "default": ""},
     "cycles:bake_instance": {"type": "int", "default": 0},
@@ -840,6 +841,12 @@ LAYOUT = [
               "Stop subdividing when this level is reached even if the dice rate would produce "
               "finer micropolygons.",
               range=(0, 16, True, True)),
+            S("cycles:max_subdivision_triangles", "Max Triangles",
+              "Most triangles that subdivision makes of one mesh. A mesh that would get more is "
+              "diced coarser until it fits, with a warning in the log, so a wrong dicing rate or "
+              "refinement level does not fill the memory. Also for meshes without Adaptive "
+              "Subdivision. 0 is no limit.",
+              range=(0, 100000000, True, False)),
             S("cycles:dicing_camera", "Dicing Camera",
               "Camera to use as reference point when subdividing geometry, useful to avoid crawling "
               "artifacts in animations when the scene camera is moving. Empty uses the render "
@@ -1305,6 +1312,7 @@ GEOMETRY_SETTINGS = {
     "primvars:cycles:object:adaptive_object_edge_length": {"type": "float", "default": 0.01},
     "primvars:cycles:object:dielectric_priority": {"type": "int", "default": 0},
     "primvars:cycles:object:use_generated_bounds": {"type": "boolean", "default": False},
+    "primvars:cycles:object:subdivision_uniform": {"type": "boolean", "default": False},
     "primvars:cycles:object:volume_step_size": {"type": "float", "default": 0.0},
     "primvars:cycles:object:volume_space": {"type": "menu", "default": "object",
                                             "enum_values": {"object": "Object",
@@ -1444,6 +1452,14 @@ GEOMETRY_LAYOUT = [
               range=(0.001, 1, True, False),
               hidewhen="{ primvars:cycles:object:adaptive_space != object }"),
         ], toggle="primvars:cycles:object:use_adaptive_subdivision"),
+        P("Uniform Subdivision", [
+            S("primvars:cycles:object:subdivision_uniform", "Uniform Subdivision",
+              "Subdivide every face exactly to the refinement level, so the triangles do not "
+              "change with the distance to the camera. Off, the refinement level is a maximum: "
+              "faces get fewer triangles where these would be smaller than a pixel. Each level "
+              "makes four times the triangles (level 1 is 8 for each quad). Not used with "
+              "Adaptive Subdivision."),
+        ]),
         P("Motion Blur", [
             S("primvars:cycles:object:use_motion_blur", "Motion Blur",
               "Use motion blur for this object, when the Motion Blur render setting is on."),

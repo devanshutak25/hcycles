@@ -29,11 +29,16 @@ marked *untested* are built in but have not been checked in a render yet.
   ([objects.md](doc/objects.md#shading--nested-dielectrics)); it already worked as an attribute, also per point.
 - Custom **Cryptomatte** names per object, asset, point instance and material
   ([aovs.md](doc/aovs.md#cryptomatte)).
+- **Uniform Subdivision** for objects: subdivide exactly to the refinement level, independent of the camera
+  ([objects.md](doc/objects.md#uniform-subdivision)).
+- **Max Triangles** render setting: a limit for the triangles that subdivision makes of one mesh, off by default
+  ([render-settings.md](doc/render-settings.md#subdivision)).
 
 ### Changed
 
 - Nested dielectrics: where media overlap, only the volume of the highest priority is rendered, and skipped surfaces
   cost no transparent bounce.
+- Closing a viewport or stopping a render no longer waits until a heavy mesh is subdivided.
 
 ### Fixed
 
@@ -43,6 +48,8 @@ marked *untested* are built in but have not been checked in a render yet.
   ([objects.md](doc/objects.md#gaussian-splats)).
 - Boolean inputs of MaterialX nodes that Houdini writes as integers, such as `thin_walled` of the Standard Surface and
   `geometry_thin_walled` of OpenPBR, had no effect when turned on.
+- Smoke with motion blur from a velocity field whose background value is not 0 was cut off at its bounds.
+- Color spaces with an RGBA matrix changed the alpha of textures.
 
 ## [1.0.0] - 2026-12-24
 

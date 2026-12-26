@@ -401,6 +401,7 @@ render.
 | Freeze Viewport Dicing | `cycles:preview_freeze_dicing` | Off | Keeps the camera of the moment it is turned on as the reference for Adaptive Subdivision in the viewport, so edited and deforming objects keep their triangles while the camera moves. Turn it off, or off and on again, to dice for the current camera. Also in the viewport display options |
 | Offscreen Scale | `cycles:offscreen_dicing_scale` | 4 | Multiplier for the dicing rate of geometry outside of the camera view. The dicing rate of objects is gradually increased the further they are outside the camera view. Lower values provide higher quality reflections and shadows for off screen objects, while higher values use less memory. |
 | Max Subdivisions | `cycles:max_subdivisions` | 12 | Stop subdividing when this level is reached even if the dice rate would produce finer micropolygons. |
+| Max Triangles | `cycles:max_subdivision_triangles` | 0 | Most triangles that subdivision makes of one mesh, also without Adaptive Subdivision. A mesh that would get more is diced coarser until it fits, with a warning in the log. 0 is no limit. |
 | Dicing Camera | `cycles:dicing_camera` | (empty) | Camera prim to use as reference point when subdividing geometry, useful to avoid crawling artifacts in animations when the scene camera is moving. Empty uses the render camera. Meshes are diced at the render resolution. |
 
 ### Simplify

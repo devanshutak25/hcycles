@@ -159,6 +159,12 @@ The **Adaptive Subdivision** toggle in the panel header turns the panel on. See
 | Adaptive Space | `primvars:cycles:object:adaptive_space` | Pixel (`pixel`) | How the micropolygons are measured. Object (`object`): by their edge length in the space of the mesh, so the camera, the object's transform and its instances do not change the triangles |
 | Edge Length | `primvars:cycles:object:adaptive_object_edge_length` | 0.01 | Adaptive Space Object only: longest edge of the micropolygons in final renders, in units of the mesh before its transform (at least 0.0001). The viewport uses longer edges, by the ratio of the Viewport and Render dicing rates (8 times by default). Max Subdivisions still limits it |
 
+### Uniform Subdivision
+
+| Setting | USD attribute | Default | Description |
+|---|---|---|---|
+| Uniform Subdivision | `primvars:cycles:object:subdivision_uniform` | Off | Subdivide every face exactly to the refinement level (2 to the power of the level segments on each edge), so the triangles do not change with the distance to the camera. Off, the refinement level is a maximum: faces get fewer triangles where these would be smaller than a pixel. Each level makes four times the triangles: level 1 is 8 for each quad, level 6 is 8192. Not used with Adaptive Subdivision. The render setting [Max Triangles](render-settings.md#subdivision) limits a mesh |
+
 ### Volume
 
 | Setting | USD attribute | Default | Description |
@@ -475,6 +481,8 @@ micropolygons of a size in pixels of the camera you render through, or of the re
 - **Without Adaptive Subdivision** (default), a mesh is subdivided when Hydra passes a refine level
   above 0 (Houdini's level of detail; `husk` passes one), up to that many levels, with micropolygons
   of 1 pixel. Otherwise it renders as its control mesh.
+- **With Uniform Subdivision**, that refine level is exact, not a maximum: the triangles stay the
+  same when the camera moves.
 - **With Adaptive Subdivision** (Render Geometry Settings LOP, Cycles tab, Subdivision panel), the
   mesh is always subdivided, up to **Max Subdivisions** levels, with micropolygons of the
   **Dicing Rate** of the render settings (Render or Viewport) times the object's **Dicing Scale**.
