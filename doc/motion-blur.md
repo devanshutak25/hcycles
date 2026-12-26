@@ -36,9 +36,10 @@ too, and so do its older name `instantaneousShutter` and Karma's `karma:global:e
 | Camera | Time samples of the camera transform; an animated focal length gives zoom blur, an animated F-Stop or Focus Distance blurs the depth of field. Animated apertures, clipping range, panorama ranges and bokeh shape blur too ([cameras.md](cameras.md)) |
 | Particle lifetime | Points and Gaussian splats with `age` and `life` primvars are born and die within the shutter, see [objects.md](objects.md#points) |
 
-Velocities are per second, as Houdini writes them; the delegate uses the scene's frame rate from
-Houdini to turn them into motion over the shutter. Houdini's attribute names (`v`, `accel`) work as
-well as the USD names.
+Velocities and accelerations are per second, as Houdini writes them; the delegate uses the scene's frame rate from
+Houdini to turn them into motion over the shutter. SOP Import renames Houdini's `v` and `accel` point attributes to
+the USD names `velocities` and `accelerations`, also for point instancers. A plain primvar named `v` or `accel` moves
+nothing, as in Karma.
 
 ### Motion needs time samples
 
@@ -79,7 +80,7 @@ instance transforms and for the prototype transform, which must have the same mo
 
 Karma's **Velocity Blur** menu (`karma:object:vblur` on geometry, `karma:object:instance_vblur` on
 point instancers, Karma tab of the Render Geometry Settings LOP) chooses how points move over the
-shutter, also with Cycles (*untested*):
+shutter, also with Cycles (points and curves *untested*):
 
 | Karma Velocity Blur | Motion |
 |---|---|
@@ -87,9 +88,14 @@ shutter, also with Cycles (*untested*):
 | Velocity Blur | Velocities, without accelerations; the motion steps are used instead of the Deformation Samples |
 | Acceleration Blur | Velocities and accelerations, with at least 2 deformation samples |
 
-When it is not authored, velocities and accelerations are used as before. Karma's value on the
+When it is not authored, velocities and accelerations are used, unlike in Karma, which then uses neither. Karma's value on the
 render settings prim (Karma Render Settings LOP) is not read, as its default No Velocity Blur
 would turn velocity blur off in every scene with that LOP.
+
+The path between two motion samples is a straight line, so an accelerated path needs more than the three samples of
+the default to look curved. The largest gap between the lines and the path is, as a part of the bend from the
+shutter center to its end, 1/4 with Motion Steps 1, 1/16 with 2 and 1/64 with 3. Use 2 for most shots and 3 for
+long, strongly curved trails; Karma needs the same number of samples.
 
 ## Per-object motion blur
 
