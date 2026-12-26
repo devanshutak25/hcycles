@@ -46,7 +46,7 @@ marked *untested* are built in but have not been checked in a render yet.
 - Color Ramp: **Color Mode** (RGB, HSV, HSL) and **Hue Interpolation**, like in Blender
   ([materials.md](doc/materials.md#ramps-curves-and-angles)).
 - **Distance Haze** (Cycles Sun & Sky, Haze tab, and dome lights, off by default): far objects fade into the color of
-  the sky at the horizon, without noise, also in reflections and behind glass
+  the sky at the horizon, without noise, also in reflections and behind glass (*untested*)
   ([world.md](doc/world.md#distance-haze)).
 - EXR files have the render device and the samples as own metadata, `cycles:device` and `cycles:samples`.
 
