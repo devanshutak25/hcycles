@@ -133,8 +133,8 @@ transmission or subsurface). Like Blender's proposed Volume Stack Priority (PR #
 
 Where media overlap, only the volume (absorption, scattering) of the highest priority is rendered. Dispersion and thin
 films use the IOR of each medium against air, so enter the real values. A skipped surface costs no bounce, not even a
-transparent one. The camera can be inside the media, for example under water: the mesh around it must be closed, seen by camera
-rays, and with a plain IOR value (a texture on it is not read there; the value below it counts). The media are found once, at the
+transparent one. The camera can be inside the media, for example under water: the mesh around it must be closed, with normals to the
+outside, seen by camera rays, of a material that transmits light, and with a plain IOR value (a texture on it is not read there; the value below it counts). The media are found once, at the
 middle of the shutter, for the middle of the lens and of the near clipping plane, and dispersion of the medium around the camera
 starts at the first surface.
 
