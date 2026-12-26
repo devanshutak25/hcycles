@@ -1438,7 +1438,7 @@ GEOMETRY_LAYOUT = [
               "objects get more. Object: by their edge length in the space of the object, the "
               "same for every camera, distance and instance."),
             S("primvars:cycles:object:adaptive_object_edge_length", "Edge Length",
-              "Edge length of the micropolygons in final renders, in units of the object before "
+              "Longest edge of the micropolygons in final renders, in units of the object before "
               "its transform. The viewport is coarser by the ratio of its dicing rate to the "
               "render's (8 times by default). Max Subdivisions still limits it.",
               range=(0.001, 1, True, False),
