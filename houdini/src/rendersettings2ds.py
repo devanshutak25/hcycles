@@ -1303,6 +1303,8 @@ GEOMETRY_SETTINGS = {
                                               "enum_values": {"pixel": "Pixel",
                                                               "object": "Object"}},
     "primvars:cycles:object:adaptive_object_edge_length": {"type": "float", "default": 0.01},
+    "primvars:cycles:object:dielectric_priority": {"type": "int", "default": 0},
+    "primvars:cycles:object:use_generated_bounds": {"type": "boolean", "default": False},
     "primvars:cycles:object:volume_step_size": {"type": "float", "default": 0.0},
     "primvars:cycles:object:volume_space": {"type": "menu", "default": "object",
                                             "enum_values": {"object": "Object",
@@ -1402,6 +1404,20 @@ GEOMETRY_LAYOUT = [
               "Karma's Render Curves As (karma:object:curve_style); when neither is set, the "
               "Shape render setting is used."),
         ], open=True),
+        P("Nested Dielectrics", [
+            S("primvars:cycles:object:dielectric_priority", "Dielectric Priority",
+              "Which medium wins where glass, ice or water overlap: inside a medium of higher "
+              "priority the refraction of this object is skipped (glass 3, ice 2, water 1). Set, "
+              "it replaces the Volume Stack Priority of the material and Karma's Dielectric "
+              "Priority; 0 turns nested dielectrics off for the object.",
+              range=(0, 10, True, False)),
+        ]),
+        P("Texture Coordinates", [
+            S("primvars:cycles:object:use_generated_bounds", "Generated From Bounds",
+              "Meshes only: the Generated coordinates run from 0 to 1 over the bounding box of the "
+              "mesh, on its surface and in a volume inside it, like Blender's. Off, they are the "
+              "positions in the space of the object. Textures without a Vector input use them."),
+        ]),
         P("Light Group", [
             S("primvars:cycles:object:lightgroup", "Light Group",
               "Light group the object's emission belongs to (render it with a light group pass "

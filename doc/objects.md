@@ -129,6 +129,18 @@ Shadow caustics also need **Shadow Caustics** on the light (see [lights.md](ligh
 |---|---|---|---|
 | Shape | `primvars:cycles:object:curve_shape` | (unset) | Form of this object's curves: Ribbons (`ribbon`) render them as flat ribbons with rounded normals, 3D Curves (`thick`) as circular 3D geometry, Linear 3D Curves (`thick_linear`) as circular 3D geometry with straight segments, Oriented Ribbons (`oriented`) as flat ribbons facing the curve `normals` (see [Curves](#curves); without normals, the object's +Z axis). Wins over Karma's Render Curves As. Unset (control off), the scene's Shape render setting is used, see [Curves](#curves). *Untested* |
 
+### Shading > Nested Dielectrics
+
+| Setting | USD attribute | Default | Description |
+|---|---|---|---|
+| Dielectric Priority | `primvars:cycles:object:dielectric_priority` | (unset) | Which medium wins where refractive objects overlap, higher wins, see [nested dielectrics](materials.md#nested-dielectrics). Set, it replaces the material's Volume Stack Priority and Karma's Dielectric Priority; 0 turns them off for the object. On a point instancer, one value for all points or an array with one per point |
+
+### Shading > Texture Coordinates
+
+| Setting | USD attribute | Default | Description |
+|---|---|---|---|
+| Generated From Bounds | `primvars:cycles:object:use_generated_bounds` | Off | Meshes only: the Generated output of the Texture Coordinate node, which textures without a linked Vector also use, runs from 0 to 1 over the bounding box of the mesh, on its surface and in a volume inside it, like in Blender. Off, it is the position in the space of the object. The box is that of the rendered frame, before subdivision and displacement |
+
 ### Shading > Light Group
 
 | Setting | USD attribute | Default | Description |

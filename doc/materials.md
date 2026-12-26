@@ -111,7 +111,8 @@ has a Karma priority, the dielectrics without one take priority 0, as in Karma: 
 ice 1 and water 2, the glass wins. The render setting `cycles:integrator:dielectric_default_priority`
 (Cycles numbers, 0 none) sets this scene default instead. Karma priority `k` is Cycles priority
 `1000 - k`. An object priority overrides the material's, as in Karma (geometry properties beat
-Karma Material Properties): `primvars:cycles:object:dielectric_priority` in Cycles numbers (higher
+Karma Material Properties): **Dielectric Priority** on the Cycles tab of the Render Geometry Settings LOP
+(`primvars:cycles:object:dielectric_priority`) in Cycles numbers (higher
 wins, 0 turns it off for the object), else the Karma one. A surface with only an object or the
 default priority enters its medium only when it has a dielectric closure (an IOR other than 1) and
 the path did not pass through its transparency: cutout cards (alpha), fog and volume boundaries
@@ -121,7 +122,10 @@ leaf with a priority from a Render Geometry Settings LOP on `/*` inside water, n
 medium and masks the lower priority dielectrics after it on the path; give such cards no priority.
 Any synced material with a Karma priority turns the scene default on, also when nothing is bound
 to it, so equal priorities no longer nest in the whole scene. Not read: the global
-Dielectric Priority of the Karma render settings, and Karma priorities on point instances.
+Dielectric Priority of the Karma render settings.
+
+Both object priorities can differ per point of a point instancer (an array on the instancer, for example
+from a point attribute of the SOPs): each point is then an object of its own, not part of an instance array.
 
 True displacement subdivides nothing by itself: Cycles displaces the vertices the mesh has. Turn
 on **Adaptive Subdivision** for the object (Render Geometry Settings LOP, Cycles tab) so Cycles

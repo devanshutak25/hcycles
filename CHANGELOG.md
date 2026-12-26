@@ -23,6 +23,10 @@ marked *untested* are built in but have not been checked in a render yet.
 - **Adaptive Space** Object with an **Edge Length** for Adaptive Subdivision: triangles that do not depend on the
   camera ([objects.md](doc/objects.md#subdivision)), and **Freeze Viewport Dicing**
   ([render-settings.md](doc/render-settings.md#subdivision)).
+- **Generated From Bounds** for meshes (off by default): Generated coordinates from 0 to 1 over the bounding box
+  like Blender's, on surfaces and in volumes inside meshes ([objects.md](doc/objects.md#shading--texture-coordinates)).
+- **Dielectric Priority** on the Cycles tab of the Render Geometry Settings LOP
+  ([objects.md](doc/objects.md#shading--nested-dielectrics)); it already worked as an attribute, also per point.
 - Custom **Cryptomatte** names per object, asset, point instance and material
   ([aovs.md](doc/aovs.md#cryptomatte)).
 
