@@ -211,6 +211,22 @@ class CyclesShaderTranslatorHelper(ShaderTranslatorHelper):
         # A Subnet Input VOP feeds other inputs of the ancestor too: compare the names.
         ancestor_node = (input_node.parent() if shaderutils.isSubnetInputDefiner(input_node) else
                          input_node)
+def is_beside_surface(shader_node, output_name):
+    """Whether this is a volume shader wired to the output of a material that also has a surface."""
+    if output_name != "volume" or not isinstance(shader_node.parent(), hou.VopNode):
+        return False
+    return any(wire.inputDataType() == "surface" and wire.inputName() != "volume"
+               for child in shader_node.parent().children() if child.type().name() == "suboutput"
+               for wire in child.inputConnections() if wire.inputNode())
+
+
+
+    def usdShaderTypeToken(self, shader_node, shader_node_output_name, requested_shader_type):
+        # Houdini knows volume shaders as surfaces: of a surface and a volume only one would stay.
+        if is_beside_surface(shader_node, shader_node_output_name):
+            return "volume"
+        return ShaderTranslatorHelper.usdShaderTypeToken(
+            self, shader_node, shader_node_output_name, requested_shader_type)
 
         if not any(feeds_degrees(c) for c in output_connections(input_node)
                    if self.usdShaderInputName(ancestor_node,

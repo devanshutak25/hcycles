@@ -31,7 +31,9 @@ To create a Cycles material:
 
 Volume shaders (Principled Volume, Volume Scatter, ...) can be connected to the surface input as
 well: Houdini's builder authors every Cycles shader as the surface terminal, and the delegate sends
-a volume shader to the Volume input of the Cycles material.
+a volume shader to the Volume input of the Cycles material. For a surface with a volume inside, like
+Blender's Surface and Volume outputs, connect both to the output node (the volume to its next free
+input).
 
 Volumes on open meshes (for example the Ocean LOP's interior, or a flat plane) only absorb where a
 ray ends on another surface: Cycles drops object volumes on rays that leave the scene, while Karma
