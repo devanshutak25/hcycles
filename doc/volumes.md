@@ -20,8 +20,10 @@ edit, the volume loads the new grid. A file that is replaced on disk under the s
 read again while the render runs.
 
 Tapered Houdini volumes and frustum VDBs (made for a camera), whose voxels are smaller at one end, are
-resampled to voxels of one size when they are loaded: the smallest size in the volume, but at most
-about 8 times as many voxels, so a very strong taper loses detail at its narrow end. A Houdini volume
+resampled to voxels of one size when they are loaded, as narrow as the narrowest voxels that have a
+value. To limit the memory a grid grows to at most 8 times its voxels, or to 64 million if that is more,
+and not above 256 million unless it has more itself. A camera frustum that is filled from close to the camera to far
+away reaches that limit and gets coarser near the camera; leave the space without smoke empty, or split the volume along its depth. A Houdini volume
 with different tapers along X and Y gets their average, from Houdini's conversion to VDB.
 
 ## Shading volumes
