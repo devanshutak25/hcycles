@@ -20,5 +20,20 @@ for node in hou.selectedNodes() or [kwargs["node"]]:
         cycles_material_settings.add_settings(node)
 ]]></scriptCode>
     </scriptItem>
+    <!-- Principled Shader, MaterialX Standard Surface and OpenPBR materials (cycles_convert). -->
+    <scriptItem id="cycles_convert_material">
+      <label>Convert to Cycles Material</label>
+      <context>
+        <expression><![CDATA[
+import cycles_convert
+node = kwargs.get("node")
+return node is not None and bool(cycles_convert.menu_nodes(node))
+]]></expression>
+      </context>
+      <scriptCode><![CDATA[
+import cycles_convert
+cycles_convert.convert_from_menu(kwargs["node"])
+]]></scriptCode>
+    </scriptItem>
   </menu>
 </menuDocument>

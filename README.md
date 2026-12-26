@@ -203,6 +203,9 @@ This software uses NVIDIA OptiX, provided by NVIDIA Corporation. NVIDIA, OptiX a
 registered trademarks of NVIDIA Corporation in the U.S. and other countries. Other company and product names may be
 trademarks of the respective companies with which they are associated.
 
+The Convert to Cycles Material tool (`houdini/python3.13libs/cycles_convert`) is based on the material conversion of
+[Cycles for Houdini](https://github.com/karlisstigis/Cycles-for-Houdini) by Karlis Stigis, Apache License 2.0.
+
 The viewport studio light HDRIs in `houdini/studiolights/world` are Blender's studio lights, CC0 by
 Greg Zaal for [Poly Haven](https://polyhaven.com) (see their `license.txt`).
 

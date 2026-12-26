@@ -80,6 +80,41 @@ asset protects.
 The Settings tab needs a Cycles shader as the surface of the builder. With a MaterialX, Karma or
 UsdPreviewSurface shader, or with a Cycles shader inside a nested subnet, it does nothing.
 
+### Convert Houdini materials to Cycles nodes
+
+Cycles renders Houdini's Principled Shader and MaterialX materials as they are (see
+[MaterialX and Karma materials](#materialx-and-karma-materials)). To edit one with Cycles nodes, right-click
+it and choose **Convert to Cycles Material**. It works on:
+
+- a **Principled Shader** (version 2.0),
+- a MaterialX **Standard Surface** or **OpenPBR Surface**, or a material builder with one of them
+  (USD MaterialX Builder, Karma Material Builder),
+- several selected materials, or a Material Library LOP or `/mat` network: all their materials.
+
+Each material gets a new USD Cycles Material Builder `<name>_cycles` next to it. The original does
+not change and nothing is assigned: assign the new material yourself. One undo removes all new
+materials, and converting again makes another one. From Python:
+`cycles_convert.convert([hou.node("/mat/principledshader1")])`.
+
+The converted material renders like the original in Cycles, since it uses the mapping that Cycles
+uses for the original. What is different is listed in the comment of the new node:
+
+- **Not carried over:** VOPs wired into a Principled Shader, its noise, vector and input
+  displacement, textures on Transmission Color and At Distance, packed colors, rounded edges;
+  Coat Anisotropy of Standard Surface.
+- **Approximated:** animated parameters and promoted parameters have their current value; the
+  strength of a Principled Shader's normal map; textures on the transmission depth of Standard
+  Surface.
+- **Kept as MaterialX nodes:** nodes without an equal Cycles node (Color Correct, noises, ...) are
+  copied with their inputs. MaterialX nodes also work in a Cycles material.
+
+Standard Surface becomes a Principled BSDF with a **MaterialX** folder that has three switches of
+the renderer: its diffuse, metal and coat tint are calculated differently in MaterialX and Blender.
+Set Diffuse Energy Compensation on and the other two off for Blender's look. OpenPBR Surface
+becomes the OpenPBR BSDF node, which has the same inputs.
+
+Not converted: materials that mix two surfaces, and Classic Shader, glTF PBR and other surfaces.
+
 ### Nested dielectrics
 
 Water in a glass with ice cubes is modeled with overlapping surfaces: the water surface goes a
@@ -189,6 +224,9 @@ so an untouched parameter renders the value you see in the parameter editor.
   drawn in Blender. RGB Curves apply the combined curve (C) first and then the R, G and B curves,
   like Blender. Vector Curves map -1..1 to -1..1, like Blender. A Color Ramp whose keys are all
   Constant becomes a constant interpolation ramp.
+- **Color Mode** of the Color Ramp interpolates the colors in RGB, HSV or HSL, and **Hue
+  Interpolation** chooses the way around the color wheel, like in Blender. HSV and HSL are always
+  linear between the keys. Houdini's ramp widget still draws the RGB colors.
 - **Angles are in degrees**, like in Blender: Mapping and texture mapping rotation, Vector Rotate,
   Sky Texture, Gabor Texture, hair offsets and others. The translator writes radians to USD, so USD
   files keep Cycles units. A Parameter or Constant VOP wired into an angle is in degrees too. Hip
@@ -224,9 +262,6 @@ other file. Delete that folder to free the space.
   edited. To reload without editing anything, use **Reload Textures** in the viewport's renderer
   menu.
 
-- **Color Mode** of the Color Ramp interpolates the colors in RGB, HSV or HSL, and **Hue
-  Interpolation** chooses the way around the color wheel, like in Blender. HSV and HSL are always
-  linear between the keys. Houdini's ramp widget still draws the RGB colors.
 ### Ptex textures
 
 The **Image Texture** node reads Ptex files (`.ptx`, for example painted in Mari) like Karma: no UV
