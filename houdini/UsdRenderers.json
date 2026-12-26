@@ -41,6 +41,8 @@
             "mat4f OpenEXR:worldToNDC"          : "${render_stats.world_to_screen}",
             "float OpenEXR:clipNear"            : "${render_stats.camera_near_far[0]}",
             "float OpenEXR:clipFar"             : "${render_stats.camera_near_far[1]}",
+            "string OpenEXR:cycles:device"      : "${render_stats.cyclesDevice}",
+            "string OpenEXR:cycles:samples"     : "${render_stats.cyclesSamples}",
             "float OpenEXR:renderMemory"        : "${render_stats.peakMemory}",
             "memory OpenEXR:renderMemory_s"     : "${render_stats.peakMemory}",
             "float OpenEXR:renderTime"          : "${render_stats.totalClockTime}",

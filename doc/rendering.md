@@ -378,7 +378,7 @@ husk also writes the image metadata Karma writes (`husk.metadata` in the plugin'
 `UsdRenderers.json`): `worldToCamera` and `worldToNDC` (float and `_d` double matrices of the render
 camera, for camera projections and cards in Nuke), `clipNear` and `clipFar`, `frame`,
 `FramesPerSecond`, `husk:command`, `husk:usd_file`, `Software` (`Cycles 5.4.0 (husk 22.0.429)`),
-`renderMemory` and `renderTime`, `HostComputer` (host name and CPU), `Artist` (the user name),
+`cycles:device` and `cycles:samples`, `renderMemory` and `renderTime`, `HostComputer` (host name and CPU), `Artist` (the user name),
 `husk:usd_file_load_time`, `husk:usd_file_stats` and `husk:render_stats` (all render stats as JSON).
 
 **husk report.** Cycles reports the render stats under Karma's names too (`percent_complete`,
