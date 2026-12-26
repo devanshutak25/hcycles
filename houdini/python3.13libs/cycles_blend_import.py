@@ -98,10 +98,16 @@ def convert(blender, blend, output, collection="", frames=None, poll=None):
         return f.read().strip()
 
 
+def ascii_name(name):
+    """A name for nodes, prims and files: Houdini's node names have no other letters."""
+    name = re.sub(r"[^A-Za-z0-9_]+", "_", name)
+    return "_" + name if name[:1].isdigit() else name
+
+
 def output_path(blend, collection=""):
     """A new file in $HIP/usd: LOPs that use an earlier import keep it."""
     import hou
-    name = re.sub(r"\W+", "_", Path(blend).stem + ("_" + collection if collection else ""))
+    name = ascii_name(Path(blend).stem + ("_" + collection if collection else ""))
     number = 1
     while True:
         path = "$HIP/usd/%s%s.usdc" % (name, "_%d" % number if number > 1 else "")
@@ -167,7 +173,7 @@ def import_from_shelf(kwargs):
 def set_file(node, path, collection=""):
     node.parm("filepath1").set(path)
     if collection:
-        node.setName(re.sub(r"\W+", "_", collection), unique_name=True)
+        node.setName(ascii_name(collection), unique_name=True)
         node.parm("primpath1" if node.parm("primpath1") else "primpath").set("/$OS")
 
 
