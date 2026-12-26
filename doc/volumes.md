@@ -19,6 +19,11 @@ When the file path or field name of a field changes, from frame to frame in a se
 edit, the volume loads the new grid. A file that is replaced on disk under the same name is not
 read again while the render runs.
 
+Tapered Houdini volumes and frustum VDBs (made for a camera), whose voxels are smaller at one end, are
+resampled to voxels of one size when they are loaded: the smallest size in the volume, but at most
+about 8 times as many voxels, so a very strong taper loses detail at its narrow end. A Houdini volume
+with different tapers along X and Y gets their average, from Houdini's conversion to VDB.
+
 ## Shading volumes
 
 A volume without a material renders with Cycles' default volume shader, which shows the `density`

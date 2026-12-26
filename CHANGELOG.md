@@ -38,6 +38,9 @@ marked *untested* are built in but have not been checked in a render yet.
 ### Fixed
 
 - Nested dielectrics: dispersion and thin films between two media, for example glass in water, use the IOR against air.
+- Tapered Houdini volumes and frustum VDBs rendered as straight boxes ([volumes.md](doc/volumes.md#volume-sources)).
+- Gaussian splat scans that were turned in SOPs after Bake GSplats had the view-dependent colors of the old orientation
+  ([objects.md](doc/objects.md#gaussian-splats)).
 
 ## [1.0.0] - 2026-12-24
 

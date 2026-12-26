@@ -397,7 +397,9 @@ Gaussian Splats SOP or a PLY file) render as Cycles Gaussian splats: `positions`
 (`radiance:sphericalHarmonicsCoefficients`, degree 0 to 3; higher degrees are cut at 3). Without
 coefficients a splat has its `displayColor` (the Bake Gaussian Splats SOP writes only that unless
 Compute SPH Coefficients is on), in scene linear like Karma reads it, else it is mid grey (USD's DC
-signal of 0.5). Cycles stores the degree 1 to 3
+signal of 0.5). A scan that was moved or turned in SOPs after Bake GSplats keeps its look: SOPs turn
+the `orient` of the splats but not their coefficients, so Cycles turns those by the difference to the
+`restorient` that Bake GSplats writes and SOP Import passes on (`primvars:restorient`). Cycles stores the degree 1 to 3
 coefficients in 8 bits, clamped to [-1, 1]. Splats without a material use Cycles' default splat
 shader (the splat's view-dependent radiance as emission); a bound material replaces it.
 
