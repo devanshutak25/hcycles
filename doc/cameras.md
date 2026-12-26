@@ -89,6 +89,7 @@ COP images work as in textures.
 With **Use Image Color** the image is a color filter in the aperture. The whole render gets the average color of the
 image, at the same brightness (the mean of red, green and blue); highlights out of focus show its colors. Alpha,
 Cryptomatte, mist, deep output and the AO pass do not change; the color passes (Diffuse Color and so on) are tinted.
+The alpha of shadows on shadow catchers can change slightly where they are out of focus.
 Custom lens scripts get the position on the image from `cam:aperture_position` and must multiply their `throughput` with the
 color `cam:aperture_color` themselves; Karma's Physical Lens does.
 
