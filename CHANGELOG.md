@@ -41,6 +41,8 @@ marked *untested* are built in but have not been checked in a render yet.
 - Tapered Houdini volumes and frustum VDBs rendered as straight boxes ([volumes.md](doc/volumes.md#volume-sources)).
 - Gaussian splat scans that were turned in SOPs after Bake GSplats had the view-dependent colors of the old orientation
   ([objects.md](doc/objects.md#gaussian-splats)).
+- Boolean inputs of MaterialX nodes that Houdini writes as integers, such as `thin_walled` of the Standard Surface and
+  `geometry_thin_walled` of OpenPBR, had no effect when turned on.
 
 ## [1.0.0] - 2026-12-24
 
