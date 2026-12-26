@@ -20,6 +20,9 @@ marked *untested* are built in but have not been checked in a render yet.
   ([lights.md](doc/lights.md#light)).
 - Motion blur of more animated camera settings: apertures (the width of an orthographic camera), clipping range,
   panorama ranges and lenses, bokeh rotation and ratio ([cameras.md](doc/cameras.md)). They were taken at the frame.
+- **Adaptive Space** Object with an **Edge Length** for Adaptive Subdivision: triangles that do not depend on the
+  camera ([objects.md](doc/objects.md#subdivision)), and **Freeze Viewport Dicing**
+  ([render-settings.md](doc/render-settings.md#subdivision)).
 
 ### Changed
 

@@ -175,6 +175,7 @@ SESSION_SETTINGS = {
     # Blender's Subdivision panel, for objects with Adaptive Subdivision
     "cycles:dicing_rate": {"type": "float", "default": 1.0},
     "cycles:preview_dicing_rate": {"type": "float", "default": 8.0},
+    "cycles:preview_freeze_dicing": {"type": "boolean", "default": False},
     "cycles:offscreen_dicing_scale": {"type": "float", "default": 4.0},
     "cycles:max_subdivisions": {"type": "int", "default": 12},
     "cycles:dicing_camera": {"type": "string", "default": ""},
@@ -824,6 +825,11 @@ LAYOUT = [
               "Size of a micropolygon in pixels in the viewport, for objects with Adaptive "
               "Subdivision.",
               range=(0.1, 1000, True, False), viewport=True),
+            S("cycles:preview_freeze_dicing", "Freeze Viewport Dicing",
+              "Keep the camera of now as the reference for Adaptive Subdivision in the viewport: "
+              "objects that are edited or deform keep their triangles while the camera moves. "
+              "Turning it off, or off and on again, dices all objects for the current camera.",
+              viewport=True),
             S("cycles:offscreen_dicing_scale", "Offscreen Scale",
               "Multiplier for the dicing rate of geometry outside of the camera view. The dicing "
               "rate of objects is gradually increased the further they are outside the camera "
@@ -1291,6 +1297,10 @@ GEOMETRY_SETTINGS = {
     "primvars:cycles:object:samples_from_stage": {"type": "boolean", "default": False},
     "primvars:cycles:object:use_adaptive_subdivision": {"type": "boolean", "default": False},
     "primvars:cycles:object:dicing_rate": {"type": "float", "default": 1.0},
+    "primvars:cycles:object:adaptive_space": {"type": "menu", "default": "pixel",
+                                              "enum_values": {"pixel": "Pixel",
+                                                              "object": "Object"}},
+    "primvars:cycles:object:adaptive_object_edge_length": {"type": "float", "default": 0.01},
     "primvars:cycles:object:volume_step_size": {"type": "float", "default": 0.0},
     "primvars:cycles:object:volume_space": {"type": "menu", "default": "object",
                                             "enum_values": {"object": "Object",
@@ -1397,7 +1407,18 @@ GEOMETRY_LAYOUT = [
               "refinement level."),
             S("primvars:cycles:object:dicing_rate", "Dicing Scale",
               "Multiplier for the dicing rate of the render settings.",
-              range=(0.1, 1000, True, False)),
+              range=(0.1, 1000, True, False),
+              hidewhen="{ primvars:cycles:object:adaptive_space == object }"),
+            S("primvars:cycles:object:adaptive_space", "Adaptive Space",
+              "How to measure the micropolygons. Pixel: in pixels of the render camera, so close "
+              "objects get more. Object: by their edge length in the space of the object, the "
+              "same for every camera, distance and instance."),
+            S("primvars:cycles:object:adaptive_object_edge_length", "Edge Length",
+              "Edge length of the micropolygons in final renders, in units of the object before "
+              "its transform. The viewport is coarser by the ratio of its dicing rate to the "
+              "render's (8 times by default). Max Subdivisions still limits it.",
+              range=(0.001, 1, True, False),
+              hidewhen="{ primvars:cycles:object:adaptive_space != object }"),
         ], toggle="primvars:cycles:object:use_adaptive_subdivision"),
         P("Motion Blur", [
             S("primvars:cycles:object:use_motion_blur", "Motion Blur",

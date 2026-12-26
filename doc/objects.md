@@ -141,7 +141,9 @@ The **Adaptive Subdivision** toggle in the panel header turns the panel on. See
 | Setting | USD attribute | Default | Description |
 |---|---|---|---|
 | Adaptive Subdivision | `primvars:cycles:object:use_adaptive_subdivision` | Off | Subdivide subdivision surfaces to the dicing rate of the render settings in pixels of the render camera, up to Max Subdivisions, also without a refinement level. Polygon meshes (`subdivisionScheme` `none`) are diced flat (bilinear). Off, they are subdivided up to their refinement level |
-| Dicing Scale | `primvars:cycles:object:dicing_rate` | 1 | Multiplier for the dicing rate of the render settings |
+| Dicing Scale | `primvars:cycles:object:dicing_rate` | 1 | Multiplier for the dicing rate of the render settings. Adaptive Space Pixel only |
+| Adaptive Space | `primvars:cycles:object:adaptive_space` | Pixel (`pixel`) | How the micropolygons are measured. Object (`object`): by their edge length in the space of the mesh, so the camera, the object's transform and its instances do not change the triangles |
+| Edge Length | `primvars:cycles:object:adaptive_object_edge_length` | 0.01 | Adaptive Space Object only: edge length of the micropolygons in final renders, in units of the mesh before its transform (at least 0.0001). The viewport uses longer edges, by the ratio of the Viewport and Render dicing rates (8 times by default). Max Subdivisions still limits it |
 
 ### Volume
 
@@ -465,6 +467,12 @@ micropolygons of a size in pixels of the camera you render through, or of the re
   meshes (`subdivisionScheme` `none`, the SOP Import default unless **Import Polygons as
   Subdivision** is on) are diced too, with flat (bilinear) subdivision that keeps their shape,
   like Blender's Simple subdivision.
+
+A mesh is diced again when it is edited or deforms, when its displacement changes and when a
+dicing setting changes, not when only the camera or its own transform moves. A deforming mesh in
+pixels therefore gets other triangles in every frame of a camera move. Set **Adaptive Space** to
+Object, or use a **Dicing Camera** that does not move, to keep them; in the viewport also **Freeze
+Viewport Dicing**.
 
 The dicing settings are in the render settings' **Subdivision** panel (see
 [render-settings.md](render-settings.md#subdivision)). Changing them dices the meshes again without
