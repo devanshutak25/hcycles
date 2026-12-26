@@ -37,6 +37,7 @@ yet. They are expected to work as described; report what you find.
 | Page | Contents |
 |---|---|
 | [install.md](install.md) | Installing the shareable zip, checking the install, other Cycles packages, uninstalling |
+| [blender-import.md](blender-import.md) | Importing .blend files and collections, scattering animated assets with a frame per instance |
 | [quickstart.md](quickstart.md) | Your first render in the viewport and with `husk`; choosing the device |
 | [render-settings.md](render-settings.md) | Where render settings live, and a reference of every Cycles render setting |
 | [materials.md](materials.md) | USD Cycles Material Builder, the shader nodes, material settings, UsdPreviewSurface and MaterialX/Karma translation |

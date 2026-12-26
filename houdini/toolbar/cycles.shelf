@@ -48,6 +48,22 @@ node.setCurrent(True)
 node.setSelected(True)
 ]]></script>
     </tool>
+    <tool name="lop_cycles_import_blend" label="Import Blender File" icon="$CYCLES_ICON">
+        <helpURL>https://github.com/devanshutak25/hcycles/blob/hcycles-v1.0/doc/blender-import.md</helpURL>
+        <toolMenuContext name="viewer">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolMenuContext name="network">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+# Converts a .blend file, or a collection of it, to USD with the user's own Blender and loads it
+# with a Sublayer or Reference LOP (cycles_blend_import.py).
+import cycles_blend_import
+cycles_blend_import.import_from_shelf(kwargs)
+]]></script>
+    </tool>
     <tool name="lop_cycles_light_material" label="Cycles Light Material" icon="$CYCLES_ICON">
         <helpURL>https://github.com/devanshutak25/hcycles/blob/hcycles-v1.0/doc/lights.md#light-materials-node-networks</helpURL>
         <toolMenuContext name="viewer">
