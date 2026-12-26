@@ -91,9 +91,17 @@ against that medium, so overlapping objects of one material merge. With a scene 
 (Karma priorities, see below) they do not nest: overlapping objects of equal priority refract at
 each of their surfaces, as in Karma. Thin-walled materials have no inside and are not entered,
 whatever their priority, so a single sheet works as a window (with OSL, only a sheet that has
-transmission or subsurface). Like Blender's proposed Volume Stack Priority (PR #118478). Limits:
-the camera must start outside the media, at most 3 nested media are tracked, volume absorption of a masked
-medium still applies where media overlap, and shadow rays ignore priorities.
+transmission or subsurface). Like Blender's proposed Volume Stack Priority (PR #118478).
+
+Where media overlap, only the volume (absorption, scattering) of the highest priority is rendered. Dispersion and thin
+films use the IOR of each medium against air, so enter the real values. A skipped surface costs no bounce, not even a
+transparent one. The camera can be inside the media, for example under water: the mesh around it must be closed, seen by camera
+rays, and with a plain IOR value (a texture on it is not read there; the value below it counts). The media are found once, at the
+middle of the shutter, for the middle of the lens and of the near clipping plane, and dispersion of the medium around the camera
+starts at the first surface.
+
+Limits: at most 7 nested media are tracked, and shadow rays, Shadow Caustics and subsurface scattering ignore
+priorities.
 
 Karma's **Dielectric Priority** also works, per object (`primvars:karma:object:dielectricpriority`,
 Karma tab of the Render Geometry Settings LOP) and per material (`inputs:karma:dielectricpriority`,

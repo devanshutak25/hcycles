@@ -14,6 +14,17 @@ marked *untested* are built in but have not been checked in a render yet.
   ([cameras.md](doc/cameras.md#depth-of-field--aperture)).
 - **Shadow Catcher** switch of lights: a light that is not in the footage brightens the shadow catcher instead of
   being part of its unshadowed light ([lights.md](doc/lights.md#visibility--ray-visibility)).
+- Nested dielectrics: the camera can be inside the media, and 7 instead of 3 media can be nested
+  ([materials.md](doc/materials.md#nested-dielectrics)).
+
+### Changed
+
+- Nested dielectrics: where media overlap, only the volume of the highest priority is rendered, and skipped surfaces
+  cost no transparent bounce.
+
+### Fixed
+
+- Nested dielectrics: dispersion and thin films between two media, for example glass in water, use the IOR against air.
 
 ## [1.0.0] - 2026-12-24
 
