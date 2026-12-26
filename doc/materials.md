@@ -1218,12 +1218,19 @@ A camera from another tool is a decal too when it has `primvars:cycles:decal:ena
   box stays where it is. Parent the camera to an object that moves as a whole to take the decal along. On a character
   that bends, the decal slides over the skin. An animated decal is taken at the center of the shutter: its own movement
   is not blurred.
+- **Objects without motion blur:** the decal is always taken at the center of the shutter, but an object whose motion
+  blur is off is taken at the frame. When the shutter is not centered on the frame, a decal that moves along with such
+  an object is a part of a frame ahead of it.
+- **Hide a decal** with the visibility of its camera, or of a parent: with the eye icon in the Scene Graph Tree, for
+  example.
+- **Rendering:** a final render never looks through the camera of a decal. When the render settings name one, or no
+  camera that exists, it takes the first other camera of the scene and warns.
 - **Instances:** the box is in world space, so a decal is on the copies that are inside of it. A decal inside of an
   instanced asset is not repeated with its copies.
 - Coat, sheen and thin film stay above the decal, as varnish on a sticker. The decal follows displacement, but does
   not displace.
 - An open sheet, such as a grid, shows the decal from both sides.
-- Emission, volumes, hair, toon and glass BSDFs, OSL closures, the world and lights take no decals. The Glossy and
+- Emission, volumes, hair materials, toon and glass BSDFs, OSL closures, the world and lights take no decals. The Glossy and
   Metallic BSDFs take only roughness and normal. A decal on glass does not change its fake caustics. The clay
   [material override](#material-override) shows no decals.
 - With OSL on the GPU, moving a decal compiles all materials it is in again.

@@ -229,6 +229,9 @@ def check(node):
         if not condition:
             raise RuntimeError(message)
 
+    dialog = node.type().definition().sections()["DialogScript"].contents()
+    expect(dialog.count("bindhandle") == HANDLE.count("bindhandle"), "The viewport handle is lost")
+
     path = "/decals/%s" % node.name()
 
     def value(name):
