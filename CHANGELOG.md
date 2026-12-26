@@ -18,6 +18,8 @@ marked *untested* are built in but have not been checked in a render yet.
   ([materials.md](doc/materials.md#nested-dielectrics)).
 - **Two-Sided** rect and disk lights (Light LOP, Cycles tab, off by default), like Karma's Single Sided off
   ([lights.md](doc/lights.md#light)).
+- Motion blur of more animated camera settings: apertures (the width of an orthographic camera), clipping range,
+  panorama ranges and lenses, bokeh rotation and ratio ([cameras.md](doc/cameras.md)). They were taken at the frame.
 
 ### Changed
 
