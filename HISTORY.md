@@ -95,6 +95,12 @@ changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGE
 - Without a dome light, the background's ray visibility and light group settings work, also with Override Lighting Dome
   Light (before: ignored).
 - Light Group per Light puts objects with an empty light group into `Rest` also below a parent with a group.
+- Lights that the camera or a reflection sees in front of Gaussian splats have their full brightness, and the splats
+  behind them count once (before: dimmed or hidden by the splats).
+- On the CPU, Gaussian splats follow the Ray Visibility settings Camera, Glossy and Transmission, and inside of a
+  volume all of them, as with OptiX (before: splats hidden from some rays could still show).
+- CryptoMaterial and CryptoAsset ranks are sorted by coverage also when several Cryptomatte types are in one render, as
+  CryptoObject always was. The mattes stay the same.
 
 **Compared with Blender:** lights are hidden from camera rays by default (like Karma). Light shadow color and
 shadow distance, Diffuse/Specular multipliers on lights, shutter-sampled camera optics and point lifetimes are

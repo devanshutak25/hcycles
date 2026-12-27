@@ -78,6 +78,12 @@ marked *untested* are built in but have not been checked in a render yet.
 - Edited or animated primvars of curves and points update in the viewport and in frame sequences. They kept their
   first values unless the points changed too.
 - A material builder with both a surface and a volume shader on its output rendered only one of them.
+- Gaussian splats (depth peeling) hid or dimmed lights in front of them that the camera or a reflection sees. This
+  changes the image where such lights are in front of splats.
+- Gaussian splats (depth peeling) ignored the Ray Visibility settings Camera, Glossy and Transmission on the CPU, and
+  inside of a volume all of them.
+- CryptoMaterial and CryptoAsset ranks were not sorted by coverage when several Cryptomatte types were in one render,
+  so a pick at an edge could take the wrong material. The mattes stay the same.
 
 ## [1.0.0] - 2026-12-24
 
