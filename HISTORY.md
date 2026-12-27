@@ -95,6 +95,24 @@ changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGE
 - Without a dome light, the background's ray visibility and light group settings work, also with Override Lighting Dome
   Light (before: ignored).
 - Light Group per Light puts objects with an empty light group into `Rest` also below a parent with a group.
+- Nested dielectrics (only scenes with priorities): dispersion and thin films are right inside another medium, such as
+  glass in water. Where media overlap, only the volume of the highest priority shows. Up to 7 media are tracked
+  (before: 3), many skipped surfaces no longer turn black, and views from inside a medium refract correctly.
+- Motion blur of cameras with animated apertures, clipping range, panorama ranges or bokeh rotation and ratio (before:
+  the values of the frame for the whole shutter).
+- Tapered Houdini volumes and frustum VDBs have their real shape (before: a straight box).
+- Smoke with motion blur is no longer cut off at its bounds when the velocity outside of the smoke is not 0.
+- Gaussian splat scans turned in SOPs after Bake GSplats keep their view-dependent colors (before: those of the old
+  orientation).
+- MaterialX switches that Houdini writes as integers, such as `thin_walled` of the Standard Surface, work when turned on
+  (before: ignored).
+- Textures whose color space has an RGBA matrix keep their alpha (before: changed by the conversion).
+- Normal maps on deforming meshes with motion blur follow the surface over the shutter (before: the normals of the
+  shutter center).
+- Animated or edited primvars of curves and points update in frame sequences and in the viewport (before: the first
+  values stayed unless the points changed too).
+- Material builders with a surface and a volume shader on the output render both (before: only one).
+- Parallax Occlusion has the right relief when its height map reads the UVs of the node by name.
 - Lights that the camera or a reflection sees in front of Gaussian splats have their full brightness, and the splats
   behind them count once (before: dimmed or hidden by the splats).
 - On the CPU, Gaussian splats follow the Ray Visibility settings Camera, Glossy and Transmission, and inside of a
