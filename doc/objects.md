@@ -513,6 +513,60 @@ restarting the render.
 For true displacement (material **Settings > Displacement**), the displaced detail is limited by
 the mesh's resolution after subdivision, so use Adaptive Subdivision with a small dicing rate.
 
+## Level of detail
+
+Solaris picks the level of an asset, not Cycles: the levels are USD variants, and only the selected one is loaded.
+
+- **Create LOD** (LOP) makes the variants `LOD_0`, `LOD_1` and so on with PolyReduce.
+- **Auto Select LOD** (LOP) selects one by the distance from the camera to the origin of the asset, at the current
+  frame. It does not know the size of the asset, the focal length or the resolution.
+- The **Houdini Crowd Procedural** LOP does this for crowds of agents, by their size in pixels.
+
+To select by the size on screen, use an Attribute Wrangle LOP after the camera. Set **Primitives** to the assets with
+the variant set, paste this code and press **Create Spare Parameters**:
+
+```c
+string cam = chs("camera");
+float px = 0;
+for (float f = ch("start"); f <= ch("end"); f += max(ch("step"), 0.1)) {
+    vector lo, hi;
+    usd_getbounds(0, @primpath, {"default", "render"}, f, lo, hi);
+    matrix world = usd_worldtransform(0, @primpath, f);
+    lo *= world;
+    hi *= world;
+    vector eye = cracktransform(0, 0, 0, 0, usd_worldtransform(0, cam, f));
+    float r = distance(lo, hi) / 2;
+    float d = max(distance((lo + hi) / 2, eye) - r, 0.001);
+    float focal = usd_attrib(0, cam, "focalLength", f);
+    float aperture = usd_attrib(0, cam, "horizontalAperture", f);
+    px = max(px, ch("resx") * focal / aperture * 2 * r / d);
+}
+int lod = clamp(int(floor(log(ch("fullpx") / max(px, 0.001)) / log(2.0))), 0, chi("levels") - 1);
+usd_setvariantselection(0, @primpath, chs("variantset"), chs("prefix") + itoa(lod));
+```
+
+| Parameter | Meaning |
+|---|---|
+| `camera`, `resx` | Camera prim and width of the image in pixels |
+| `variantset`, `prefix`, `levels` | Name of the variant set, `LOD_`, number of levels |
+| `fullpx` | From this size in pixels on, level 0. Every halving of the size selects the next level |
+| `start`, `end`, `step` | Frames that are looked at. The largest size counts |
+
+The code is for perspective cameras. With an orthographic camera the size does not depend on the distance.
+
+- **One level per shot** (`start` and `end` = the frame range) is the best choice for final frames: nothing pops, and one USD
+  file holds the sequence.
+- **A level per frame** (`start` and `end` = `$F`) needs a USD file per frame, or a script that selects the variants
+  (**Husk Pre-Frame** of the USD Render ROP, `husk --preframe-script`), because USD cannot animate a variant
+  selection. For the same reason a level never changes within the shutter.
+- **Instances**: the wrangle works on instanceable prims. Assets of the same level share their geometry. A point instancer
+  needs every level as a prototype; its `protoIndices` select them and can be animated.
+- **Mirrors and lenses** can show a far or hidden asset large. The code looks at the distance only, so assets behind the
+  camera keep their level, but leave assets seen in a close mirror out of Primitives.
+
+LOD saves memory and loading time for heavy assets that are not instanced. Many instances of one asset are cheap
+already, and more levels of it need more memory.
+
 ## Units
 
 The scene renders in stage units (since Cycles 5.4 the delegate no longer scales it by the stage's
