@@ -410,6 +410,23 @@ def same_value(a, b):
     return a == b
 
 
+# Help of nodes that are not in Blender.
+DELEGATE_HELP = {
+    "parallax_occlusion": {
+        "height": "The height map: 1 is the surface, 0 the deepest point. Heights below 0 count as 0.",
+        "vector": "Texture coordinates of the height map. Not connected: the UV map.",
+        "depth": "Depth of the height field below the surface, in the units of the texture "
+                 "coordinates.",
+        "steps": "Layers searched for the hit. More are slower and avoid steps at grazing angles.",
+        "uv_map": "UV map of the tangent frame. Empty: the default UV map.",
+        "cut_min": "Lower corner of the rectangle of the Inside output, in the texture "
+                   "coordinates of the Vector output. The third number is not used.",
+        "cut_max": "Upper corner of the rectangle. With coordinates scaled by 4, a card with UVs "
+                   "from 0 to 1 ends at 4.",
+    },
+}
+
+
 def node_layout(cycles_node, layouts, problems):
     """Parameters of a Cycles node in Blender's layout.
 
@@ -432,7 +449,8 @@ def node_layout(cycles_node, layouts, problems):
     def add(socket, **kwargs):
         param = {"socket": socket, "label": title(socket.get("ui_name") or socket["name"]),
                  "default": socket.get("default"), "menu": None, "range": None, "panel": None,
-                 "hidden": False, "hidewhen": [], "help": "",
+                 "hidden": False, "hidewhen": [],
+                 "help": DELEGATE_HELP.get(name, {}).get(socket["name"], ""),
                  "degrees": socket["name"] in ANGLE_SOCKETS}
         if socket["type"] == "menu":
             param["menu"] = [(t, title(l)) for t, l in (socket.get("enum_values") or {}).items()]

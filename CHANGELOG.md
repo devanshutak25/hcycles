@@ -50,6 +50,9 @@ marked *untested* are built in but have not been checked in a render yet.
 - **Distance Haze** (Cycles Sun & Sky, Haze tab, and dome lights, off by default): far objects fade into the color of
   the sky at the horizon, without noise, also in reflections and behind glass
   ([world.md](doc/world.md#distance-haze)).
+- **Parallax Occlusion**: the **Inside** output cuts the outline of flat cards and walls along the relief,
+  also in their shadows ([materials.md](doc/materials.md#parallax-occlusion-node)).
+- Manual: level of detail by the size on screen ([objects.md](doc/objects.md#level-of-detail)).
 - EXR files have the render device and the samples as own metadata, `cycles:device` and `cycles:samples`.
 
 ### Changed
@@ -60,6 +63,8 @@ marked *untested* are built in but have not been checked in a render yet.
 
 ### Fixed
 
+- Parallax Occlusion: the relief was wrong when the height map reads the UVs of the node by name, as
+  MaterialX images with a geometry property and the Attribute node do. This changes the image of such materials.
 - Nested dielectrics: dispersion and thin films between two media, for example glass in water, use the IOR against air.
 - Tapered Houdini volumes and frustum VDBs rendered as straight boxes ([volumes.md](doc/volumes.md#volume-sources)).
 - Gaussian splat scans that were turned in SOPs after Bake GSplats had the view-dependent colors of the old orientation

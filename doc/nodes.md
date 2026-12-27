@@ -1422,12 +1422,14 @@ Node type `cycles_vector_transform`. Outputs: Vector.
 
 ### Cycles Parallax Occlusion
 
-Node type `cycles_parallax_occlusion`. Outputs: Vector.
+Node type `cycles_parallax_occlusion`. Outputs: Vector, Inside.
 
 | Input | Parameter | Default | Range or choices | Description |
 |---|---|---|---|---|
-| Height | `height` | 1 |  | Float |
-| Vector | `vector` | 0, 0, 0 |  | Point |
-| Depth | `depth` | 0.05 |  | Float |
-| Steps | `steps` | 16 | 1 to 64 | Int |
-| UV Map | `uv_map` | (empty) |  | String |
+| Height | `height` | 1 |  | The height map: 1 is the surface, 0 the deepest point. Heights below 0 count as 0. |
+| Vector | `vector` | 0, 0, 0 |  | Texture coordinates of the height map. Not connected: the UV map. |
+| Depth | `depth` | 0.05 |  | Depth of the height field below the surface, in the units of the texture coordinates. |
+| Steps | `steps` | 16 | 1 to 64 | Layers searched for the hit. More are slower and avoid steps at grazing angles. |
+| UV Map | `uv_map` | (empty) |  | UV map of the tangent frame. Empty: the default UV map. |
+| Cut Min | `cut_min` | 0, 0, 0 |  | Lower corner of the rectangle of the Inside output, in the texture coordinates of the Vector output. The third number is not used. |
+| Cut Max | `cut_max` | 1, 1, 1 |  | Upper corner of the rectangle. With coordinates scaled by 4, a card with UVs from 0 to 1 ends at 4. |

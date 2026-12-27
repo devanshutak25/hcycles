@@ -379,10 +379,28 @@ UV map of the tangent frame (empty: the default UV map, like the Normal Map node
 The delegate expands the node into standard nodes: Steps + 1 copies of the nodes linked to Height,
 each reading the texture coordinates of one layer. In those copies, the inputs that read UVs
 (unlinked texture Vector inputs, links from a Texture Coordinate or UV Map UV output, or from the
-same output as the node's own Vector input) read the shifted coordinates; procedural textures on
-Generated or Object coordinates are not shifted. The silhouette of the mesh does not change. A
+same output as the node's own Vector input, or from an Attribute or MaterialX node that reads
+the same UV map by its name, `st` or `uv` for the default one) read the shifted coordinates; procedural textures on
+Generated or Object coordinates are not shifted. A
 Parallax Occlusion node inside the Height of another one multiplies the steps of both: keep Steps
-low there. The node was tested on the CPU (SVM and OSL) and on the GPU with OptiX.
+low there. The node was tested on the CPU (SVM and OSL) and on the GPU with OptiX and SVM. With OSL on OptiX
+the render stops with "Requested OSL group data size" above a few Steps (in a test 6, with Inside 4): use SVM there.
+
+**Inside** cuts the outline of flat cards, walls and signs along the relief. It is 1 where the ray hits
+the height map inside the rectangle from **Cut Min** to **Cut Max**, and 0 where the ray leaves the
+rectangle first. Connect it to the **Alpha** of the Principled BSDF, or use it as the factor of a Mix
+Shader between a Transparent BSDF (first) and the surface.
+
+- The rectangle is in the texture coordinates of the Vector output. With a Mapping of scale 4 in front,
+  set Cut Max to 4, 4.
+- The shadow on other objects has the same outline, from the front and from behind. Depth in the cut is that of the
+  object behind it. The relief casts no shadow on itself, and visible pixels keep the depth of the flat surface.
+- At grazing angles raise Steps: thin parts of the relief can be missed with few layers. Against real geometry
+  seen at 80 degrees, 0.2 % of the pixels were wrong with 16 Steps and 0.04 % with 64.
+- Every shadow ray that meets the material searches the height map too. Use Inside where the border of
+  the wall shows, and leave it unconnected elsewhere: then nothing is added.
+- The outline of a sphere or a column does not change. Use true displacement there
+  ([Subdivision](objects.md#subdivision)).
 
 ### Outline node
 
