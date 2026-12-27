@@ -200,7 +200,7 @@ coefficients as the Multiple Scattering sky, so Air, Aerosol, Ozone, Altitude an
   with motion blur. The light of lamps is dimmed over its way as well. Very far objects fade into the
   sky behind them, also peaks above the horizon and at a high Amount: haze never makes a dark peak brighter than the sky
   around it. With the sun at or just below the horizon the color can be a few percent off, in very clear air
-  (Aerosol 0.2) up to 15 %.
+  (Aerosol 0.2) up to a quarter.
 - **Passes:** the light of the haze is in the Emission pass and in the light group of the dome light. Depth, normal,
   position, Cryptomatte, albedo and alpha do not change.
 - **Cost:** a formula, no volume: no noise and no extra rays.
@@ -211,8 +211,8 @@ coefficients as the Multiple Scattering sky, so Air, Aerosol, Ozone, Altitude an
 Limits:
 
 - **Low sun:** haze on peaks high above the camera is off at medium distances. Calculated for 8 degrees up and 30 km:
-  up to a fifth with the sun at 5 degrees and a third at 2 degrees; with Aerosol 5 a third and a half. Level views are
-  within a few percent up to 30 km.
+  up to a fifth with the sun at 5 degrees and a quarter at 2 degrees; with Aerosol 5 a quarter and two fifths. Level
+  views are within 6 % up to 30 km with the sun at 2 degrees or higher.
 - **One sky:** with several dome lights the haze is that of the first dome light with Distance Haze. Its far color is that
   of this one sky, not of the sum, so the horizon shows a seam.
 - Mountains cast no shadows into the haze: use the fog box for that.
