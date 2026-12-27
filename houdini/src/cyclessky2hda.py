@@ -441,8 +441,8 @@ def parameters():
     haze.addParmTemplate(hou.ToggleParmTemplate(
         "haze", "Distance Haze", default_value=False, disable_when=no_haze,
         help="Fades far objects into the color of the sky at the horizon, by the air of the sky "
-             "(Air, Aerosol, Altitude and the sun position). It adds no noise and almost no render "
-             "time. Only with the Multiple Scattering sky."))
+             "(Air, Aerosol, Altitude and the sun position). It adds no noise. Only with the "
+             "Multiple Scattering sky."))
     haze.addParmTemplate(float_parm(
         "hazeamount", "Amount", 1.0, 0, 20, "Density of the haze. 1 is the real air of the sky: "
         "clear air shows after some kilometers, a scene of a few hundred meters looks the same. "
