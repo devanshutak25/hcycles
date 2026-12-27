@@ -44,10 +44,10 @@ loptoolutils.genericTool(kwargs, '$HDA_NAME')]]></script>
 </shelfDocument>
 """
 
-# The Transformer handle of the viewport moves, turns and sizes the decal.
+# The Transformer handle of the viewport moves and turns the decal. Houdini does not bind its scale to
+# the size and the depth.
 HANDLE = "".join('    bindhandle %s lopxform "Transformer" %s ""\n' % pair for pair in (
-    ("tx", "tx"), ("ty", "ty"), ("tz", "tz"), ("rx", "rx"), ("ry", "ry"), ("rz", "rz"),
-    ("sx", "sizex"), ("sy", "sizey"), ("sz", "depth")))
+    ("tx", "tx"), ("ty", "ty"), ("tz", "tz"), ("rx", "rx"), ("ry", "ry"), ("rz", "rz")))
 
 AUTHOR_SCRIPT = """import hou
 from pxr import Gf, Sdf, Tf, Usd, UsdGeom
