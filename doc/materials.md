@@ -1227,8 +1227,9 @@ the camera.
 
 A camera from another tool is a decal too when it has `primvars:cycles:decal:enable` = 1 and the primvars above.
 
-- **Several decals:** use one node per decal, in a chain. Every material in the scene calculates every decal, also the
-  ones that do not reach it. Many decals make the render slower.
+- **Several decals:** use one node per decal, in a chain. Many decals over the same place make the render slower: on one
+  RTX 4090, 10 decals that all cover the picture took about 20 % longer than none, and 50 about 90 % longer. Every
+  material tests every decal, but skips the ones that do not cover the pixel: 10 of those took about 7 % longer.
 - **Turn decals off for an object** with **Receive Decals** ([objects.md](objects.md#shading--decals)), or name the
   objects of a decal in **Objects**. The node marks those objects with a primvar, so it must come after them.
 - **Transparent border:** the box cuts the image off hard. Leave some transparent pixels around the picture.
