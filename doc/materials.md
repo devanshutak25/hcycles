@@ -397,7 +397,8 @@ Shader between a Transparent BSDF (first) and the surface.
   object behind it. The relief casts no shadow on itself, and visible pixels keep the depth of the flat surface.
 - At grazing angles raise Steps: thin parts of the relief can be missed with few layers. Against real geometry
   seen at 80 degrees, 0.2 % of the pixels were wrong with 16 Steps and 0.04 % with 64.
-- Every shadow ray that meets the material searches the height map too. Use Inside where the border of
+- Every shadow ray that meets the material searches the height map too: a floor completely in the shadow of a cut wall
+  took 1.8 times as long to render (32 Steps, OptiX), the wall itself hardly longer than without the cut. Use Inside where the border of
   the wall shows, and leave it unconnected elsewhere: then nothing is added.
 - The outline of a sphere or a column does not change. Use true displacement there
   ([Subdivision](objects.md#subdivision)).
