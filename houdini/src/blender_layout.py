@@ -78,8 +78,8 @@ LEADING_SOCKETS = {
 }
 
 # Cycles nodes without a Houdini node (and help page) yet, which the delegate adds to shaders:
-# light_filter_link for USD filterLink (light filter linking), decal_projection for decals.
-HIDDEN_NODES = {"light_filter_link", "decal_projection"}
+# light_filter_link for USD filterLink (light filter linking), the decal ones for decals.
+HIDDEN_NODES = {"light_filter_link", "decal_projection", "decal_mix"}
 
 # Cycles sockets that Blender sets internally and that are not useful to edit.
 INTERNAL_SOCKETS = {
