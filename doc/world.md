@@ -197,9 +197,10 @@ coefficients as the Multiple Scattering sky, so Air, Aerosol, Ozone, Altitude an
 - **Height:** world height 0 is at the sky's Altitude. Aerosols thin out quickly with height (37 % after 730 m), air
   slowly (37 % after 9 km). Distances use the units of the stage (Meters Per Unit).
 - **What it reaches:** all surfaces, hair, points and volumes, in reflections, behind glass and cutouts, in deep output,
-  with motion blur. The light of lamps is dimmed over its way as well. Very far objects take the color of the
-  sky at the horizon, almost exactly while the sun is up. With the sun at or just below the horizon it can be a few
-  percent off, in very clear air (Aerosol 0.2) up to 15 %.
+  with motion blur. The light of lamps is dimmed over its way as well. Very far objects fade into the
+  sky behind them, also peaks above the horizon and at a high Amount: haze never makes a dark peak brighter than the sky
+  around it. With the sun at or just below the horizon the color can be a few percent off, in very clear air
+  (Aerosol 0.2) up to 15 %.
 - **Passes:** the light of the haze is in the Emission pass and in the light group of the dome light. Depth, normal,
   position, Cryptomatte, albedo and alpha do not change.
 - **Cost:** a formula, no volume: no noise and no extra rays.
@@ -209,11 +210,9 @@ coefficients as the Multiple Scattering sky, so Air, Aerosol, Ozone, Altitude an
 
 Limits:
 
-- **Low sun:** haze on peaks high above the camera is too dark. Calculated for 8 degrees up and 30 km: about a quarter
-  too dark with the sun at 5 degrees and a third at 2 degrees; with Aerosol 5 a third and two thirds.
-- **High Amount:** the haze gets denser, the sky does not. Peaks well above the horizon then take the color of the horizon
-  and can be brighter than the sky behind them. Calculated for Amount 20, 5 km and 8 degrees up: up to 3.4 times with
-  the sun at 30 degrees, up to 5 times at 15 degrees. Use a lower Amount for high mountains, or raise Aerosol instead.
+- **Low sun:** haze on peaks high above the camera is off at medium distances. Calculated for 8 degrees up and 30 km:
+  up to a fifth with the sun at 5 degrees and a third at 2 degrees; with Aerosol 5 a third and a half. Level views are
+  within a few percent up to 30 km.
 - **One sky:** with several dome lights the haze is that of the first dome light with Distance Haze. Its far color is that
   of this one sky, not of the sum, so the horizon shows a seam.
 - Mountains cast no shadows into the haze: use the fog box for that.
