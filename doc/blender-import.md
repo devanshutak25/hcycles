@@ -52,3 +52,8 @@ has the animation.
 ```
 python cycles_blend_import.py scene.blend -o scene.usdc --collection Tree --frames 1 48
 ```
+
+## License
+
+`blender/cycles_blend_export.py`, the script that runs inside Blender, is under the GNU General Public License,
+version 3 or later (`LICENSE.txt` next to it). The plugin's other code is under the Apache License 2.0.

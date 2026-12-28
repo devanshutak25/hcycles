@@ -1,4 +1,7 @@
-# TODO: licence header, user decision
+# SPDX-FileCopyrightText: 2026 Devanshu Tak
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Export a .blend file to USD with its materials, light nodes and world as Cycles nodes.
 
 Runs inside Blender, never in Houdini:

@@ -204,6 +204,10 @@ This software uses NVIDIA OptiX, provided by NVIDIA Corporation. NVIDIA, OptiX a
 registered trademarks of NVIDIA Corporation in the U.S. and other countries. Other company and product names may be
 trademarks of the respective companies with which they are associated.
 
+[houdini/blender/cycles_blend_export.py](houdini/blender/cycles_blend_export.py), the script that Import Blender File runs
+inside your own Blender, is licensed under the GNU General Public License, version 3 or later
+([houdini/blender/LICENSE.txt](houdini/blender/LICENSE.txt)). The plugin's other code is under the Apache License 2.0.
+
 The Convert to Cycles Material tool (`houdini/python3.13libs/cycles_convert`) is based on the material conversion of
 [Cycles for Houdini](https://github.com/karlisstigis/Cycles-for-Houdini) by Karlis Stigis, Apache License 2.0.
 
