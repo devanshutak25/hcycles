@@ -3,6 +3,7 @@
 
 import os
 import tempfile
+from time import monotonic
 import weakref
 
 
@@ -362,6 +363,7 @@ def createInterface():
             self.poll = QtCore.QTimer(self)
             self.poll.timeout.connect(self.pump)
             self.live = QtCore.QTimer(self)
+            self.fast_scan = False
             self.live.timeout.connect(self.check_scene)
             self.camera.activated.connect(self.refresh)
             self.camera.lineEdit().editingFinished.connect(self.refresh)
@@ -719,6 +721,7 @@ def createInterface():
                 # A scene export can exceed the timer interval and service Qt
                 # events. Give the UI a full interval after the cook returns.
                 self.live.stop()
+                started = monotonic()
                 try:
                     if self.rop is not None:
                         changed, restart = self.sync_rop()
@@ -727,6 +730,8 @@ def createInterface():
                             return
                         force = force or changed
                     if self.controller.update(force=force):
+                        # Keep expensive exports on the slower live timer.
+                        self.fast_scan = monotonic() - started < .05
                         if getattr(self.controller, "last", True) is None:
                             self.warning.setText("Scene callbacks unavailable. Use Refresh after edits.")
                             self.warning.show()
@@ -743,7 +748,14 @@ def createInterface():
                     if self.source.currentIndex() == 2:
                         self.controller.pump()
                     else:
-                        self.controller.pump(live=self.auto.isChecked())
+                        # Coalesce edits on the existing 50 ms tick. Avoid calling
+                        # HOM from callbacks or rescanning unchanged networks.
+                        controller = self.controller
+                        if (self.fast_scan and self.live.isActive()
+                                and controller.events.changed_since(controller.last)):
+                            self.check_scene()
+                        if controller is self.controller:
+                            controller.pump(live=self.auto.isChecked())
                 except Exception as error:
                     self.stop()
                     self.status.setToolTip(str(error))

@@ -84,6 +84,10 @@ class SceneEvents:
             if event_type in self._structure or event_type not in self._events:
                 self._dirty_tree = True
 
+    def changed_since(self, revision):
+        """Cheap callback-only hint. Leave tree rebuilds and frame reads to revision()."""
+        return self._active and revision is not None and revision[0][0] is not self._epoch
+
     def revision(self):
         _require_main_thread()
         if self._dirty_tree:

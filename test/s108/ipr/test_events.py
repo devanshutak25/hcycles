@@ -53,6 +53,23 @@ class EventsTest(unittest.TestCase):
         self.addCleanup(events.close)
         return events
 
+    def test_change_hint_defers_subscription_rebuild(self):
+        events = self.adapter()
+        token = events.revision()
+        self.assertFalse(events.changed_since(token))
+        with patch.object(self.root, "allSubChildren", wraps=self.root.allSubChildren) as walk:
+            self.obj.emit("ParmTupleChanged")
+            self.assertTrue(events.changed_since(token))
+            self.root.emit("ChildCreated")
+            self.assertTrue(events.changed_since(token))
+            walk.assert_not_called()
+            current = events.revision()
+            walk.assert_called_once()
+        self.assertFalse(events.changed_since(current))
+        events.close()
+        self.assertFalse(events.changed_since(current))
+        self.assertFalse(events.changed_since(None))
+
     def test_poll(self):
         events = self.adapter()
         snapshots = []
