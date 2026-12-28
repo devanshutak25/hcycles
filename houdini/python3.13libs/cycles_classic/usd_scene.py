@@ -2,6 +2,7 @@
 """Translate a Classic snapshot to an anonymous stage without editing the HIP."""
 from collections import Counter
 from functools import partial
+import math
 from pathlib import Path
 
 import numpy as np
@@ -156,7 +157,12 @@ def _geometry(stage, root, camera, frame, warnings):
     bindings = {}
 
     def bind(prim, source, *, volume=False):
+        if not source and (volume or prim.GetTypeName() == "ParticleField3DGaussianSplat"):
+            return
         if not source:
+            if None not in bindings:
+                bindings[None] = write_plan(materials.default_plan(), stage, "/ClassicDefault")
+            UsdShade.MaterialBindingAPI.Apply(prim).Bind(bindings[None])
             return
         if source not in bindings:
             bindings[source] = _material(stage, source, _path("/Materials", source), warnings, frame)
@@ -268,7 +274,17 @@ def _light(stage, obj, kind, frame, warnings):
     if get("shadow_type", "raytrace") in ("off", "0"):
         UsdLux.ShadowAPI.Apply(light.GetPrim()).CreateShadowEnableAttr(False)
     light.AddTransformOp().Set(Gf.Matrix4d(*lights._transform(obj, frame).asTuple()))
-    light.CreateIntensityAttr(get("light_intensity", 1.))
+    intensity = get("light_intensity", 1.)
+    # Classic XML takes radiant flux. Hydra converts UsdLux intensity to
+    # flux with pi, and a zero-radius XML point additionally divides by 4.
+    if kind not in ("envlight", "ambient"):
+        if shape in ("sun", "distant"):
+            light.CreateNormalizeAttr(True)
+        elif shape in ("grid", "rect", "disk", "sphere"):
+            intensity /= math.pi
+        else:
+            intensity /= 4 * math.pi
+    light.CreateIntensityAttr(intensity)
     light.CreateExposureAttr(get("light_exposure", 0.))
     light.CreateColorAttr(Gf.Vec3f(*(get("light_color" + c, 1.) for c in "rgb")))
 

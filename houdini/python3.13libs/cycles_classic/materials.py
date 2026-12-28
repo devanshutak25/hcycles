@@ -103,7 +103,12 @@ def shader(path, name, frame=None):
             return _xml(_assigned(path, frame), name)
         except (ImportError, ValueError, RuntimeError, LookupError, TypeError) as exc:
             warnings.warn(f"Using diffuse material for {path}: {exc}", RuntimeWarning, stacklevel=2)
+    return _xml(default_plan(), name)
+
+
+def default_plan():
+    """Use the same neutral surface in both Classic backends."""
     plan = Plan()
     key = plan.add("diffuse_bsdf", "default", color=(0.5, 0.5, 0.5))
     plan.outputs["surface"] = Socket(key, "BSDF", "closure")
-    return _xml(plan, name)
+    return plan
