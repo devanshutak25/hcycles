@@ -274,10 +274,12 @@ These are the open limits of the current version that affect users.
   of Karma materials, do not work. OSL is a render setting for the whole scene, so this affects
   every material, not only the ones with a Script node. Use SVM (OSL off) for these nodes on the
   GPU. The first OptiX render compiles every OSL shader.
-- OptiX with OSL refuses a material whose OSL data needs more than 2048 bytes (large MaterialX or
-  Karma networks): the render stops before it starts with "Requested OSL group data size (...) is
-  greater than the maximum supported with OptiX (2048)", and husk exits with code 1. One such
-  material stops the whole scene. Render with SVM (OSL off), or with OSL on the CPU.
+- OptiX allocates 2048 bytes per OSL group by default. If a group exceeds that limit,
+  the error identifies the shader, stage and requested byte count. A single oversized group
+  can stop the render. Simplify the shader, use SVM or render with OSL on the CPU.
+  To try a larger allocation, set `CYCLES_OSL_GROUPDATA_ALLOC` to a positive decimal byte
+  count at least as large as the largest request and restart Houdini or husk. Larger values
+  can increase memory use and compilation time and remain subject to GPU limits.
 - `getattribute()` in a Script node only finds attribute names given as string constants or
   parameter defaults.
 

@@ -333,8 +333,10 @@ Film > Transparent: transparent unless it is turned off.
 An Override Lighting set to a mode other than Off on the render settings prim wins over the
 viewport buttons (Off, also Karma's, leaves them working). husk ignores the buttons. Changing a button or a studio light setting restarts the viewport render
 once. The buttons arrive as the `lighting_mode` render setting.
-The viewport's **Work Lights > Properties** (headlight intensity, ambient, softness, direction and
-the other pages) do not reach Cycles yet: the headlight is always the one above.
+Changing **Work Lights > Properties** does not adjust the Cycles preview. Houdini 22 can send
+temporary lights to Hydra, but Cycles disables them along with the stage lights in these modes.
+Headlight Only and Three Point Only use the same fixed headlight. For Dome Light Only and
+Physical Sky Only, use the **Viewport Studio Light** controls above.
 
 ## Limits
 

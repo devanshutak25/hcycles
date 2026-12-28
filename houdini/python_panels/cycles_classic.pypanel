@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pythonPanelDocument>
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <interface name="cycles_classic" label="Cycles IPR" icon="$CYCLES_ICON" showNetworkNavigationBar="false">
+    <script><![CDATA[
+from cycles_classic import viewer
+
+thePanel = None
+
+def onCreateInterface():
+    global thePanel
+    thePanel = viewer.createInterface()
+    return thePanel
+
+def onDestroyInterface():
+    global thePanel
+    if thePanel is not None:
+        thePanel.stop()
+        thePanel = None
+]]></script>
+    <includeInPaneTabMenu menu_position="405" create_separator="false"/>
+  </interface>
+</pythonPanelDocument>

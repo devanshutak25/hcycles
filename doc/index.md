@@ -10,6 +10,10 @@ Render Settings LOPs).
 This documentation is written for Houdini artists first. Developers who want to build the plugin
 or change it will find the internals in [developers.md](developers.md).
 
+See [Cycles Classic](classic.md) for direct OBJ rendering, [material conversion](conversion.md)
+for other shader networks and [Substance archives](substance.md) for procedural textures.
+The [Cycles preview tools](preview-tools.md) cover mesh inspection, level sets, water caustics and spectral swatches.
+
 ## What you get
 
 | Area | What is supported |

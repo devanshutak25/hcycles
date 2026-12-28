@@ -13,6 +13,8 @@ panel set, and the next panel edit replaces it again. Used by python_panels/cycl
 """
 
 import ctypes
+import hashlib
+import json
 import os
 import sys
 
@@ -20,6 +22,8 @@ import hou
 from PySide6 import QtCore, QtWidgets
 
 import cycles_lightmix
+from cycles_lightmix_weights import (MAX_WEIGHT, effective_weights, read_looks, valid_group,
+                                     weights_string)
 
 SLIDER_MAX = 4.0  # The slider's range; the number field goes higher
 SLIDER_STEPS = 400
@@ -29,31 +33,32 @@ SLIDER_STEPS = 400
 _sent = (False, [])
 
 
+_submission = 0
+_hip_generation = 0
+LOOK_KEY = "cycles_light_mixer_looks_v1"
+
+
+def settings_node():
+    selected = [node for node in hou.selectedNodes()
+                if node.type().category() == hou.lopNodeTypeCategory()
+                and node.type().nameComponents()[2] == "cyclesrendersettings"]
+    return selected[0] if len(selected) == 1 else None
+
+
+def inventory(stage):
+    members = []
+    rows, objects = cycles_lightmix.light_groups(stage, members)
+    digest = hashlib.sha256(json.dumps(sorted(members)).encode()).hexdigest()
+    groups = objects.union(*(names for _, names in rows)) - {""}
+    return sorted(groups), digest, rows, objects
+
+
 def _hip_event(event_type):
     """A new or opened scene starts without the mix of the one before."""
-    global _sent
-    if event_type == hou.hipFileEventType.AfterClear:
+    global _sent, _hip_generation
+    if event_type in (hou.hipFileEventType.AfterClear, hou.hipFileEventType.AfterLoad):
+        _hip_generation += 1
         _sent = (False, [])
-
-
-def effective_weights(rows):
-    """{group: weight} from (group, weight, mute, solo) rows: a muted group is 0, and with any
-    group soloed every group that is not soloed is 0 (a muted solo too)."""
-    solo = any(row[3] for row in rows)
-    return {group: 0.0 if mute or (solo and not soloed) else float(weight)
-            for group, weight, mute, soloed in rows}
-
-
-def weights_string(weights):
-    """The delegate's weights string (render_delegate.cpp ParseLightMixWeights); weight 1 is the
-    default, left out."""
-    return " ".join("%s=%s" % (group, "%g" % weight)
-                    for group, weight in sorted(weights.items()) if weight != 1.0)
-
-
-def valid_group(group):
-    """Whether the weights string can name the group (no spaces, commas or '=')."""
-    return bool(group) and not any(c in group for c in " \t,=")
 
 
 def scene_groups(stage):
@@ -142,7 +147,7 @@ class GroupRow(QtWidgets.QWidget):
         self.slider = QtWidgets.QSlider(QtCore.Qt.Horizontal)
         self.slider.setRange(0, SLIDER_STEPS)
         self.spin = QtWidgets.QDoubleSpinBox()
-        self.spin.setRange(0.0, 1000.0)
+        self.spin.setRange(0.0, MAX_WEIGHT)
         self.spin.setDecimals(3)
         self.spin.setSingleStep(0.05)
         self.mute = QtWidgets.QToolButton()
@@ -202,7 +207,13 @@ class LightMixer(QtWidgets.QWidget):
         # group -> GroupRow.row() of groups that left the stage, for their return
         self._removed = {row[0]: row for row in rows}
         self._serial = None
-        self._pushed = None  # The weights string sent last
+        self._pushed = None
+        self._generation = _hip_generation
+        self._submission = _submission
+        self._library_key = None
+        self._members = None
+        self._look_members = None
+        self._original = None
         layout = QtWidgets.QVBoxLayout(self)
         top = QtWidgets.QHBoxLayout()
         self.enable = QtWidgets.QCheckBox("Light Mix")
@@ -217,6 +228,29 @@ class LightMixer(QtWidgets.QWidget):
         top.addWidget(refresh)
         top.addWidget(reset)
         layout.addLayout(top)
+        self.owner = QtWidgets.QLabel()
+        self.owner.setWordWrap(True)
+        self.owner.setToolTip("Show A/B changes live weights. Apply keeps them. Cancel restores the prior panel mix.")
+        layout.addWidget(self.owner)
+        self.slots = []
+        for letter in ("A", "B"):
+            line = QtWidgets.QHBoxLayout()
+            combo = QtWidgets.QComboBox()
+            combo.setSizeAdjustPolicy(QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            self.slots.append(combo)
+            recall = QtWidgets.QPushButton("Show " + letter)
+            recall.setToolTip("Live switch. Settled edits can restart Cycles.")
+            recall.clicked.connect(lambda checked=False, box=combo: self.recall(box.currentText()))
+            line.addWidget(combo, 1)
+            line.addWidget(recall)
+            layout.addLayout(line)
+        actions = QtWidgets.QHBoxLayout()
+        for label, callback in (("Save as...", self.save), ("Apply", self.apply),
+                                ("Cancel", self.cancel), ("Bake...", self.bake)):
+            button = QtWidgets.QPushButton(label)
+            button.clicked.connect(lambda checked=False, fn=callback: fn())
+            actions.addWidget(button)
+        layout.addLayout(actions)
         self.rows_widget = QtWidgets.QWidget()
         self.rows_layout = QtWidgets.QVBoxLayout(self.rows_widget)
         self.rows_layout.addStretch(1)
@@ -237,23 +271,192 @@ class LightMixer(QtWidgets.QWidget):
         self._created = created_renders()
         self.refresh(force=True)
 
-    def refresh(self, force=False):
+    def library(self):
+        node = settings_node()
+        raw = node.userData(LOOK_KEY) if node else None
+        key = (node.path() if node else None, raw)
+        if key != self._library_key:
+            self._library_key = key
+            try:
+                self.looks = read_looks(raw)
+            except ValueError:
+                self.looks = None
+            self.owner.setText(("Looks on " + node.path() if node else
+                                "Select one Cycles Render Settings LOP for looks and baking.")
+                               if self.looks is not None else "Invalid saved looks. Saving disabled.")
+            for i, combo in enumerate(self.slots):
+                previous = combo.currentText()
+                combo.clear()
+                combo.addItems(sorted(self.looks or {}))
+                combo.setCurrentIndex(combo.findText(previous) if previous in (self.looks or {})
+                                      else min(i, combo.count() - 1))
+        return node
+
+    def save(self):
+        self.refresh()
+        node = self.library()
+        if not node or self.looks is None or not self._members or not self._rows:
+            self.status.setText("Select render settings and display a stage with light groups.")
+            return
+        if not all(map(valid_group, self._rows)):
+            self.status.setText("Rename invalid groups before saving.")
+            return
+        choice, name = hou.ui.readInput("Look name", buttons=("Save", "Cancel"), close_choice=1)
+        name = name.strip()
+        if choice or not name:
+            return
+        if name in self.looks and not self.confirm("Replace look %s?" % name, "Replace"):
+            return
+        look = dict(weights=self.effective(), members=self._members)
+        try:
+            with hou.undos.group("Save Cycles lighting look"):
+                node.setUserData(LOOK_KEY, json.dumps({**self.looks, name: look}, sort_keys=True))
+        except hou.Error as exc:
+            self.status.setText(str(exc))
+            return
+        self.library()
+        self._look_members = self._members
+        self.slots[1 if len(self.looks) > 1 else 0].setCurrentText(name)
+        self.status.setText("Saved %s. Save the HIP to keep it." % name)
+
+    @staticmethod
+    def confirm(message, action):
+        return hou.ui.displayMessage(message, buttons=(action, "Cancel"), default_choice=1,
+                                     close_choice=1, title="Cycles Light Mixer") == 0
+
+    def restore(self, enabled, rows):
+        for name, weight, mute, solo in rows:
+            row = self._rows[name]
+            with QtCore.QSignalBlocker(row):
+                row.set_weight(weight)
+                row.mute.setChecked(mute)
+                row.solo.setChecked(solo)
+        with QtCore.QSignalBlocker(self.enable):
+            self.enable.setChecked(enabled)
+        self.push()
+
+    def recall(self, name):
+        previous = self._library_key
+        self.refresh(submit=False)
+        if previous != self._library_key:
+            self.status.setText("Look library changed. Choose the look again.")
+            return
+        look = (self.looks or {}).get(name)
+        if not look or not self._members:
+            self.status.setText("Choose a saved look and display its stage.")
+            return
+        if look["members"] != self._members or look["weights"].keys() != self._rows.keys():
+            self.status.setText("Group membership changed. Save a new look before switching.")
+            return
+        if self._original is None:
+            self._original = (self.enable.isChecked(), [row.row() for row in self._rows.values()],
+                              self._look_members)
+        self._look_members = self._members
+        self.restore(True, [(g, w, False, False) for g, w in look["weights"].items()])
+
+    def apply(self):
+        # Live switches already submitted the selected weights.
+        if self._original is not None:
+            self._original = None
+            self.status.setText("Kept the current viewport mix. Bake separately to edit lights.")
+
+    def cancel(self):
+        self.refresh()
+        if self._original is not None:
+            original, self._original = self._original, None
+            enabled, rows, self._look_members = original
+            self.restore(enabled, rows)
+
+    def bake(self):
+        self.refresh()
+        node = self.library()
+        weights = self.effective()
+        text = weights_string(weights)
+        if self._submission != _submission:
+            self.status.setText("Another mixer changed the viewport. Recall the desired look first.")
+            return
+        if not node or not self._members or not self.enable.isChecked() or not text:
+            self.status.setText("Select render settings and enable a non-unit mix to bake.")
+            return
+        if self._look_members and self._look_members != self._members:
+            self.status.setText("Membership changed since recall. Reset or save a new look first.")
+            return
+        if len(weights) != len(self._rows) or any("$" in g or "`" in g for g in weights):
+            self.status.setText("Rename invalid or expression-like group names before baking.")
+            return
+        try:
+            stage = node.stage()
+            if stage is None:
+                self.status.setText("The selected settings have no cooked stage.")
+                return
+            _, members, rows, objects = inventory(stage)
+            if members != self._members:
+                self.status.setText("Group membership differs on the selected LOP. Bake cancelled.")
+                return
+            lights, skipped = cycles_lightmix.bake_plan(rows, objects, weights)
+            if skipped:
+                hou.ui.displayMessage("Bake cancelled. " + cycles_lightmix.skipped_message(skipped))
+                return
+            warning = ""
+            if any(w == 0 and any(map(cycles_lightmix.is_dome, lights[g]))
+                   for g, w in weights.items()):
+                warning += "\nA zeroed dome can remove world volume retained in preview."
+            if cycles_lightmix.weights_from_stage(stage):
+                warning += "\nRender settings already author mix weights. Check for double weighting."
+            if not self.confirm("Create an editable Python LOP below %s?\n%s%s\n"
+                                "Zero weights turn lights off. Clear viewport weights before "
+                                "viewing the baked branch." % (node.path(), text, warning), "Bake"):
+                return
+            with hou.undos.group("Bake Cycles lighting look"):
+                out = node.parent().createNode("pythonscript", "cycles_bake_lightmix")
+                try:
+                    out.setInput(0, node)
+                    out.moveToGoodPosition()
+                    cycles_lightmix.configure_bake(out, text)
+                except Exception:
+                    out.destroy()
+                    raise
+        except hou.Error as exc:
+            self.status.setText(str(exc))
+
+    def refresh(self, force=False, submit=True):
+        if self._generation != _hip_generation:
+            self._look_members = None
+            self._generation = _hip_generation
+            self._removed.clear()
+            self._original = self._library_key = self._pushed = None
+            with QtCore.QSignalBlocker(self.enable):
+                self.enable.setChecked(False)
+            for row in self._rows.values():
+                row.deleteLater()
+            self._rows.clear()
+            force = True
+        self.library()
+        if self._submission != _submission:
+            # Another panel has taken ownership. Never cancel over its edit.
+            self._original = None
         # A new viewport render starts without the mix: send it again
         created = created_renders()
         if created != self._created:
             self._created = created
-            if self.enable.isChecked():
-                self.push()
+            self._pushed = None
+            force = True
         stage, serial = viewport_stage()
         if not force and serial == self._serial:
             return
+        if serial != self._serial:
+            self._original = None
         self._serial = serial
         if stage is None:
+            self._members = None
             # The viewer is hidden or closed: its groups are unknown, not gone
             self.status.setText("No Solaris scene viewer.")
             return
         # shortcut: traverses the whole stage at each change; cache per layer if big stages lag
-        groups = scene_groups(stage)
+        groups, members, _, _ = inventory(stage)
+        if members != self._members:
+            self._original = None
+        self._members = members
         for group in list(self._rows):
             if group not in groups:
                 row = self._rows.pop(group)
@@ -272,13 +475,14 @@ class LightMixer(QtWidgets.QWidget):
             self.rows_layout.insertWidget(index, self._rows[group])
         self.status.setText("")
         # Other groups can mean other weights: a soloed one left, or one came beside a soloed one
-        if self.enable.isChecked() and self.weights() != self._pushed:
+        if submit and self.enable.isChecked() and self._submission == _submission:
             self.push()
         if not groups:
             self.status.setText("The stage has no light groups: set Light Group on the lights, "
                                 "or Light Group per Light on the Cycles Render Settings LOP.")
 
     def reset(self):
+        self._look_members = self._original = None
         self._removed.clear()
         for row in self._rows.values():
             for button in (row.mute, row.solo):
@@ -288,16 +492,24 @@ class LightMixer(QtWidgets.QWidget):
             row.set_weight(1.0)
         self.push()
 
+    def effective(self):
+        return effective_weights([row.row() for row in self._rows.values() if valid_group(row.group)])
+
     def weights(self):
-        return weights_string(effective_weights(
-            [row.row() for row in self._rows.values() if valid_group(row.group)]))
+        return weights_string(self.effective())
 
     def push(self):
-        global _sent
-        _sent = (self.enable.isChecked(),
-                 [*self._removed.values(), *(row.row() for row in self._rows.values())])
-        weights = self._pushed = self.weights()
+        global _sent, _submission
+        rows = [row.row() for row in self._rows.values()]
+        _sent = (self.enable.isChecked(), [*self._removed.values(), *rows])
+        weights = weights_string(effective_weights([row for row in rows if valid_group(row[0])]))
+        request = (self.enable.isChecked(), weights)
+        if request == self._pushed and self._submission == _submission:
+            return
         count = set_viewport_light_mix(self.enable.isChecked(), weights)
+        _submission += 1
+        self._submission = _submission
+        self._pushed = request if count else None
         if count is None:
             self.status.setText("No Cycles render in this session yet: render the viewport with "
                                 "Cycles first.")

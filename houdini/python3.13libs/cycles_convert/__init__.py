@@ -5,7 +5,9 @@
 #
 # Interface from Cycles for Houdini (convert/__init__.py).
 
-"""Converts Principled Shader, MaterialX Standard Surface and OpenPBR Surface materials to editable
+"""Use cycles_convert.api for multi-renderer conversion to MaterialX and Cycles.
+
+The legacy convert() function converts Principled Shader, MaterialX Standard Surface and OpenPBR Surface materials to editable
 Cycles materials.
 
 Every material becomes a new USD Cycles Material Builder <name>_cycles next to it. The original does
@@ -19,7 +21,7 @@ Used by the "Convert to Cycles Material" entry of the node menu (OPmenu.xml) and
 
 from collections import namedtuple
 
-import hou
+
 
 Conversion = namedtuple("Conversion", "source material message not_carried approximated kept")
 
@@ -28,6 +30,7 @@ def convert(nodes):
     """Converts shaders, material builders, or all materials of Material Libraries, in one undo step."""
     from . import host  # Not at the top: the node menu imports this module for every node.
 
+    import hou
     results, done = [], set()
     with hou.undos.group("Convert to Cycles Material"):
         for node in nodes:
@@ -51,11 +54,13 @@ def convert(nodes):
 def menu_nodes(node):
     """The nodes of the menu entry: the selection if the clicked node is in it."""
     from . import host
+    import hou
     selected = hou.selectedNodes()
     return [n for n in (selected if node in selected else [node]) if n and host.sources(n)]
 
 
 def convert_from_menu(node):
+    import hou
     results = convert(menu_nodes(node))
     notes = [result for result in results if result.message]
     for result in notes:

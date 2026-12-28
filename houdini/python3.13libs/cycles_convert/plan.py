@@ -121,6 +121,11 @@ class Plan:
     def power(self, a, b, name="power"):
         return a if close(b, 1.0) else self._op(_power, "power", a, b, name)
 
+    def component_extreme(self, value, op, name):
+        reduce_pair = self.minimum if op == "mincomponent" else self.maximum
+        r, g, b = (self.channel(value, i, name + "_channels") for i in range(3))
+        return reduce_pair(reduce_pair(r, g, name + "_rg"), b, name)
+
     def minimum(self, a, b, name="minimum"):
         return self._op(min, "minimum", a, b, name)
 

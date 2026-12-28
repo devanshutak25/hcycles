@@ -19,7 +19,7 @@ from .plan import BLACK, WHITE, Plan, Socket, as_color, close, is_constant, kind
 
 SURFACES = ("mtlxstandard_surface", "mtlxopen_pbr_surface")
 ADDRESS = {"periodic": "periodic", "clamp": "clamp", "mirror": "mirror"}
-COLOR_SPACES = {"srgb_texture": "srgb_rec709_scene", "srgb_tx": "srgb_rec709_scene",
+COLOR_SPACES = {"data": "raw", "srgb_texture": "srgb_rec709_scene", "srgb_tx": "srgb_rec709_scene",
                 "lin_rec709": "lin_rec709_scene", "acescg": "lin_ap1_scene"}
 # Signatures whose values are a float or have three components.
 SIMPLE = ("default", "float", "color3", "color3FA", "vector3", "vector3FA")
@@ -223,6 +223,12 @@ class Network:
     node_max = binary("maximum", 0.0)
     del binary
 
+    def node_mincomponent(self, ident, output):
+        return self.plan.component_extreme(self.value(ident, "in"), "mincomponent", self.nodes[ident]["name"])
+
+    def node_maxcomponent(self, ident, output):
+        return self.plan.component_extreme(self.value(ident, "in"), "maxcomponent", self.nodes[ident]["name"])
+
     def node_mix(self, ident, output):
         fac = self.value(ident, "mix")
         if kind(fac) != "float":
@@ -323,6 +329,8 @@ class Network:
             return plan.lerp(roughness, 1.0, amount, "roughness_under_coat")
 
         dispersion = get("transmission_dispersion")
+        if is_constant(dispersion) and dispersion <= 0:
+            dispersion = 0.
         inputs = {
             "base_color": base,
             "metallic": metalness,

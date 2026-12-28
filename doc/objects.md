@@ -95,11 +95,17 @@ Matte makes the object a Holdout, Background a Shadow Catcher.
 |---|---|---|---|
 | Use Camera Cull | `primvars:cycles:object:use_camera_cull` | Off | Allow this object and its instances to be culled by Simplify's Camera Culling (final renders) |
 | Use Distance Cull | `primvars:cycles:object:use_distance_cull` | Off | Allow this object and its instances to be culled by Simplify's Distance Culling (final renders) |
+| Face Culling | `primvars:cycles:object:face_culling` | Off | Show both sides (0), Cull Backface (1) or Cull Frontface (2) |
+
+**Face Culling** works on meshes, in the viewport and in final renders. It uses the face winding,
+so changing the shading normals leaves the visible side unchanged. A culled side is invisible
+to the camera, reflections and shadows. Two objects can share a material and show different sides.
+The setting works independently of Simplify. An authored Off overrides Karma's Cull Backface.
 
 With `primvars:cycles:object:hide_on_material_override` = 1 (no parameter; the Cycles Camera Glass LOP writes
 it) an object is not rendered while the [Material Override](render-settings.md#override) render setting is on.
 
-Each instance is tested on its own bounding box. Both settings also work on instanceable prims and
+Simplify tests each instance's bounding box. Camera Cull and Distance Cull also work on instanceable prims and
 point instancers, and per point. While Simplify culls something, prototypes with these settings render
 as one object per instance, not as an instance array. Lights are never culled.
 
@@ -230,13 +236,12 @@ setting of the same object is not authored:
 | Trace sets | `primvars:karma:object:custom_tracesets`, `primvars:karma:object:tracesets` | The trace sets the object belongs to (names separated by spaces, tabs or commas), for the trace set of Karma AO, Distance and Rounded Edge nodes (see [materials.md](materials.md#materialx-and-karma-materials)). Used on the CPU and on OptiX with SVM shading; other devices and OSL ignore them (see below). Instances take the prototype's sets. Karma's other form works too: a USD collection named `karma:traceset:<name>` on any prim (the Collection LOP's default prim is `/collections`; Collection Name `karma:traceset:roundedge` makes the set `roundedge`) puts the geometry in it into set `<name>`. As in Karma, the sets from collections replace the prim's own `karma:object:custom_tracesets`. |
 | SSS Trace Set | `primvars:karma:object:sss_traceset` | The trace set that subsurface scattering of the object traces against; the object itself is always included (self hits kept). CPU and OptiX only; elsewhere subsurface scattering traces the object itself. |
 | Fix Shadow Terminator | `primvars:karma:object:smoothp` | Off sets the Geometry Offset of Shading > Shadow Terminator to 0. On keeps Cycles' default offset (0.1); Karma's own fix works differently, so lit low poly shapes do not match exactly. |
+| Cull Backface | `primvars:karma:object:cull_backface` | Sets Face Culling on meshes. Accepts Off (0), Cull Backface (1) or Cull Frontface (2). |
 
 Karma's Linear Blur motion style has no Cycles equivalent: Cycles always blurs transforms with
-rotation. Cull Backface (`karma:object:cull_backface`) has no Cycles equivalent either: both
-sides of surfaces render, with a warning. Set on an object, the warning names the prim and is
-given once per object and setting (re-syncs do not repeat it); husk prints it too. Set as a
-render setting (there is no prim), it is given once per session. Thinwall at Refract Limit
-(`karma:object:thinwallatrefractlimit`) set on an object warns the same way: Cycles has it only
+rotation. Cull Backface set globally as a render setting gives a warning. Set it on the objects
+instead. Thinwall at Refract Limit (`karma:object:thinwallatrefractlimit`) set on an object
+gives a warning once per prim. Cycles has it only
 as a render setting (Max Bounces > Thin Wall at Transmission Limit), which applies to all objects.
 
 Cycles has 31 trace sets: a Houdini session (or husk process) takes the first 31 trace set names

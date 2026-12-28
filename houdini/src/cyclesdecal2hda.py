@@ -36,7 +36,7 @@ TOOL_XML = """<?xml version="1.0" encoding="UTF-8"?>
     <toolMenuContext name="network">
       <contextOpType>$HDA_TABLE_AND_NAME</contextOpType>
     </toolMenuContext>
-    <toolSubmenu>Cycles</toolSubmenu>
+    <toolSubmenu>Cycles/Effects</toolSubmenu>
     <script scriptType="python"><![CDATA[import loptoolutils
 
 loptoolutils.genericTool(kwargs, '$HDA_NAME')]]></script>

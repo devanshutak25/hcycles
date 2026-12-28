@@ -8,6 +8,8 @@ import sys
 
 import karma_stats
 
+from cycles_performance import performance_rows
+
 
 class State(karma_stats.State):
     def populateStats(self, stats):
@@ -21,15 +23,11 @@ class State(karma_stats.State):
         if self.verbosity < 2:
             return
         stats = self.render_stats
-        times = stats.get("system_time", {})
-        load = stats.get("load_time", {}).get("wallclock", 0.0)
         self.say("Cycles Stats:")
         for label, value in (
                 ("Samples", stats.get("cyclesSamples", "?")),
                 ("Device", stats.get("cyclesDevice", "?")),
-                ("Load Time", karma_stats.formatTime(load)),
-                ("Render Time", karma_stats.formatTime(times.get("wallclock", 0.0) - load)),
-                ("Cycles Memory", karma_stats.formatMemory(stats.get("peakMemory", 0)) + " peak"),
+                *performance_rows(stats, karma_stats.formatTime, karma_stats.formatMemory),
                 ("Warnings", stats.get("cyclesWarningCount", 0))):
             self.say(f"{label:>20}: {value}")
         if stats.get("cyclesWarnings"):

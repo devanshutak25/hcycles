@@ -21,6 +21,10 @@ white dome, without changing the stage. See
 | Dome light | World background light | `texture:file` as a latitude-longitude environment map |
 | Cylinder light | Mesh light | Cycles has no cylinder light: the side of the cylinder (along X, `radius`, `length`) is an emissive tube with the light's radiance, like USD's cylinder light (no light from the caps). Supports color, color temperature, intensity, exposure, normalize, light linking, the Cycles tab's ray visibility, light group, Multiple Importance and shadow enable and color; no shadow distance, spread, IES or texture settings |
 
+Scaling a sphere light differently on each axis leaves it round. Cycles warns and multiplies
+the radius by the mean of the three axis lengths. Use a geometry light for an ellipsoid.
+Point lights with zero radius or `treatAsPoint` ignore the scale.
+
 USD portal lights (`PortalLight`) are not supported; use a rect light with the Cycles **Portal**
 setting (below) as a portal. Geometry lights (mesh lights) are described
 [below](#geometry-lights).

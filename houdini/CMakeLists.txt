@@ -20,8 +20,11 @@ delayed_install("${CMAKE_CURRENT_SOURCE_DIR}" "UsdRenderers.json" "${CMAKE_INSTA
 
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/icons/ DESTINATION houdini/icons)
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/toolbar/ DESTINATION houdini/toolbar)
-# Python panels (pane tabs), found through the package's HOUDINI_PATH.
+# Light Mixer and Classic pane tabs share the package's HOUDINI_PATH.
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/python_panels/ DESTINATION houdini/python_panels)
+# External application extractors live in separate feature directories.
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/" DESTINATION houdini/scripts OPTIONAL
+        PATTERN "__pycache__" EXCLUDE PATTERN "*.pyc" EXCLUDE)
 # Python modules of the shelf tools and node menu entries (Houdini adds pythonX.Ylibs to sys.path).
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/python3.13libs/ DESTINATION houdini/python3.13libs
         PATTERN "__pycache__" EXCLUDE)
@@ -108,6 +111,24 @@ elseif(APPLE)
   set(HYTHON_EXECUTABLE "${HOUDINI_ROOT}/Frameworks/Houdini.framework/Resources/bin/hython")
 else()
   set(HYTHON_EXECUTABLE "${HOUDINI_ROOT}/bin/hython")
+endif()
+
+# The worker launches an external renderer via HCYCLES_STANDALONE or the ROP's
+# executable parameter. Keep its libraries off Houdini's search path.
+option(WITH_HOUDINI_CLASSIC_ROP "Generate the Cycles Classic output driver" ON)
+if(WITH_HOUDINI_CLASSIC_ROP AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/classic_rop.py")
+  install(CODE "
+    message(STATUS \"Generating Cycles Classic ROP\")
+    execute_process(
+      COMMAND \"${HYTHON_EXECUTABLE}\"
+              \"${CMAKE_CURRENT_SOURCE_DIR}/src/classic_rop.py\"
+              --hda-install-dir \"\${CMAKE_INSTALL_PREFIX}/houdini/otls\"
+      RESULT_VARIABLE _classic_result
+    )
+    if(NOT _classic_result STREQUAL \"0\")
+      message(WARNING \"classic_rop.py failed: \${_classic_result}\")
+    endif()
+  ")
 endif()
 
 # Builds without DLSS (the shareable zip) show no DLSS in the UI: its name is an NVIDIA mark.

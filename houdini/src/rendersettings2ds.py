@@ -1313,6 +1313,9 @@ GEOMETRY_SETTINGS = {
                                                               "object": "Object"}},
     "primvars:cycles:object:adaptive_object_edge_length": {"type": "float", "default": 0.01},
     "primvars:cycles:object:dielectric_priority": {"type": "int", "default": 0},
+    "primvars:cycles:object:face_culling": {"type": "int", "default": 0,
+                                           "enum_values": {"0": "Off", "1": "Cull Backface",
+                                                           "2": "Cull Frontface"}},
     "primvars:cycles:object:use_generated_bounds": {"type": "boolean", "default": False},
     "primvars:cycles:object:decals": {"type": "boolean", "default": True},
     "primvars:cycles:object:subdivision_uniform": {"type": "boolean", "default": False},
@@ -1373,6 +1376,9 @@ GEOMETRY_LAYOUT = [
               "Render a hole in the image with transparent alpha instead of the object."),
         ], open=True),
         P("Culling", [
+            S("primvars:cycles:object:face_culling", "Face Culling",
+              "Skip mesh faces hit from the back or front, including in reflections and shadows. "
+              "Off keeps both sides. An authored value overrides Karma's Cull Backface."),
             S("primvars:cycles:object:use_camera_cull", "Use Camera Cull",
               "Allow this object and its instances to be culled by camera space culling "
               "(Simplify > Culling, final renders)."),
@@ -2108,7 +2114,7 @@ class Writer:
             low, high, low_strict, high_strict = setting["range"]
             lines.append(indent + "    range   { %s%s %s%s }" % (
                 low, "!" if low_strict else "", high, "!" if high_strict else ""))
-        if socket["type"] == "menu":
+        if socket["type"] == "menu" or (socket["type"] == "int" and socket.get("enum_values")):
             lines.append(indent + "    menu {")
             for token, label in menu_items(setting, socket).items():
                 lines.append(indent + "        %s %s" % (quote(token), quote(label)))

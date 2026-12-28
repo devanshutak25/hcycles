@@ -21,13 +21,24 @@ another one, set the environment variable `CYCLES_BLENDER` to its program file.
 - Materials, light nodes and the world as Cycles nodes. They are USD shaders, not editable VOPs.
 - Point, spot, area and sun lights with Blender's strength, spread, visibility, light group and
   other Cycles settings.
-- Perspective cameras with focus, F-stop and the shape of the aperture.
-- Animation of objects, cameras and lights, and deformation as animated points. Animated shader
-  values, light spread, spot blend, ellipse size, ray visibility, light nodes and the shape of the
-  aperture have the value of the current frame.
+- Perspective and orthographic cameras with focus, F-stop and aperture shape. Orthographic
+  framing includes lens shift, sensor fit and pixel aspect. Match the Blender output aspect
+  ratio in Solaris to keep the same framing.
+- Panoramic cameras use Cycles camera settings on a USD perspective camera. Other renderers
+  and the standard viewport may show the perspective view.
+- Receiver and blocker collections on lights become USD light and shadow links. Links on a
+  source object apply to its exported collection copies. A link on the collection instancer
+  takes precedence for that copy. Check deeply nested instances and overlapping collections.
+- Object, camera and light animation, and deformation as animated points. Animation export also
+  samples unconnected float, color and vector inputs and Color Ramp tables (including alpha
+  and moving stops) in Cycles material, world and supported light networks at each whole frame.
+  It also samples area light spread, ellipse dimensions and spot blend. This can add a second
+  pass through the frame range.
 
-Not imported: render settings, light linking, orthographic and panoramic cameras, the nodes of spot
-lights, OSL nodes and the compositor. Python scripts and scripted drivers in the file do not run.
+Shader connections, other node options, light type, ray visibility and aperture shape use the
+current frame. The importer skips render settings, custom camera
+scripts, links on emissive meshes, spot light nodes, OSL nodes and the compositor. Python
+scripts and scripted drivers in the file do not run.
 
 A collection comes without the world, and lights and cameras outside of it stay out. It is turned
 from Blender's Z up to Houdini's Y up; a whole file keeps Z up.

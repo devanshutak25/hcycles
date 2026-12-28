@@ -20,6 +20,8 @@ import math
 import hou
 from pxr import Sdf, Usd, UsdGeom, UsdLux, UsdShade, UsdVol
 
+from cycles_lightmix_weights import parse_weights
+
 WORLD_MATERIAL = "inputs:cycles:light:world_material"
 WEIGHTS_SETTING = "cycles:viewport_light_mix_weights"
 WEIGHTS_PARM = "lightmix_weights"
@@ -32,23 +34,6 @@ skipped = cycles_lightmix.bake_stage(node.editableStage(),
 if skipped:
     raise hou.NodeWarning(cycles_lightmix.skipped_message(skipped))
 """ % WEIGHTS_PARM
-
-
-def parse_weights(text):
-    """Weights from "<group>=<weight>" entries separated by spaces or commas, like the delegate
-    (render_delegate.cpp ParseLightMixWeights). Returns ({group: weight}, [malformed entries])."""
-    weights, bad = {}, []
-    for entry in text.replace(",", " ").split():
-        name, equals, value = entry.rpartition("=")
-        try:
-            weight = float(value)
-        except ValueError:
-            weight = None
-        if not equals or not name or weight is None or not math.isfinite(weight):
-            bad.append(entry)
-            continue
-        weights[name] = weight
-    return weights, bad
 
 
 # Where a light's group comes from, in the order the delegate reads them (hydra/light.cpp): the
@@ -318,8 +303,9 @@ class LightGroups:
     @staticmethod
     def _group(group, tag, light_tag, instance_group, instance_tag):
         if isinstance(group, tuple):
-            # An array is no light group, but its first element hides the light's tag
-            return "" if group and group[0] else light_tag
+            # A constant array hides instance groups, but mesh_light.cpp cannot read it
+            # as a scalar Cycles group and falls back to the light's Karma tag.
+            return light_tag
         if group is not None:
             return group or light_tag
         if light_tag:
@@ -334,16 +320,22 @@ def is_light(prim):
     return prim.HasAPI(UsdLux.LightAPI)
 
 
-def light_groups(stage):
+def light_groups(stage, members=None):
     """([(light prim, its groups)], {groups of objects}). A light in point instancers or instances
     can be in several groups, "" for none."""
     scene = LightGroups(stage)
     lights, objects = [], set()
     for prim in scene.prims:
-        if is_light(prim):
-            lights.append((prim, scene.groups(prim)))
-        elif prim.IsA(UsdGeom.Gprim):
-            objects |= scene.groups(prim)
+        light = is_light(prim)
+        if not light and not prim.IsA(UsdGeom.Gprim):
+            continue
+        groups = scene.groups(prim)
+        if light:
+            lights.append((prim, groups))
+        else:
+            objects |= groups
+        if members is not None and groups - {""}:
+            members.append((str(prim.GetPath()), light, sorted(groups)))
     return lights, objects - {""}
 
 
@@ -404,18 +396,15 @@ def set_dark(prim):
     intensity.Set(0.0)
 
 
-def bake_stage(stage, weights):
-    """Add log2(weight) to the exposure of the lights of each weighted group, deactivate the
-    lights of groups weighted 0 (intensity 0 where that would remove more than lights). Returns
-    ({group: [baked light paths]}, {group: why it was skipped})."""
-    rows, objects = light_groups(stage)
+def bake_plan(rows, objects, weights):
+    """Read-only eligibility check shared by the panel and the Python LOP."""
     lights, shared = {}, set()
     for prim, groups in rows:
         for group in groups - {""}:
             lights.setdefault(group, []).append(prim)
             if len(groups) > 1:
                 shared.add(prim.GetPath())
-    baked, skipped, off = {}, {}, []
+    skipped = {}
     for group, weight in sorted(weights.items()):
         if weight == 1.0:
             continue
@@ -439,6 +428,18 @@ def bake_stage(stage, weights):
         if mixed:
             skipped[group] = "%d of its lights are in other light groups or in none as well: %s" % (
                 len(mixed), " ".join(mixed))
+    return lights, skipped
+
+
+def bake_stage(stage, weights):
+    """Add log2(weight) to the exposure of the lights of each weighted group, deactivate the
+    lights of groups weighted 0 (intensity 0 where that would remove more than lights). Returns
+    ({group: [baked light paths]}, {group: why it was skipped})."""
+    lights, skipped = bake_plan(*light_groups(stage), weights)
+    baked, off = {}, []
+    for group, weight in sorted(weights.items()):
+        if weight == 1.0:
+            continue
         if group in skipped:
             continue
         if weight == 0.0:
@@ -515,6 +516,11 @@ def create_bake_lop(kwargs):
         node.destroy()
         return None
     weights, bad = parse_weights(text)
+    return configure_bake(node, text, bad)
+
+
+def configure_bake(node, text, bad=()):
+    """Configure an already wired Python LOP, shared with the mixer panel."""
     node.addSpareParmTuple(hou.StringParmTemplate(
         WEIGHTS_PARM, "Light Mix Weights", 1, default_value=(text,),
         help="<group>=<weight> entries: each light of a group gets log2(weight) more exposure."))

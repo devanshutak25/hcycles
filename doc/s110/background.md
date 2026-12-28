@@ -1,0 +1,9 @@
+# Classic background finals
+
+Open the background dialog from a Classic ROP with `cycles_classic.background.show(node)` after importing the module. Set the ROP output to a frame pattern such as `$HIP/render/beauty.$F4.exr`. Choose Start, End and Step, then **Render in Background**. The integer range includes End when the step lands on it. Defaults follow the ROP range when enabled or the nearest current frame. One dialog runs one range at a time. Progress counts published frames.
+
+Each frame reads the live ROP through `rop.frame_inputs`. Changes can affect later frames. Houdini cooks and exports one snapshot on the UI thread and restores the playhead before launching the worker. Large cooks can pause interaction. The worker receives standalone XML or a private USD file and husk command. Hydra uses the same render settings, motion samples, world and output variables as foreground Hydra. This queue does not schedule upstream ROP dependencies or run ROP scripts.
+
+**Cancel**, Escape and closing request cancellation. The queue waits for the renderer to exit before discarding its private files. A cook already in progress must return first. A cancelled or failed frame leaves its destination alone. Completed frames stay published. The dialog checks the first two filenames for a constant path. Later collisions stop the range as each frame is captured. A successful frame replaces the destination on the same filesystem after checking for a nonempty regular file and cancellation. No pixel decode or cross-process output locking is performed.
+
+The fixtures in `test/s110/background` are unrun. After the pause, verify both backends with an animated camera and output path, cancellation during rendering, an existing destination, a failed cook, and playhead restoration. Check multilayer EXR variables, motion blur and world settings against foreground Hydra.

@@ -53,6 +53,15 @@ GENERATED_TEXTURES = {"brick_texture", "checker_texture", "gabor_texture", "grad
 # Samples of ramps and curves, as many as Cycles uses for them in Blender.
 TABLE_SIZE = 256
 
+
+def ramp_values(ramp):
+    colors = [ramp.evaluate(i / (TABLE_SIZE - 1)) for i in range(TABLE_SIZE)]
+    return (("ramp", Sdf.ValueTypeNames.Color3fArray,
+             Vt.Vec3fArray([Gf.Vec3f(*c[:3]) for c in colors])),
+            ("ramp_alpha", Sdf.ValueTypeNames.FloatArray, Vt.FloatArray([c[3] for c in colors])),
+            ("interpolate", Sdf.ValueTypeNames.Bool, ramp.interpolation != "CONSTANT"))
+
+
 # Names of the same color spaces in Houdini's OpenColorIO configurations. Others are reported.
 COLOR_SPACES = {
     "sRGB": "sRGB", "Linear Rec.709": "lin_rec709_scene", "ACEScg": "lin_ap1_scene",
@@ -186,6 +195,8 @@ class Network:
             "Material"
         self.label = "%s '%s'" % (kind, bl_id.name)
         self.shaders = {}
+        self.samples = {}
+        self.ramps = {}
         self.generated = None
         self.tangents = {}
         # Blender's copy of the tree without groups, reroutes, muted nodes, zones and constant
@@ -205,6 +216,8 @@ class Network:
                 self.export_links(node)
         self.export_outputs()
         self.check_removed(bl_id.node_tree, set())
+        if exporter.frames and (self.samples or self.ramps) and exporter.animated_tree(bl_id.node_tree):
+            exporter.networks.append((bl_id.original, self.label, self.samples, self.ramps))
 
     def check_removed(self, tree, done):
         done.add(tree)
@@ -287,6 +300,11 @@ class Network:
                 self.set_socket(node, shader, entry["input"][socket.identifier],
                                 socket.default_value)
 
+                name, kind, _ = entry["input"][socket.identifier]
+                if not socket.is_linked and kind in ("float", "color", "vector", "normal", "point"):
+                    self.samples[node.name, socket.identifier] = (
+                        shader.GetInput(name).GetAttr().GetPath(), kind)
+
         self.export_special(node, shader, entry["cycles"])
 
     def export_special(self, node, shader, cycles_node):
@@ -302,13 +320,9 @@ class Network:
         if cycles_node in ("image_texture", "environment_texture"):
             self.export_image(node, shader)
         elif cycles_node == "rgb_ramp":
-            ramp = node.color_ramp
-            colors = [ramp.evaluate(i / (TABLE_SIZE - 1)) for i in range(TABLE_SIZE)]
-            shader.CreateInput("ramp", types.Color3fArray).Set(
-                Vt.Vec3fArray([Gf.Vec3f(*c[:3]) for c in colors]))
-            shader.CreateInput("ramp_alpha", types.FloatArray).Set(
-                Vt.FloatArray([c[3] for c in colors]))
-            shader.CreateInput("interpolate", types.Bool).Set(ramp.interpolation != "CONSTANT")
+            for name, sdf_type, value in ramp_values(node.color_ramp):
+                shader.CreateInput(name, sdf_type).Set(value)
+            self.ramps[node.name] = shader.GetPrim().GetPath()
         elif cycles_node in ("rgb_curves", "vector_curves", "float_curve"):
             self.export_curves(node.mapping, shader, cycles_node)
         elif cycles_node in ("value", "color"):
@@ -507,7 +521,11 @@ class Network:
 
 
 class Exporter:
-    def __init__(self, path, collection):
+    def __init__(self, path, collection, frames):
+        self.frames = frames
+        self.networks = []
+        self.cameras = []
+        self.lights = []
         self.collection = collection
         self.report = Report()
         self.images = Images(os.path.splitext(path)[0] + "_textures")
@@ -527,10 +545,66 @@ class Exporter:
         data = bl_id.animation_data if bl_id else None
         return bool(data and (data.action or data.drivers or data.nla_tracks))
 
+    def animated_tree(self, tree):
+        return tree and (self.is_animated(tree) or any(
+            self.animated_tree(getattr(node, "node_tree", None)) for node in tree.nodes))
+
     def check_animation(self, label, bl_id):
-        if self.is_animated(bl_id) or self.is_animated(bl_id.node_tree):
-            self.report.add("%s: animated and driven values are exported for the current "
-                            "frame only" % label)
+        if self.frames and (self.is_animated(bl_id) or self.animated_tree(bl_id.node_tree)):
+            self.report.add("%s: numeric inputs and color ramps are sampled, other node and Cycles "
+                            "settings use the current frame" % label)
+
+    def sample_value(self, attr, value, frame):
+        # Keep constants as defaults. Anchor the frame before the first change to preserve holds.
+        if attr.GetNumTimeSamples() == 0:
+            if value == attr.Get():
+                return
+            if frame > self.frames[0]:
+                attr.Set(attr.Get(), frame - 1)
+        attr.Set(value, frame)
+
+    def sample_animation(self, path, scene):
+        # Changing frames inside the USD hook would invalidate its render depsgraph. Only keep
+        # original IDs and USD paths across the export, never evaluated objects or inlined nodes.
+        if not self.networks and not self.cameras and not self.lights:
+            return
+        stage = Usd.Stage.Open(path)
+        current, subframe = scene.frame_current, scene.frame_subframe
+        try:
+            for frame in range(self.frames[0], self.frames[1] + 1):
+                scene.frame_set(frame)
+                for obj, camera_path in self.cameras:
+                    self.camera_values(stage.GetPrimAtPath(camera_path), obj, scene, frame)
+                for light, light_path in self.lights:
+                    self.light_shape(stage.GetPrimAtPath(light_path), light, frame)
+                for owner, label, sockets, ramps in self.networks:
+                    inlined = owner.inline_shader_nodes()
+                    for name, shader_path in ramps.items():
+                        node = inlined.node_tree.nodes.get(name)
+                        if not node or not hasattr(node, "color_ramp"):
+                            self.report.add("%s: animated ramp '%s' was not found" % (label, name))
+                            continue
+                        shader = UsdShade.Shader.Get(stage, shader_path)
+                        for key, _, value in ramp_values(node.color_ramp):
+                            self.sample_value(shader.GetInput(key).GetAttr(), value, frame)
+                    inputs = {(node.name, socket.identifier): socket
+                              for node in inlined.node_tree.nodes for socket in node.inputs}
+                    for key, (attr_path, kind) in sockets.items():
+                        socket = inputs.get(key)
+                        if not socket or socket.is_linked:
+                            self.report.add("%s: changes to shader connections are not exported"
+                                            % label)
+                            continue
+                        attr = stage.GetAttributeAtPath(attr_path)
+                        if attr.HasAuthoredConnections():
+                            continue
+                        value = socket.default_value
+                        if kind != "float":
+                            value = Gf.Vec3f(*(*value, 0.0)[:3])
+                        self.sample_value(attr, value, frame)
+            stage.GetRootLayer().Save()
+        finally:
+            scene.frame_set(current, subframe=subframe)
 
     def export_material(self, bl_material, usd_material):
         types = Sdf.ValueTypeNames
@@ -590,14 +664,41 @@ class Exporter:
         return not color.is_linked and not strength.is_linked and \
             tuple(color.default_value)[:3] == (1.0, 1.0, 1.0) and strength.default_value == 1.0
 
+    def light_shape(self, prim, light, frame=None):
+        def write(attr, value):
+            if frame is None:
+                attr.Clear()  # Remove native animation in Blender's units.
+                attr.Set(value)
+            else:
+                self.sample_value(attr, value, frame)
+
+        if light.type == "SPOT":
+            # Blender blends in cosine space, USD uses a fraction of the cone angle.
+            if frame is None:
+                prim.CreateAttribute("inputs:cycles:light:spot_cosine", Sdf.ValueTypeNames.Bool).Set(True)
+            half_angle = light.spot_size / 2.0
+            cosine = math.cos(half_angle)
+            inner = math.acos(cosine + (1.0 - cosine) * light.spot_blend)
+            softness = 1.0 - inner / half_angle if light.spot_blend and half_angle else 0.0
+            write(UsdLux.ShapingAPI.Apply(prim).CreateShapingConeSoftnessAttr(), softness)
+        elif light.type == "AREA":
+            if frame is None and light.shape == "ELLIPSE":
+                radius = UsdLux.DiskLight(prim).GetRadiusAttr()
+                radius.Clear()
+                radius.Set(0.5)
+                UsdGeom.Xformable(prim).AddScaleOp(opSuffix="ellipse")
+            scale = prim.GetAttribute("xformOp:scale:ellipse")
+            if scale:
+                write(scale, Gf.Vec3f(light.size, light.size_y, 1.0))
+            write(prim.CreateAttribute("inputs:cycles:light:spread", Sdf.ValueTypeNames.Float),
+                  math.degrees(light.spread))
+
     def export_light(self, stage, prim, obj, frame):
         """What Blender's exporter leaves out or writes for other renderers."""
         types = Sdf.ValueTypeNames
         light, label = obj.data, "Light '%s'" % obj.name
-        if self.is_animated(light) or self.is_animated(light.node_tree):
-            self.report.add("%s: only its strength, color and size are exported as animation, not "
-                            "the size of an ellipse, the spread, the spot blend, the nodes and the "
-                            "Cycles settings" % label)
+        if self.frames and (self.is_animated(light) or self.animated_tree(light.node_tree)):
+            self.report.add("%s: Cycles settings and light type use the current frame" % label)
         api = UsdLux.LightAPI(prim)
         if light.type == "SUN":
             # The exporter writes a quarter of the strength and half of the angle: scale them, which
@@ -612,23 +713,10 @@ class Exporter:
                 for time, sample in [(t, attr.Get(t)) for t in samples] or \
                         [(Usd.TimeCode.Default(), exported or 0.0)]:
                     attr.Set(sample * factor, time)
-        elif light.type == "SPOT" and light.spot_blend:
-            # The soft part of Blender's cone is a part of its cosine, here it is one of the angle.
-            half_angle = light.spot_size / 2.0
-            cosine = math.cos(half_angle)
-            inner = math.acos(cosine + (1.0 - cosine) * light.spot_blend)
-            attr = UsdLux.ShapingAPI(prim).GetShapingConeSoftnessAttr()
-            attr.Clear()
-            attr.Set(1.0 - inner / half_angle)
-        elif light.type == "AREA":
-            if light.shape == "ELLIPSE":
-                radius = UsdLux.DiskLight(prim).GetRadiusAttr()
-                radius.Clear()  # Its animation, which would win over the value.
-                radius.Set(0.5)
-                UsdGeom.Xformable(prim).AddScaleOp(opSuffix="ellipse").Set(
-                    Gf.Vec3f(light.size, light.size_y, 1.0))
-            prim.CreateAttribute("inputs:cycles:light:spread", types.Float).Set(
-                math.degrees(light.spread))
+        elif light.type in ("SPOT", "AREA"):
+            self.light_shape(prim, light)
+            if self.frames and self.is_animated(light):
+                self.lights.append((light.original, prim.GetPath()))
         settings = light.cycles
         for name, sdf_type, value in (
                 ("max_bounces", types.Int, settings.max_bounces),
@@ -644,9 +732,13 @@ class Exporter:
             prim.CreateAttribute("inputs:cycles:light:" + name, sdf_type).Set(value)
         if not light.use_shadow:
             UsdLux.ShadowAPI.Apply(prim).CreateShadowEnableAttr(False)
-        if obj.light_linking.receiver_collection or obj.light_linking.blocker_collection:
-            self.report.add("%s: light linking is not exported" % label)
-        if light.use_nodes and light.node_tree and not self.is_plain(light.node_tree):
+        for collection, links in (
+                (obj.light_linking.receiver_collection, api.GetLightLinkCollectionAPI()),
+                (obj.light_linking.blocker_collection, api.GetShadowLinkCollectionAPI())):
+            if collection:
+                self.export_links(collection, links, label)
+        if light.use_nodes and light.node_tree and (
+                self.animated_tree(light.node_tree) or not self.is_plain(light.node_tree)):
             if light.type == "SPOT":
                 self.report.add("%s: its nodes are not exported, they would replace the cone"
                                 % label)
@@ -656,6 +748,96 @@ class Exporter:
             material = UsdShade.Material.Define(stage, path)
             Network(self, light, material)
             UsdShade.MaterialBindingAPI.Apply(prim).Bind(material)
+
+    def export_links(self, collection, links, label):
+        # An include list restricts the light even if all its members are outside this export.
+        states = {}
+        for child, entry in zip(collection.children, collection.collection_children):
+            for member in child.all_objects:
+                states[member.original] = entry.light_linking.link_state
+        for member, entry in zip(collection.objects, collection.collection_objects):
+            states[member.original] = entry.light_linking.link_state
+        if not states:
+            return
+        # An explicit link on a collection instancer overrides links on its source objects.
+        # A more specific USD target would otherwise win over the parent relationship.
+        instancers = {path for obj in states if obj.instance_type == "COLLECTION"
+                      for path in self.object_paths.get(obj, ())}
+        links.CreateIncludeRootAttr().Set("INCLUDE" not in states.values())
+        for state, rel in (("INCLUDE", links.CreateIncludesRel()),
+                           ("EXCLUDE", links.CreateExcludesRel())):
+            paths = []
+            for obj, mode in states.items():
+                if mode == state:
+                    if obj not in self.object_paths:
+                        self.report.add("%s: linked object '%s' is outside the export" %
+                                        (label, obj.name))
+                    else:
+                        for path in self.object_paths[obj]:
+                            if not instancers or not any(p in instancers
+                                                        for p in path.GetPrefixes()[:-1]):
+                                paths.append(path)
+            rel.SetTargets(sorted(set(paths)))
+
+    def camera_values(self, prim, obj, scene, time=Usd.TimeCode.Default()):
+        data = obj.data
+        camera = UsdGeom.Camera(prim)
+        camera.CreateClippingRangeAttr().Set(Gf.Vec2f(data.clip_start, data.clip_end), time)
+        # Millimeters to tenths of a stage unit, as for native perspective cameras.
+        meters = UsdGeom.GetStageMetersPerUnit(prim.GetStage())
+        camera.CreateFocalLengthAttr().Set(data.lens * 0.01 / meters, time)
+        dof = data.dof
+        camera.CreateFStopAttr().Set(dof.aperture_fstop if dof.use_dof else 0.0, time)
+        distance = dof.focus_distance
+        if dof.focus_object:
+            matrix = obj.matrix_world.normalized()
+            target = dof.focus_object.matrix_world
+            if dof.focus_subtarget and dof.focus_object.pose:
+                bone = dof.focus_object.pose.bones.get(dof.focus_subtarget)
+                if bone:
+                    target = target @ bone.matrix
+            delta = target.translation - matrix.translation
+            distance = abs(delta.dot(matrix.col[2].xyz))
+        camera.CreateFocusDistanceAttr().Set(distance, time)
+        if data.type == "ORTHO":
+            # Blender resolves sensor fit, pixel aspect and shift. USD measures apertures
+            # and offsets in tenths of a scene unit.
+            corners = data.view_frame(scene=scene)
+            for axis, size, offset in (
+                    (0, camera.CreateHorizontalApertureAttr(),
+                     camera.CreateHorizontalApertureOffsetAttr()),
+                    (1, camera.CreateVerticalApertureAttr(),
+                     camera.CreateVerticalApertureOffsetAttr())):
+                values = [v[axis] for v in corners]
+                size.Set(10 * (max(values) - min(values)), time)
+                offset.Set(5 * (max(values) + min(values)), time)
+        elif data.type == "PANO":
+            # The delegate reads panorama sensor widths directly in millimeters.
+            render = scene.render
+            aspect = (render.resolution_x * render.pixel_aspect_x /
+                      (render.resolution_y * render.pixel_aspect_y))
+            vertical = data.sensor_fit == "VERTICAL"
+            width = data.sensor_height if vertical else data.sensor_width
+            if vertical or (data.sensor_fit == "AUTO" and aspect < 1):
+                width *= aspect
+            camera.CreateHorizontalApertureAttr().Set(width, time)
+            camera.CreateVerticalApertureAttr().Set(width / aspect, time)
+            prefix = "primvars:cycles:camera:"
+            mode = data.panorama_type.lower()
+            if mode == "central_cylindrical":
+                mode = "panorama_central_cylindrical"
+            prim.CreateAttribute(prefix + "panorama_type", Sdf.ValueTypeNames.Token).Set(mode, time)
+            for key in ("fisheye_fov", "longitude_min", "longitude_max", "latitude_min",
+                        "latitude_max", "central_cylindrical_range_u_min",
+                        "central_cylindrical_range_u_max"):
+                prim.CreateAttribute(prefix + key, Sdf.ValueTypeNames.Float).Set(
+                    math.degrees(getattr(data, key)), time)
+            for key in ("fisheye_lens", *("fisheye_polynomial_k%d" % i for i in range(5))):
+                prim.CreateAttribute(prefix + key, Sdf.ValueTypeNames.Float).Set(
+                    getattr(data, key), time)
+            for key in ("central_cylindrical_range_v_min", "central_cylindrical_range_v_max"):
+                prim.CreateAttribute(prefix + key, Sdf.ValueTypeNames.Float).Set(
+                    getattr(data, key) / max(data.central_cylindrical_radius, 1e-8), time)
 
     def export_camera(self, prim, obj):
         types, dof = Sdf.ValueTypeNames, obj.data.dof
@@ -726,6 +908,13 @@ class Exporter:
     def export_scene(self, context):
         stage, depsgraph = context.get_stage(), context.get_depsgraph()
         prim_map = context.get_prim_map()
+        self.object_paths = {}
+        for path, data in prim_map.items():
+            if isinstance(data[0], bpy.types.Object):
+                prim = stage.GetPrimAtPath(path)
+                shapes = [p.GetPath() for p in prim.GetChildren() if p.IsA(UsdGeom.Gprim)]
+                # The same source object can appear at multiple collection instance paths.
+                self.object_paths.setdefault(data[0].original, []).extend(shapes or [prim.GetPath()])
         # Not in the hook's on_material_export(), where inline_shader_nodes() crashes Blender 5.3.1.
         for path, data in prim_map.items():
             if isinstance(data[0], bpy.types.Material):
@@ -734,6 +923,20 @@ class Exporter:
                 # The map has the prim of the transform or of the data.
                 prim = stage.GetPrimAtPath(path)
                 obj = data[0].evaluated_get(depsgraph)
+                if obj.type == "CAMERA" and obj.data.type in ("ORTHO", "PANO"):
+                    # Blender 5.3 writes just the transform for these projections.
+                    camera = next((UsdGeom.Camera(p) for p in [prim, *prim.GetChildren()]
+                                   if p.IsA(UsdGeom.Camera)), None)
+                    if not camera:
+                        name = identifier(obj.data.name)
+                        while prim.GetChild(name):
+                            name += "_"
+                        camera = UsdGeom.Camera.Define(stage, prim.GetPath().AppendChild(name))
+                    camera.CreateProjectionAttr().Set(
+                        "orthographic" if obj.data.type == "ORTHO" else "perspective")
+                    self.camera_values(camera.GetPrim(), obj, depsgraph.scene)
+                    if self.frames and (self.is_animated(obj.data) or obj.data.dof.focus_object):
+                        self.cameras.append((obj.original, camera.GetPath()))
                 for p in [prim, *prim.GetChildren()]:
                     if obj.type == "LIGHT" and p.HasAPI(UsdLux.LightAPI) and \
                             not p.GetAttribute("inputs:cycles:light:use_mis"):
@@ -743,8 +946,8 @@ class Exporter:
         if not self.collection:
             self.export_world(stage, depsgraph.scene.world)
         for obj in depsgraph.objects:
-            if obj.type == "CAMERA" and obj.data.type != "PERSP":
-                self.report.add("Camera '%s': only perspective cameras are exported" % obj.name)
+            if obj.type == "CAMERA" and obj.data.type not in ("PERSP", "ORTHO", "PANO"):
+                self.report.add("Camera '%s': custom cameras are not exported" % obj.name)
         self.add_primvars(stage, depsgraph, prim_map)
 
 
@@ -805,7 +1008,7 @@ def main():
         sys.exit("There is no collection '%s' in the scene" % args.collection)
     if args.frames:
         scene.frame_start, scene.frame_end = args.frames
-    exporter = Exporter(path, args.collection)
+    exporter = Exporter(path, args.collection, args.frames)
     if bpy.app.autoexec_fail:
         exporter.report.add("Python in the file did not run (%s): scripted drivers keep their last "
                             "value" % bpy.app.autoexec_fail_message)
@@ -827,6 +1030,8 @@ def main():
         export_global_up_selection="Y")
     bpy.utils.unregister_class(CyclesExportHook)
 
+    if result == {"FINISHED"} and not exporter.report.failed:
+        exporter.sample_animation(path, scene)
     report = os.path.splitext(path)[0] + "_report.txt"
     exporter.report.write(report)
     exporter.images.write_list()

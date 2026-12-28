@@ -10,6 +10,44 @@ marked *untested* are built in but have not been checked in a render yet.
 
 ### Added
 
+- [Cycles Classic](doc/classic.md) adds an optional OBJ/SOP render driver and a
+  preview panel for a separately configured standalone Cycles executable.
+- [Substance archives](doc/substance.md) can generate editable shader networks
+  and Copernicus maps with a local Adobe renderer.
+- The material browser and import tools support additional renderer exports,
+  glTF, standalone MaterialX, OBJ/MTL and selected ASCII FBX materials.
+
+- [Convert Materials](doc/conversion.md) creates editable MaterialX and Cycles builders
+  from supported renderer networks. Analyze a selection before converting, or use
+  the batch command to author additional USD render contexts in a separate layer.
+
+- **Face Culling** in Render Geometry Settings hides the front or back of mesh faces for
+  camera rays, reflections and shadows. Cycles also reads Karma's **Cull Backface** setting.
+- Meshes read Karma's **Displacement Style** for bump, true displacement, both or neither.
+- The following experimental options are off by default. Set the variable to `1` before startup.
+  - `HD_CYCLES_ELLIPSOID_LIGHTS` preserves non-uniform scale on supported sphere lights.
+    The default still warns and uses the mean scale.
+  - `HD_CYCLES_NATIVE_WORK_LIGHTS` uses Houdini's temporary viewport lighting rigs when
+    available. Explicit lighting overrides take precedence.
+  - `HD_CYCLES_SHARE_PROTOTYPES` shares matching static instanced meshes with the default
+    material or a single matching directly bound surface shader. Subdivision, motion, volume
+    and true displacement are excluded.
+  - `HD_CYCLES_REDICE` rebuilds pixel-based subdivision after a change to the dicing camera
+    or mesh transform in a final render. This can increase frame time. Instances share a cage
+    and use the first instance's transform.
+  - `CYCLES_MESH_CANDIDATE_TARGET` uses triangle emission estimates when choosing among
+    multiple light candidates for textured mesh lights. One candidate can still be quieter.
+  - `CYCLES_LIGHT_TREE_WORLD_RADIANCE_ONLY` avoids counting World shader strength twice
+    in light selection. This can raise or lower noise depending on the scene.
+  - `CYCLES_VOLUME_GRID_BOUNDS` uses density data from supported NanoVDB grids to improve
+    sampling of thin features. Bright outliers can remain on wide grids.
+- OptiX now checks the configured OSL group allocation and reports the offending shader.
+  See [troubleshooting](doc/troubleshooting.md) before increasing the default of 2048 bytes.
+- A warning identifies geometry settings ignored on native instances and suggests where
+  to set them on the shared asset.
+- **Import Blender File** now imports orthographic and panoramic cameras, light and shadow
+  links including collection instances, animated numeric shader inputs and animated Color Ramps.
+  See [Blender import](doc/blender-import.md) for limits.
 - **Decals**: the **Cycles Decal** LOP projects images on objects, over their own materials and without UVs: color,
   roughness and a normal map ([materials.md](doc/materials.md#decals)).
 - **Aperture Image** of the camera: an image shapes the bokeh, also in color
@@ -67,6 +105,20 @@ marked *untested* are built in but have not been checked in a render yet.
 
 ### Fixed
 
+- Texture baking skips unrelated hidden instances while retaining bake targets, named sources
+  and cages. Light Mixer and Render Settings agree on the fallback for a malformed constant
+  light-group array.
+- A light-tree leaf with more than 32 distant lights could lose brightness. Large light-tree
+  rebuilds now accumulate energy more accurately. Single-sample triangle emission estimates
+  use the centroid.
+- Shadow caustics handle a reflection-only Principled closure before transmission and a
+  distant light aligned with the surface normal. Curved solid glass can still render too dark.
+- Imported Blender spotlights follow Blender's cosine falloff. Ordinary USD spotlights retain
+  their existing angular falloff.
+- Generated texture coordinates on deforming meshes now follow the points each frame. Previously
+  they could retain the positions from the first frame of a viewport session or husk sequence.
+- Coplanar Gaussian splats now contribute independently to stochastic opacity. This also
+  changes the noise pattern of stochastic splat renders.
 - Parallax Occlusion: the relief was wrong when the height map reads the UVs of the node by name, as
   MaterialX images with a geometry property and the Attribute node do. This changes the image of such materials.
 - Nested dielectrics: dispersion and thin films between two media, for example glass in water, use the IOR against air.

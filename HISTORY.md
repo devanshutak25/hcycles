@@ -9,6 +9,16 @@ A scene can render differently from older builds of this fork, from cjhosken/hdC
 changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGELOG.md).
 
 **Compared with older builds and cjhosken/hdCycles:**
+- Lighting can change with large groups of suns, imported Blender spotlights and shadow
+  caustics through glass. Large mesh lights can show a different noise pattern after changes
+  to triangle sampling and light-tree energy accumulation.
+- MaterialX anisotropic highlights follow the UV tangent by default. Vector displacement
+  follows the surface tangent, bitangent and normal. Karma's Displacement Style can now
+  override a mesh material's displacement method, including disabling displacement.
+- An unnamed OSL UV Map uses the standard UVs. Voronoi Position rounding changed in OSL,
+  so hashing that position with White Noise can give a different pattern.
+- Transmitted rays near shared triangle edges can lose a bright seam. Large VDBs can
+  sample more densely near thin features, affecting noise and render time.
 - Bump, normal maps and displacement of MaterialX, Karma, UsdPreviewSurface and VEX shader materials match Karma: a
   MaterialX `bump` or `normalmap` scale below 1 is stronger, for steep heights many times (before: nearly flat),
   displacement stays visible under a normal map and does not change with the object's scale, and VEX shader normal maps
@@ -123,6 +133,13 @@ changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGE
   the texture file. A direction without a mode, in the scene and in the file, is black outside 0..1 even when the other
   one has a mode. MaterialX images with two different address modes are filtered across the image edge (half a texel),
   and `.tx` textures that clamp or mirror have the right pixels at the image edge where two tiles meet.
+- Meshes with Karma's Cull Backface or Cull Frontface now hide the selected side. Set Cycles
+  **Face Culling** to **Off** to keep both sides visible.
+- Generated coordinates on deforming meshes follow the current frame, including for displacement.
+  Connect a rest position or UVs to keep a texture fixed to the mesh.
+- The stochastic opacity test for Gaussian splats now includes the primitive and object.
+  Overlapping splats in one plane cover more of the image. The noise pattern also changes
+  for other stochastic splats, including shadows. Depth peeling is unchanged.
 
 **Compared with Blender:** lights are hidden from camera rays by default (like Karma). Light shadow color and
 shadow distance, Diffuse/Specular multipliers on lights, shutter-sampled camera optics and point lifetimes are

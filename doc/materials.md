@@ -17,6 +17,9 @@ VEX network (render context `vex`), then the universal network (UsdPreviewSurfac
 Cycles version next to its Karma version, and each
 renderer picks its own.
 
+To create editable MaterialX or Cycles copies of existing shaders, see
+[Converting materials](conversion.md).
+
 ## USD Cycles Material Builder
 
 To create a Cycles material:
@@ -84,7 +87,7 @@ UsdPreviewSurface shader, or with a Cycles shader inside a nested subnet, it doe
 
 Cycles renders Houdini's Principled Shader and MaterialX materials as they are (see
 [MaterialX and Karma materials](#materialx-and-karma-materials)). To edit one with Cycles nodes, right-click
-it and choose **Convert to Cycles Material**. It works on:
+it and choose **Convert Materials → Convert with Original Converter**. It works on:
 
 - a **Principled Shader** (version 2.0),
 - a MaterialX **Standard Surface** or **OpenPBR Surface**, or a material builder with one of them

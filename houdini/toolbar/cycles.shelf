@@ -27,7 +27,6 @@ cycles_material_settings.add_settings(node)
             <contextNetType>LOP</contextNetType>
         </toolMenuContext>
         <toolSubmenu>Cycles</toolSubmenu>
-        <toolSubmenu>Rendering</toolSubmenu>
         <script scriptType="python"><![CDATA[
 # Like Houdini's Karma (Setup) tool: Cycles Render Settings LOP and a USD Render ROP below it
 # that renders those settings with Cycles.
@@ -72,8 +71,7 @@ cycles_blend_import.import_from_shelf(kwargs)
         <toolMenuContext name="network">
             <contextNetType>LOP</contextNetType>
         </toolMenuContext>
-        <toolSubmenu>Cycles</toolSubmenu>
-        <toolSubmenu>Lighting</toolSubmenu>
+        <toolSubmenu>Cycles/Lighting</toolSubmenu>
         <script scriptType="python"><![CDATA[
 # Shade a sphere, rect, disk or distant light with a node network, like a Blender light's node
 # tree: a Material Library LOP with a USD Cycles Material Builder (Emission 1, white, so the light
@@ -139,7 +137,6 @@ assign.setSelected(True)
             <contextNetType>LOP</contextNetType>
         </toolMenuContext>
         <toolSubmenu>Cycles</toolSubmenu>
-        <toolSubmenu>Rendering</toolSubmenu>
         <script scriptType="python"><![CDATA[
 # Texture baking setup: a Cycles Render Settings LOP that bakes the prim selected in the viewer
 # (Bake panel), square resolution, Diffuse Color and Normal render vars, and a USD Render ROP.
@@ -185,8 +182,7 @@ node.setSelected(True)
         <toolMenuContext name="network">
             <contextNetType>LOP</contextNetType>
         </toolMenuContext>
-        <toolSubmenu>Cycles</toolSubmenu>
-        <toolSubmenu>Lighting</toolSubmenu>
+        <toolSubmenu>Cycles/Lighting</toolSubmenu>
         <script scriptType="python"><![CDATA[
 # The viewport light mix weights into the lights: a Python LOP below the selected LOP adds
 # log2(weight) to the exposure of each light of a weighted group (cycles_lightmix.py).
@@ -199,7 +195,7 @@ cycles_lightmix.create_bake_lop(kwargs)
         <toolMenuContext name="viewer">
             <contextNetType>LOP</contextNetType>
         </toolMenuContext>
-        <toolSubmenu>Cycles</toolSubmenu>
+        <toolSubmenu>Cycles/Inspect</toolSubmenu>
         <script scriptType="python"><![CDATA[
 # Mesh wireframes over the viewport render (any renderer), like Blender's Wireframe overlay:
 # click toggles all meshes, Shift+click the selected prims' meshes (cycles_wire_overlay.py).
@@ -207,6 +203,162 @@ import hou
 import cycles_wire_overlay
 on = cycles_wire_overlay.toggle(kwargs.get('pane'), selected=kwargs.get('shiftclick', False))
 hou.ui.setStatusMessage('Cycles Wire Overlay ' + ('on' if on else 'off'))
+]]></script>
+    </tool>
+    <tool name="cycles_viewport_ipr" label="Cycles Viewport IPR (Toggle)" icon="$CYCLES_ICON">
+        <toolMenuContext name="viewer">
+            <contextNetType>OBJ</contextNetType>
+            <contextNetType>SOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles/Inspect</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+import hou
+from cycles_classic import viewport
+
+try:
+    active = viewport.toggle(kwargs.get("pane"), device="OPTIX" if kwargs.get("shiftclick") else "CPU")
+    hou.ui.setStatusMessage("Cycles Viewport IPR " + ("on" if active else "off"))
+except Exception as error:
+    hou.ui.displayMessage(str(error), title="Cycles Viewport IPR", severity=hou.severityType.Error)
+]]></script>
+    </tool>
+    <tool name="obj_cycles_substance" label="Cycles Substance Material" icon="$CYCLES_ICON">
+        <toolMenuContext name="network">
+            <contextNetType>OBJ</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+from cycles_substance import tool
+tool.choose(kwargs["pane"].pwd(), dynamic=bool(kwargs.get("shiftclick", False)))
+]]></script>
+    </tool>
+    <tool name="cycles_raster" label="Cycles Raster Inspector" icon="$CYCLES_ICON">
+        <toolMenuContext name="network">
+            <contextNetType>SOP</contextNetType>
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles/Inspect</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+import hou, cycles_raster
+source = kwargs['pane'].pwd()
+if source.childTypeCategory() == hou.sopNodeTypeCategory():
+    selected = [n for n in source.selectedChildren() if isinstance(n, hou.SopNode)]
+    node = selected[-1] if selected else source.displayNode()
+    if node is None:
+        raise hou.Error('Select or display a polygon SOP first.')
+    mesh = node.geometry()
+else:
+    import cycles_wire_overlay
+    node = source.displayNode()
+    if node is None:
+        raise hou.Error('Display a LOP first.')
+    mesh = cycles_wire_overlay.stage_wire_geometry(node)
+try:
+    hou.session.cycles_raster_preview = cycles_raster.show(mesh)
+except (ValueError, RuntimeError, ImportError) as error:
+    raise hou.Error(str(error)) from error
+]]></script>
+    </tool>
+    <tool name="cycles_levelset" label="Cycles Level Set Surface" icon="$CYCLES_ICON">
+        <toolMenuContext name="network">
+            <contextNetType>SOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+import hou, cycles_levelset
+nodes = kwargs['pane'].pwd().selectedChildren()
+if len(nodes) != 1:
+    raise hou.Error('Select one SOP containing a signed-distance VDB.')
+button, grid = hou.ui.readInput('Signed-distance grid name', initial_contents='surface', buttons=('Create', 'Cancel'), close_choice=1)
+if button == 0:
+    result = cycles_levelset.create(nodes[0], grid=grid)
+    hou.ui.setStatusMessage('Created ' + result.path())
+]]></script>
+    </tool>
+    <tool name="cycles_water" label="Cycles Water Caustic Map" icon="$CYCLES_ICON">
+        <toolMenuContext name="network">
+            <contextNetType>SOP</contextNetType>
+            <contextNetType>LOP</contextNetType>
+            <contextNetType>OBJ</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles/Utilities</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+import cycles_water
+cycles_water.run()
+]]></script>
+    </tool>
+    <tool name="lop_cycles_scene_presets" label="Cycles Scene Presets..." icon="$CYCLES_ICON">
+        <toolMenuContext name="network">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles/Presets</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+import hou
+import loptoolutils
+
+# The existing HDAs own the networks and defaults. A choice creates one fresh
+# node, so applying a preset never replaces an artist's edited World graph.
+choices = (
+    ("World / HDRI", "cyclesworld", "hdri"),
+    ("World / HDRI and Camera Background", "cyclesworld", "hdri_camera"),
+    ("World / Color", "cyclesworld", "color"),
+    ("World / Gradient", "cyclesworld", "gradient"),
+    ("World / Editable Sky Shader", "cyclesworld", "sky"),
+    ("World / Sun & Sky Rig", "cyclessky", None),
+    ("Water / Sea", "cycleswater", "sea"),
+    ("Water / Pool", "cycleswater", "pool"),
+    ("Water / River", "cycleswater", "river"),
+    ("Brushed Metal / Linear", "cyclesbrushedmetal", "linear"),
+    ("Brushed Metal / Radial", "cyclesbrushedmetal", "radial"),
+)
+selection = hou.ui.selectFromList(
+    [label for label, _, _ in choices], exclusive=True, clear_on_cancel=True,
+    title="Cycles Scene Presets",
+    message="Create one new LOP. Materials stay unassigned until you set Assign To.")
+if selection:
+    label, operator, token = choices[selection[0]]
+    try:
+        with hou.undos.group("Create Cycles " + label):
+            node = loptoolutils.genericTool(kwargs, operator)
+            if node is not None and token is not None:
+                if operator == "cyclesbrushedmetal":
+                    node.parm("pattern").set(token)
+                elif node.evalParm("appliedpreset") != token:
+                    node.parm("preset").set(token)
+                    node.hm().apply_preset(node)
+    except (hou.Error, ValueError, AttributeError) as error:
+        hou.ui.displayMessage("Could not finish " + label + "\n" + str(error),
+                              severity=hou.severityType.Error)
+]]></script>
+    </tool>
+    <tool name="cycles_render_presets" label="Cycles Render Presets" icon="$CYCLES_ICON">
+        <toolMenuContext name="network">
+            <contextNetType>LOP</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles/Presets</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+import hou
+import cycles_render_presets
+nodes = kwargs["pane"].pwd().selectedChildren()
+if len(nodes) != 1 or nodes[0].type().nameComponents()[2] != "cyclesrendersettings":
+    hou.ui.displayMessage("Select one Cycles Render Settings node.")
+else:
+    try:
+        cycles_render_presets.choose(nodes[0])
+    except (ValueError, hou.Error) as error:
+        hou.ui.displayMessage(str(error))
+]]></script>
+    </tool>
+    <tool name="cycles_spectral" label="Cycles Spectral Swatches" icon="$CYCLES_ICON">
+        <toolMenuContext name="network">
+            <contextNetType>LOP</contextNetType>
+            <contextNetType>VOP</contextNetType>
+            <contextNetType>OBJ</contextNetType>
+        </toolMenuContext>
+        <toolSubmenu>Cycles/Utilities</toolSubmenu>
+        <script scriptType="python"><![CDATA[
+import cycles_spectral
+cycles_spectral.run()
 ]]></script>
     </tool>
 </shelfDocument>

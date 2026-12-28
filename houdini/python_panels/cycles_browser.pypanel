@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pythonPanelDocument>
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <interface name="cycles_browser" label="Cycles Material Browser" icon="$CYCLES_ICON" showNetworkNavigationBar="false">
+    <script><![CDATA[
+from cycles_convert import browser
+
+thePanel = None
+
+def onCreateInterface():
+    global thePanel
+    thePanel = browser.createInterface()
+    return thePanel
+
+def onDestroyInterface():
+    global thePanel
+    if thePanel is not None:
+        thePanel.stop()
+        thePanel = None
+]]></script>
+    <includeInPaneTabMenu menu_position="406" create_separator="false"/>
+  </interface>
+</pythonPanelDocument>
