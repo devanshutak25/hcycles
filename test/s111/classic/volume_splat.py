@@ -71,24 +71,24 @@ def render(case):
         assert (green - red)[:, 32:].max() > .01
 
 
-root = Path(tempfile.mkdtemp(prefix="classic-fields-"))
-print(root, rop.__file__, flush=True)
-scene = hou.node("/obj")
-cam = scene.createNode("cam")
-cam.parm("tz").set(4)
-light = scene.createNode("hlight")
-light.parmTuple("t").set((1., 2., 3.))
-light.parm("light_intensity").set(50.)
-driver = hou.node("/out").createNode("cycles_classic")
-driver.setParms(dict(backend="hydra", camera=cam.path(), width=64, height=64,
-                     samples=16, device="CPU", threads=3))
-for case in sys.argv[2:] or ("volume", "splats"):
-    obj = scene.createNode("geo", case)
-    if case == "volume":
-        check_volume(obj, Path(sys.argv[1]).resolve(strict=True))
-    else:
-        assert case == "splats"
-        check_splats(obj)
-    render(case)
-    obj.destroy()
-
+with tempfile.TemporaryDirectory(prefix="classic-fields-") as temp:
+    root = Path(temp)
+    print(root, rop.__file__, flush=True)
+    scene = hou.node("/obj")
+    cam = scene.createNode("cam")
+    cam.parm("tz").set(4)
+    light = scene.createNode("hlight")
+    light.parmTuple("t").set((1., 2., 3.))
+    light.parm("light_intensity").set(50.)
+    driver = hou.node("/out").createNode("cycles_classic")
+    driver.setParms(dict(backend="hydra", camera=cam.path(), width=64, height=64,
+                         samples=16, device="CPU", threads=3))
+    for case in sys.argv[2:] or ("volume", "splats"):
+        obj = scene.createNode("geo", case)
+        if case == "volume":
+            check_volume(obj, Path(sys.argv[1]).resolve(strict=True))
+        else:
+            assert case == "splats"
+            check_splats(obj)
+        render(case)
+        obj.destroy()
