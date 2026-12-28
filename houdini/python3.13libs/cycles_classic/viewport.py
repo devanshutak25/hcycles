@@ -27,7 +27,7 @@ def _projection(corners, perspective):
         factor = (50. if perspective else 10.) / denominator
         return x * factor, y * factor
 
-    (left, bottom), (right, top) = map(project, corners)
+    (left, bottom), (right, top) = (project(*corner) for corner in corners)
     result = right - left, top - bottom, (right + left) / 2, (top + bottom) / 2
     if min(result[:2]) <= 0 or not all(map(math.isfinite, result)):
         raise ValueError("Unsupported viewport projection")
@@ -222,7 +222,8 @@ def toggle(viewer=None, *, device="CPU", samples=8):
     import hou
 
     if not isinstance(viewer, hou.SceneViewer):
-        viewers = [v for v in hou.ui.curDesktop().sceneViewers() if v.isCurrentTab()]
+        viewers = [v for v in hou.ui.curDesktop().paneTabs()
+                   if isinstance(v, hou.SceneViewer) and v.isCurrentTab()]
         if len(viewers) != 1:
             raise ValueError("Run Cycles Viewport IPR in the intended Scene Viewer")
         viewer = viewers[0]

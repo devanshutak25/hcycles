@@ -398,8 +398,9 @@ def createInterface():
                 self.history.mode.setCurrentIndex(0)
                 self.history.live = None
                 self.history.capture.setEnabled(False)
-            self.view.clear()
             self.view.source = self.view.display = None
+            self.view.setText("Choose a LOP and press Start" if solaris else
+                              "Select a camera and press Start")
 
         def choose_world(self, *_):
             path = hou.ui.selectNode(title="Choose a Classic world node")
@@ -476,6 +477,11 @@ def createInterface():
 
         def change_pass(self, *_):
             self.linear_frame = None
+            # A saved pass may remain on screen, but it must not be offered
+            # for capture as the new live pass while waiting for its first frame.
+            if self.history is not None:
+                self.history.live = None
+                self.history.capture.setEnabled(False)
             self.color_controls()
             if self.controller is None or self.source.currentIndex() == 2:
                 return
@@ -699,14 +705,16 @@ def createInterface():
 
         def check_scene(self):
             editor = self.camera.lineEdit()
-            if not self.isVisible() or any(field.hasFocus() for field in (
+            if not self.isVisible() or any(field.hasFocus() and field.isModified() for field in (
                     self.lop, self.usd_camera, self.world)):
                 return
             if not (editor.hasFocus() and editor.isModified()):
                 self.refresh(force=False)
 
         def refresh(self, *_, force=True):
-            self.camera.lineEdit().setModified(False)
+            sender = self.sender()
+            if isinstance(sender, QtWidgets.QLineEdit):
+                sender.setModified(False)
             if self.controller is not None:
                 try:
                     if self.rop is not None:
@@ -727,7 +735,10 @@ def createInterface():
         def pump(self):
             if self.controller is not None and self.isVisible():
                 try:
-                    self.controller.pump()
+                    if self.source.currentIndex() == 2:
+                        self.controller.pump()
+                    else:
+                        self.controller.pump(live=self.auto.isChecked())
                 except Exception as error:
                     self.stop()
                     self.status.setToolTip(str(error))

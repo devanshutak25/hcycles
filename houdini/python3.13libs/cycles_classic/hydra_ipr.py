@@ -7,6 +7,9 @@ from pxr import Gf, Usd, UsdGeom, UsdImagingGL
 
 from .events import SceneEvents
 
+_GL_COLOR_BUFFER_BIT = 0x4000
+_GL_DEPTH_BUFFER_BIT = 0x0100
+
 
 def solaris_stage(node, camera):
     """Detach from the shared LOP stage before releasing the cook lock."""
@@ -54,11 +57,13 @@ class Session:
         self.snapshot, self.publish = snapshot, publish
         self.hou = hou
         self.active = False
+        self.closed = self.drawing = False
         self.linear = False
         self.readback_warning = ""
         self.last = None
         self.events = SceneEvents(hou, roots, lambda: (), complete=True)
         self.frame = None
+        self.submitting = False
         try:
             with self.current():
                 self.engine = UsdImagingGL.Engine()
@@ -97,6 +102,8 @@ class Session:
                 previous.makeCurrent(surface)
 
     def update(self, *, force=False):
+        if self.closed or self.drawing:
+            return False
         revision = self.events.revision()
         if not force and self.stage is not None:
             if revision is not None and revision == self.last:
@@ -104,6 +111,9 @@ class Session:
             if revision is None and self.hou.frame() == self.frame:
                 return False
         stage, camera, width, height = self.snapshot()
+        # A cook can service Qt events and close the panel.
+        if self.closed:
+            return False
         with self.current():
             if self.stage is None:
                 self.stage = stage
@@ -117,6 +127,7 @@ class Session:
             self.frame = self.hou.frame()
             self.params.frame = Usd.TimeCode(self.frame)
         self.last = revision
+        self.submitting = True
         self.active = True
         return True
 
@@ -165,29 +176,73 @@ class Session:
 
     def set_aov(self, token):
         """Let the existing delegate switch outputs without rebuilding the stage."""
+        if self.closed or self.drawing:
+            raise RuntimeError("Cannot change the pass during a draw")
         with self.current():
             if not self.engine.SetRendererAov(token):
                 raise ValueError(f"Unsupported Cycles pass {token}")
         self.active = self.stage is not None
+        self.submitting = self.active
 
-    def pump(self):
-        if not self.active:
+    def _superseded(self, live):
+        if self.closed:
+            return True
+        if not live:
+            return False
+        if self.last is None:
+            return self.frame != self.hou.frame()
+        return self.events.revision() != self.last
+
+    def pump(self, *, live=True):
+        # The panel draws more often than it snapshots. Never submit, read
+        # back or display an obsolete live frame between scene scans.
+        if not self.active or self.drawing or self._superseded(live):
             return
-        with self.current():
-            if not self.fbo.bind():
-                raise RuntimeError("Cannot bind IPR framebuffer")
-            try:
-                self.engine.Render(self.stage.GetPseudoRoot(), self.params)
-                done = self.engine.IsConverged()
-                image = self.readback()
-            finally:
-                self.fbo.release()
-        self.publish(image, done)
-        self.active = not done
+        self.drawing = True
+        try:
+            with self.current():
+                if not self.fbo.bind():
+                    raise RuntimeError("Cannot bind IPR framebuffer")
+                try:
+                    # Hydra composites against the destination depth. An
+                    # uninitialized or previous depth can reject all geometry.
+                    # Qt provides GL functions even in the 8-bit fallback.
+                    gl = self.ctx.functions()
+                    gl.glViewport(0, 0, self.fbo.width(), self.fbo.height())
+                    gl.glClearColor(0., 0., 0., 0.)
+                    gl.glClear(_GL_COLOR_BUFFER_BIT | _GL_DEPTH_BUFFER_BIT)
+                    self.engine.Render(self.stage.GetPseudoRoot(), self.params)
+                    if self._superseded(live):
+                        return
+                    done = self.engine.IsConverged()
+                    if self.submitting:
+                        self.submitting = False
+                        # The first asynchronous submission can still contain
+                        # an empty buffer or the previous pass.
+                        if not done:
+                            return
+                    image = self.readback()
+                finally:
+                    self.fbo.release()
+            if not self._superseded(live):
+                self.active = not done
+                self.publish(image, done)
+        finally:
+            self.drawing = False
+            if self.closed:
+                self._dispose()
 
     def close(self):
-        self.events.close()
+        if self.closed:
+            return
+        self.closed = True
         self.active = False
+        self.events.close()
+        if not self.drawing:
+            self._dispose()
+
+    def _dispose(self):
+        # Release GL resources only after an in-flight render unbinds its FBO.
         try:
             with self.current():
                 self.engine = self.fbo = self.stage = None
