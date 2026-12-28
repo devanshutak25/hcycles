@@ -364,6 +364,10 @@ def createInterface():
 
             self.poll = QtCore.QTimer(self)
             self.poll.timeout.connect(self.pump)
+            self.first_preview = QtCore.QTimer(self)
+            self.first_preview.setSingleShot(True)
+            self.first_preview.setTimerType(QtCore.Qt.TimerType.PreciseTimer)
+            self.first_preview.timeout.connect(lambda: self.pump(early=True))
             self.live = QtCore.QTimer(self)
             self.fast_scan = False
             self.live.timeout.connect(self.check_scene)
@@ -484,6 +488,7 @@ def createInterface():
             self.present_preview(image)
 
         def change_pass(self, *_):
+            self.first_preview.stop()
             self.linear_frame = None
             # A saved pass may remain on screen, but it must not be offered
             # for capture as the new live pass while waiting for its first frame.
@@ -753,6 +758,7 @@ def createInterface():
                             return
                         force = force or changed
                     if self.controller.update(force=force):
+                        self.first_preview.stop()
                         # Keep expensive exports on the slower live timer.
                         self.fast_scan = monotonic() - started < .05
                         if getattr(self.controller, "last", True) is None:
@@ -765,7 +771,7 @@ def createInterface():
                 finally:
                     self.set_live(self.auto.isChecked())
 
-        def pump(self):
+        def pump(self, *, early=False):
             if self.controller is not None and self.isVisible():
                 try:
                     if self.source.currentIndex() == 2:
@@ -774,17 +780,28 @@ def createInterface():
                         # Coalesce edits on the existing 50 ms tick. Avoid calling
                         # HOM from callbacks or rescanning unchanged networks.
                         controller = self.controller
-                        if (self.fast_scan and self.live.isActive()
+                        if (not early and self.fast_scan and self.live.isActive()
                                 and controller.events.changed_since(controller.last)):
                             self.check_scene()
                         if controller is self.controller:
-                            controller.pump(live=self.auto.isChecked())
+                            submitted = controller.submitting
+                            controller.pump(live=self.auto.isChecked(), converged_only=early)
+                            # A warm render can finish well before the next display
+                            # tick. Try once without accelerating scene scans or
+                            # sustained refinement. Keep the normal startup cadence.
+                            if (not early and submitted and not controller.submitting
+                                    and controller.active and controller is self.controller
+                                    and self.fast_scan and self.live.isActive()
+                                    and controller.has_preview and self.device.currentText() == "OPTIX"
+                                    and self.poll.remainingTime() > 28):
+                                self.first_preview.start(28)
                 except Exception as error:
                     self.stop()
                     self.status.setToolTip(str(error))
                     self.status.setText("Stopped · " + str(error)[:300])
 
         def stop(self):
+            self.first_preview.stop()
             self.poll.stop()
             self.live.stop()
             self.warning.hide()

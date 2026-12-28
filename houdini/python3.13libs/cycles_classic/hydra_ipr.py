@@ -64,6 +64,7 @@ class Session:
         self.events = SceneEvents(hou, roots, lambda: (), complete=True)
         self.frame = None
         self.submitting = False
+        self.has_preview = False
         try:
             with self.current():
                 self.engine = UsdImagingGL.Engine()
@@ -203,6 +204,7 @@ class Session:
                 raise ValueError(f"Unsupported Cycles pass {token}")
         self.active = self.stage is not None
         self.submitting = self.active
+        self.has_preview = False
 
     def _superseded(self, live):
         if self.closed:
@@ -213,7 +215,7 @@ class Session:
             return self.frame != self.hou.frame() or self.closed
         return self.events.revision() != self.last or self.closed
 
-    def pump(self, *, live=True):
+    def pump(self, *, live=True, converged_only=False):
         # The panel draws more often than it snapshots. Never submit, read
         # back or display an obsolete live frame between scene scans.
         if not self.active or self.busy:
@@ -236,7 +238,7 @@ class Session:
                     if self._superseded(live):
                         return
                     done = self.engine.IsConverged()
-                    if self.closed:
+                    if self.closed or (converged_only and not done):
                         return
                     if self.submitting:
                         self.submitting = False
@@ -248,7 +250,12 @@ class Session:
                 finally:
                     self.fbo.release()
             if not self._superseded(live):
+                # During device startup Hydra can return the cleared FBO for
+                # several ticks. Always deliver a genuinely transparent final.
+                if not self.has_preview and not done and self.linear and not image.any():
+                    return
                 self.active = not done
+                self.has_preview = True
                 self.publish(image, done)
 
     def close(self):

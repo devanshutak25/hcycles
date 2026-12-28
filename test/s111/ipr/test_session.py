@@ -33,6 +33,7 @@ class SessionTests(unittest.TestCase):
         s.readback, s.publish = Mock(), Mock()
         s.closed = s.busy = False
         s.ctx, s.submitting = Mock(), False
+        s.has_preview = s.linear = False
         s.active = True
         s.last = s.events.revision.return_value = object()
         s.engine.IsConverged.return_value = True
@@ -68,6 +69,30 @@ class SessionTests(unittest.TestCase):
         s.submitting = True
         s.pump()
         s.publish.assert_called_once_with(s.readback.return_value, True)
+
+    def test_ignore_clear_frame_but_keep_transparent_final(self):
+        s = self.session
+        s.linear = True
+        s.readback.return_value.any.return_value = False
+        s.engine.IsConverged.side_effect = [False, True]
+        s.pump()
+        s.publish.assert_not_called()
+        self.assertFalse(s.has_preview)
+        s.pump()
+        s.publish.assert_called_once_with(s.readback.return_value, True)
+        self.assertTrue(s.has_preview)
+
+    def test_early_probe_only_publishes_converged_pixels(self):
+        s = self.session
+        s.engine.IsConverged.side_effect = [False, True]
+        s.pump(converged_only=True)
+        s.fbo.release.assert_called_once()
+        s.readback.assert_not_called()
+        s.publish.assert_not_called()
+        self.assertTrue(s.active)
+        s.pump(converged_only=True)
+        s.publish.assert_called_once_with(s.readback.return_value, True)
+        self.assertFalse(s.active)
 
     def test_edit_during_draw_skips_readback_and_releases_fbo(self):
         s = self.session
