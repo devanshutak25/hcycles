@@ -45,6 +45,35 @@ class BackgroundTests(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), b"previous")
         self.assertFalse(job.image.parent.exists())
 
+    def test_cancel_during_image_validation(self):
+        job, pending = self.start_frame()
+        job.image.write_bytes(b"new")
+        pending.set_result(None)
+
+        def validate(image):
+            job.cancel()
+            return True
+
+        with patch.object(Path, "is_file", validate):
+            self.assertFalse(job.tick())
+        self.assertEqual(job.status, "Cancelled")
+        self.assertEqual(job.completed, 0)
+        self.assertEqual(self.target.read_bytes(), b"previous")
+        self.assertFalse(job.image.parent.exists())
+
+    def test_cleanup_failure_reports_published_frame(self):
+        job, pending = self.start_frame(range(1, 3))
+        job.image.write_bytes(b"new")
+        pending.set_result(None)
+        directory = job.directory
+        self.addCleanup(directory.cleanup)
+        with patch.object(directory, "cleanup", side_effect=PermissionError("locked")):
+            self.assertFalse(job.tick())
+        self.assertIn(f"Published {self.target}", job.status)
+        self.assertIn("Cleanup failed: locked", job.status)
+        self.assertEqual(job.completed, 1)
+        self.assertEqual(self.target.read_bytes(), b"new")
+
     def test_partial_or_empty_image(self):
         for failure in (True, False):
             job, pending = self.start_frame()

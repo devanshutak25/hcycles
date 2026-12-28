@@ -100,13 +100,18 @@ class Queue:
                 worker._check_cancel(self.cancelled.is_set)
                 if self.image.is_symlink() or not self.image.is_file() or not self.image.stat().st_size:
                     raise RuntimeError(f"Missing or empty render for {self.target}")
+                worker._check_cancel(self.cancelled.is_set)
                 os.replace(self.image, self.target)
                 self.completed += 1
-                self._cleanup()
-                if self.completed < len(self.sequence):
-                    self.status = f"Published {self.target}"
-                    return True
-                self.status = f"Finished · {self.target}"
+                self.status = f"Published {self.target}"
+                try:
+                    self._cleanup()
+                except OSError as error:
+                    self.status += f" · Cleanup failed: {error}"
+                else:
+                    if self.completed < len(self.sequence):
+                        return True
+                    self.status = f"Finished · {self.target}"
             else:
                 worker._check_cancel(self.cancelled.is_set)
                 frame = self.sequence[self.completed]
