@@ -1006,6 +1006,7 @@ Node type `cycles_image_texture`. Outputs: Color, Alpha.
 | Projection | `projection` | Flat | Flat, Box, Sphere, Tube | Method to project 2D image on object with a 3D texture vector |
 | Projection Blend | `projection_blend` | 0 | 0 to 1 | For box projection, amount of blend to use between sides |
 | Extension | `extension` | Repeat | Repeat, Extend, Clip, Mirror | How the image is extrapolated past its original bounds |
+| Extension V | `extension_t` | Same as U | Same as U, Repeat, Extend, Clip, Mirror | Another extension for the vertical direction. Extension is then only for the horizontal one |
 | Vector | `vector` | 0, 0, 0 |  | Point |
 | Missing | `missing` | 1, 0, 1 |  | Color |
 | Missing Alpha | `missing_alpha` | 1 |  | Float |

@@ -508,6 +508,13 @@ def node_layout(cycles_node, layouts, problems):
                         degrees=item.get("subtype") in ANGLE_SUBTYPES,
                         blender=(item["kind"], item["identifier"]), tokens=token_of)
             mapped.append((param, item))
+            if socket["name"] == "extension" and "extension_t" in sockets:
+                # Not in Blender: shown next to Extension, with its menu.
+                add(sockets["extension_t"], label="Extension V",
+                    menu=[("same", "Same as U")] + menu, panel=item.get("panel"),
+                    hidden=param["hidden"],
+                    help="Another extension for the vertical direction. Extension is then only "
+                         "for the horizontal one")
 
         # Visibility conditions, translated to Cycles socket names and menu tokens.
         for param, item in mapped:

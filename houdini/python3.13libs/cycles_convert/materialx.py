@@ -141,8 +141,8 @@ class Network:
         node = self.nodes[ident]
         parms = node["parms"]
         filename = self.parm(ident, "file", "")
-        if not filename or u_mode != v_mode or u_mode not in ADDRESS or parms.get("layer") or \
-                parms.get("framerange") or self.connected(ident, "file"):
+        if not filename or u_mode not in ADDRESS or v_mode not in ADDRESS or \
+                parms.get("layer") or parms.get("framerange") or self.connected(ident, "file"):
             raise Unsupported
         is_color = parms.get("signature") == "color3"
         space = (parms.get("filecolorspace") or "").lower()
@@ -155,6 +155,8 @@ class Network:
             "extension": "clamp" if tiles else ADDRESS[u_mode],
             "interpolation": parms.get("filtertype", "linear"),
         }
+        if u_mode != v_mode and not tiles:
+            settings["extension_t"] = ADDRESS[v_mode]
         if vector is not None:
             settings["vector"] = vector
         color = Socket(self.plan.image(node["name"], **settings), "color")
