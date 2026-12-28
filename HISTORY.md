@@ -43,8 +43,8 @@ changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGE
   and the scatter inputs now apply; `coat_anisotropy` and `coat_rotation` only print a warning; opacity is its
   luminance.
 - UsdUVTexture with no wrap authored (or `useMetadata`) uses the wrap mode stored in the texture file, like Karma
-  (`.exr`, `.tif` and `.tx` wrap modes, the `swrap` option of `.rat` files), and is black outside 0..1 for files
-  without one, as the USD spec says (before: repeated); `<UDIM>` and `<UVTILE>` images clamp at their tile edges
+  (`.exr`, `.tif` and `.tx` wrap modes, the `swrap` and `twrap` options of `.rat` files), and is black outside 0..1 for
+  files without one, as the USD spec says (before: repeated); `<UDIM>` and `<UVTILE>` images clamp at their tile edges
   (before: a seam blended from the opposite edge or black); connected `scale` and `bias` apply (before: ignored).
 - Left-handed meshes that Cycles subdivides (the SOP Import default) are no longer inside out: their
   normals face outward, so displacement goes outward and Backfacing, glass and refraction see the right side.
@@ -119,6 +119,10 @@ changes visible in renders are listed; the full list is in [CHANGELOG.md](CHANGE
   volume all of them, as with OptiX (before: splats hidden from some rays could still show).
 - CryptoMaterial and CryptoAsset ranks are sorted by coverage also when several Cryptomatte types are in one render, as
   CryptoObject always was. The mattes stay the same.
+- UsdUVTexture `wrapS` and `wrapT` each set their own direction (before: one mode for both), also the modes stored in
+  the texture file. A direction without a mode, in the scene and in the file, is black outside 0..1 even when the other
+  one has a mode. MaterialX images with two different address modes are filtered across the image edge (half a texel),
+  and `.tx` textures that clamp or mirror have the right pixels at the image edge where two tiles meet.
 
 **Compared with Blender:** lights are hidden from camera rays by default (like Karma). Light shadow color and
 shadow distance, Diffuse/Specular multipliers on lights, shutter-sampled camera optics and point lifetimes are

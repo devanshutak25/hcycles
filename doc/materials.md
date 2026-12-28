@@ -542,7 +542,7 @@ node and UsdPrimvarReader to an Attribute node. The results match Karma within a
 
 | UsdUVTexture / UsdPrimvarReader | Cycles translation |
 |---|---|
-| `file`, `st`, `wrapS`/`wrapT` | Image file, texture coordinate, extension (`repeat` = periodic, `clamp`, `black`, `mirror`). Unauthored or `useMetadata` in both directions uses the wrap mode stored in the file, like Karma: OIIO's `wrapmodes` of `.exr`, `.tif` and `.tx` files (written by `maketx` or `imaketx --wrap`), the `swrap` texture option of `.rat` files. Cycles has one extension per image node, so the s mode is used for both directions. Files without a wrap mode are black outside 0..1, the UsdUVTexture spec's fallback. Black (also MaterialX `constant`) keeps the full texel values up to the image edge, as Karma: the image clamps and is multiplied by a 0..1 mask of the texture coordinate (6 more shader nodes), because Cycles' own black extension darkens the outer half texel. A mode authored in either direction is used instead of the file's. `<UDIM>` and `<UVTILE>` files always clamp to their tile edges, whatever the wrap, as in Karma (also for MaterialX `image` and `tiledimage`) |
+| `file`, `st`, `wrapS`/`wrapT` | Image file, texture coordinate, extension (`repeat` = periodic, `clamp`, `black`, `mirror`). Each sets its own direction. Unauthored or `useMetadata` uses the wrap mode of that direction stored in the file, like Karma: OIIO's `wrapmodes` of `.exr`, `.tif` and `.tx` files (written by `maketx` or `imaketx` with `--wrap`, or `--swrap` and `--twrap`), the `swrap` and `twrap` texture options of `.rat` files. Files without a wrap mode are black outside 0..1, the UsdUVTexture spec's fallback. Black (also MaterialX `constant`) keeps the full texel values up to the image edge, as Karma: the image clamps and is multiplied by a 0..1 mask of the texture coordinate (up to 6 more shader nodes), because Cycles' own black extension darkens the outer half texel. `<UDIM>` and `<UVTILE>` files always clamp to their tile edges, whatever the wrap, as in Karma (also for MaterialX `image` and `tiledimage`) |
 | `sourceColorSpace` | `raw` reads data, `sRGB` is sRGB, `auto` and `unknown` are automatic ([Color](rendering.md#color)). USD's standard names (`srgb_rec709_scene`, `lin_rec709_scene`, ...) use the OpenColorIO space of that name; `srgb_rec709_scene` and `lin_rec709_scene` also work without it, other names are then read as scene linear |
 | `scale`, `bias` | Applied to the outputs (for example to unpack normal maps), as values or connected, through a Vector Math node; a connection wins over a value authored next to it. A connected scale or bias applies to the color only: the alpha output uses the authored value |
 | `fallback` | Color for missing files and UDIM tiles (black by default, like Karma), and for geometry without the primvar of a primvar reader |
@@ -889,10 +889,8 @@ it into a Cycles shader graph.
   stretch at most 10:1 (MaterialX `roughness_anisotropy` 50:1), so an `anisotropy` of 0.9 and
   above renders as 0.9. The refraction of `dielectric_bsdf` T stays isotropic (the Refraction BSDF
   has no anisotropy).
-- Images: Cycles' Image Texture has one extension for both axes. With different `uaddressmode`
-  and `vaddressmode` (also `latlongimage`, whose graph mirrors v), each coordinate is wrapped
-  before the lookup (periodic, mirror, or clamped by the image) and `constant` blacks out only its
-  own axis; the periodic and mirror axes then do not filter across the image edge (half a texel).
+- Images: `uaddressmode` and `vaddressmode` set the extension of their own direction, and `constant` is black
+  outside of the image in its own direction only.
   A missing image file (also an empty file name) gives the image's `default` value, as Karma,
   instead of Cycles' magenta, with a warning for a file name that does not exist; `<UDIM>`
   patterns and `op:` paths are not checked. `layer` (EXR layers) and the frame inputs

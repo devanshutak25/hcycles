@@ -52,6 +52,9 @@ marked *untested* are built in but have not been checked in a render yet.
   ([world.md](doc/world.md#distance-haze)).
 - **Parallax Occlusion**: the **Inside** output cuts the outline of flat cards and walls along the relief,
   also in their shadows ([materials.md](doc/materials.md#parallax-occlusion-node)).
+- Image Texture: **Extension V**, another extension for the vertical direction, for example to repeat an image
+  horizontally and clamp it vertically ([nodes.md](doc/nodes.md#cycles-image-texture)). The default, Same as U, renders
+  as before.
 - Manual: level of detail by the size on screen ([objects.md](doc/objects.md#level-of-detail)).
 - EXR files have the render device and the samples as own metadata, `cycles:device` and `cycles:samples`.
 
@@ -82,6 +85,10 @@ marked *untested* are built in but have not been checked in a render yet.
   changes the image where such lights are in front of splats.
 - Gaussian splats (depth peeling) ignored the Ray Visibility settings Camera, Glossy and Transmission on the CPU, and
   inside of a volume all of them.
+- UsdUVTexture with different `wrapS` and `wrapT` used one of them for both directions, also those stored in the texture
+  file. This changes the image of such textures outside 0..1, also where only one of the two is authored.
+- MaterialX images with different `uaddressmode` and `vaddressmode` were not filtered across the image edge.
+- Tiled textures (`.tx`, texture cache) that clamp or mirror had wrong pixels at the image edge where two tiles meet.
 - CryptoMaterial and CryptoAsset ranks were not sorted by coverage when several Cryptomatte types were in one render,
   so a pick at an edge could take the wrong material. The mattes stay the same.
 
