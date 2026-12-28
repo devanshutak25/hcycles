@@ -63,6 +63,7 @@ marked *untested* are built in but have not been checked in a render yet.
 - Nested dielectrics: where media overlap, only the volume of the highest priority is rendered, and skipped surfaces
   cost no transparent bounce.
 - Closing a viewport or stopping a render no longer waits until a heavy mesh is subdivided.
+- The viewport updates meshes that deform faster, most of all beside heavy geometry that does not move.
 
 ### Fixed
 
@@ -89,6 +90,7 @@ marked *untested* are built in but have not been checked in a render yet.
   file. This changes the image of such textures outside 0..1, also where only one of the two is authored.
 - MaterialX images with different `uaddressmode` and `vaddressmode` were not filtered across the image edge.
 - Tiled textures (`.tx`, texture cache) that clamp or mirror had wrong pixels at the image edge where two tiles meet.
+- GPU rendering with the texture cache could crash or hang when an edit added textures while the render was loading others.
 - CryptoMaterial and CryptoAsset ranks were not sorted by coverage when several Cryptomatte types were in one render,
   so a pick at an edge could take the wrong material. The mattes stay the same.
 
