@@ -187,16 +187,24 @@ class _Overlay:
             return
         if monotonic() < self.idle:
             return
+        self._render_view(current)
+
+    def _render_view(self, current):
         session = self.session
         resize = session.fbo is not None and (
             session.fbo.width(), session.fbo.height()) != current.size
-        if session.update(force=resize):
+        updated = session.update(force=resize)
+        # A cook may run Qt callbacks that remove or replace this overlay.
+        if self.session is not session or session.closed:
+            return
+        if updated:
             self.rendered = current
             self.label.hide()
         elif current != self.rendered:
             # Camera-only changes do not need to cook or translate geometry.
             current.author(session.stage)
             self.rendered = current
+            session.submitting = True
             session.active = True
         if session.active:
             session.pump()

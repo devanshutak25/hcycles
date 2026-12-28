@@ -2,12 +2,35 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "houdini/python3.13libs"))
-from cycles_classic.viewport import _projection, _rectangle
+from cycles_classic.viewport import _Overlay, _projection, _rectangle
 
 
 class Viewport(unittest.TestCase):
+    def test_close_during_cook_skips_camera_and_draw(self):
+        overlay = _Overlay.__new__(_Overlay)
+        session = overlay.session = Mock(fbo=None, closed=False)
+        session.update.side_effect = lambda **kw: overlay.destroyed()
+        overlay.name = "test"
+        view = Mock()
+        overlay._render_view(view)
+        session.close.assert_called_once()
+        view.author.assert_not_called()
+        session.pump.assert_not_called()
+
+    def test_camera_change_marks_first_submission(self):
+        overlay = _Overlay.__new__(_Overlay)
+        overlay.rendered = None
+        session = overlay.session = Mock(fbo=None, closed=False, submitting=False)
+        session.update.return_value = False
+        view = Mock()
+        overlay._render_view(view)
+        view.author.assert_called_once_with(session.stage)
+        self.assertTrue(session.submitting)
+        session.pump.assert_called_once()
+
     def test_quad_on_left_monitor(self):
         self.assertEqual(_rectangle((-800, 20, 800, 600), (100, 80, 300, 200), 1),
                          (-700, 340, 300, 200))

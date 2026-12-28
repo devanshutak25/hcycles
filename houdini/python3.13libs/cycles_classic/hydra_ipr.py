@@ -57,7 +57,7 @@ class Session:
         self.snapshot, self.publish = snapshot, publish
         self.hou = hou
         self.active = False
-        self.closed = self.drawing = False
+        self.closed = self.busy = False
         self.linear = False
         self.readback_warning = ""
         self.last = None
@@ -101,14 +101,32 @@ class Session:
             if previous and surface:
                 previous.makeCurrent(surface)
 
+    @contextmanager
+    def _operation(self):
+        # Houdini cooks and renderer calls can service nested Qt events.
+        self.busy = True
+        try:
+            yield
+        finally:
+            self.busy = False
+            if self.closed:
+                self._dispose()
+
     def update(self, *, force=False):
-        if self.closed or self.drawing:
+        if self.closed or self.busy:
             return False
+        with self._operation():
+            return self._update(force)
+
+    def _update(self, force):
         revision = self.events.revision()
+        frame = self.hou.frame()
+        if self.closed:
+            return False
         if not force and self.stage is not None:
             if revision is not None and revision == self.last:
                 return False
-            if revision is None and self.hou.frame() == self.frame:
+            if revision is None and frame == self.frame:
                 return False
         stage, camera, width, height = self.snapshot()
         # A cook can service Qt events and close the panel.
@@ -124,8 +142,10 @@ class Session:
                 self.engine.SetRenderBufferSize(Gf.Vec2i(width, height))
                 self.engine.SetRenderViewport(Gf.Vec4d(0, 0, width, height))
             self.engine.SetCameraPath(camera)
-            self.frame = self.hou.frame()
+            self.frame = frame
             self.params.frame = Usd.TimeCode(self.frame)
+        if self.closed:
+            return False
         self.last = revision
         self.submitting = True
         self.active = True
@@ -176,9 +196,9 @@ class Session:
 
     def set_aov(self, token):
         """Let the existing delegate switch outputs without rebuilding the stage."""
-        if self.closed or self.drawing:
-            raise RuntimeError("Cannot change the pass during a draw")
-        with self.current():
+        if self.closed or self.busy:
+            raise RuntimeError("Cannot change the pass while the session is busy")
+        with self._operation(), self.current():
             if not self.engine.SetRendererAov(token):
                 raise ValueError(f"Unsupported Cycles pass {token}")
         self.active = self.stage is not None
@@ -190,16 +210,17 @@ class Session:
         if not live:
             return False
         if self.last is None:
-            return self.frame != self.hou.frame()
-        return self.events.revision() != self.last
+            return self.frame != self.hou.frame() or self.closed
+        return self.events.revision() != self.last or self.closed
 
     def pump(self, *, live=True):
         # The panel draws more often than it snapshots. Never submit, read
         # back or display an obsolete live frame between scene scans.
-        if not self.active or self.drawing or self._superseded(live):
+        if not self.active or self.busy:
             return
-        self.drawing = True
-        try:
+        with self._operation():
+            if self._superseded(live):
+                return
             with self.current():
                 if not self.fbo.bind():
                     raise RuntimeError("Cannot bind IPR framebuffer")
@@ -215,6 +236,8 @@ class Session:
                     if self._superseded(live):
                         return
                     done = self.engine.IsConverged()
+                    if self.closed:
+                        return
                     if self.submitting:
                         self.submitting = False
                         # The first asynchronous submission can still contain
@@ -227,19 +250,17 @@ class Session:
             if not self._superseded(live):
                 self.active = not done
                 self.publish(image, done)
-        finally:
-            self.drawing = False
-            if self.closed:
-                self._dispose()
 
     def close(self):
         if self.closed:
             return
         self.closed = True
         self.active = False
-        self.events.close()
-        if not self.drawing:
-            self._dispose()
+        try:
+            self.events.close()
+        finally:
+            if not self.busy:
+                self._dispose()
 
     def _dispose(self):
         # Release GL resources only after an in-flight render unbinds its FBO.

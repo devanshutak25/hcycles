@@ -31,7 +31,7 @@ class SessionTests(unittest.TestCase):
         s.events, s.engine, s.fbo = Mock(), Mock(), Mock()
         s.surface, s.stage, s.params = Mock(), Mock(), Mock()
         s.readback, s.publish = Mock(), Mock()
-        s.closed = s.drawing = False
+        s.closed = s.busy = False
         s.ctx, s.submitting = Mock(), False
         s.active = True
         s.last = s.events.revision.return_value = object()
@@ -121,6 +121,81 @@ class SessionTests(unittest.TestCase):
         s.snapshot = snapshot
         self.assertFalse(s.update(force=True))
         self.assertIsNone(s.stage)
+
+    def test_snapshot_blocks_nested_update_and_draw(self):
+        s = self.session
+        s.fbo.width.return_value = s.fbo.height.return_value = 10
+
+        def snapshot():
+            self.assertFalse(s.update(force=True))
+            s.pump(live=False)
+            return Mock(), "/Camera", 10, 10
+
+        s.snapshot = Mock(side_effect=snapshot)
+        self.assertTrue(s.update(force=True))
+        s.snapshot.assert_called_once()
+        s.engine.Render.assert_not_called()
+        s.pump()
+        s.publish.assert_called_once()
+
+    def test_failed_snapshot_releases_guard(self):
+        s = self.session
+        s.snapshot = Mock(side_effect=RuntimeError("cook failed"))
+        with self.assertRaisesRegex(RuntimeError, "cook failed"):
+            s.update(force=True)
+        s.close()
+        s.surface.destroy.assert_called_once()
+
+    def test_close_during_camera_setup_defers_teardown(self):
+        s = self.session
+        s.fbo.width.return_value = s.fbo.height.return_value = 10
+        s.snapshot = lambda: (Mock(), "/Camera", 10, 10)
+
+        def cancel(camera):
+            s.close()
+            s.surface.destroy.assert_not_called()
+
+        s.engine.SetCameraPath.side_effect = cancel
+        self.assertFalse(s.update(force=True))
+        self.assertFalse(s.active)
+        s.surface.destroy.assert_called_once()
+
+    def test_frame_changed_during_unwatched_snapshot_needs_refresh(self):
+        s = self.session
+        s.last = s.events.revision.return_value = None
+        s.fbo.width.return_value = s.fbo.height.return_value = 10
+
+        def snapshot():
+            s.hou.frame = lambda: 3
+            return Mock(), "/Camera", 10, 10
+
+        s.snapshot = snapshot
+        self.assertTrue(s.update(force=True))
+        s.pump()
+        s.engine.Render.assert_not_called()
+        self.assertTrue(s.update())
+
+    def test_close_during_pass_switch_leaves_session_inactive(self):
+        s = self.session
+
+        def cancel(token):
+            s.close()
+            s.surface.destroy.assert_not_called()
+            return True
+
+        s.engine.SetRendererAov.side_effect = cancel
+        s.set_aov("color")
+        self.assertFalse(s.active)
+        s.surface.destroy.assert_called_once()
+
+    def test_unsubscribe_failure_still_disposes_once(self):
+        s = self.session
+        s.events.close.side_effect = RuntimeError("unsubscribe failed")
+        with self.assertRaisesRegex(RuntimeError, "unsubscribe failed"):
+            s.close()
+        s.close()
+        s.surface.destroy.assert_called_once()
+        self.assertIsNone(s.engine)
 
     def test_nested_timer_cannot_double_submit(self):
         s = self.session
