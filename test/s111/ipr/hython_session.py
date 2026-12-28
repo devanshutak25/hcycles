@@ -107,12 +107,33 @@ def run(linear):
         session.close()
 
 
-if __name__ == "__main__":
-    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+def check_panel():
+    from unittest.mock import Mock
+
     panel = viewer.createInterface()
     for mode in (1, 2, 0):
         panel.source.setCurrentIndex(mode)
+    controller = panel.controller = Mock()
+    panel.rop = None
+    panel.set_live(True)
+    assert panel.live.isActive()
+    scans = []
+    def export(**kwargs):
+        scans.append(panel.live.isActive())
+        return False
+
+    controller.update.side_effect = export
+    panel.refresh()
+    assert scans == [False] and panel.live.isActive()
+    panel.auto.setChecked(False)
+    panel.refresh()
+    assert scans == [False, False] and not panel.live.isActive()
     panel.stop()
     panel.close()
+
+
+if __name__ == "__main__":
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    check_panel()
     run(True)
     run(False)

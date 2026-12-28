@@ -716,6 +716,9 @@ def createInterface():
             if isinstance(sender, QtWidgets.QLineEdit):
                 sender.setModified(False)
             if self.controller is not None:
+                # A scene export can exceed the timer interval and service Qt
+                # events. Give the UI a full interval after the cook returns.
+                self.live.stop()
                 try:
                     if self.rop is not None:
                         changed, restart = self.sync_rop()
@@ -731,6 +734,8 @@ def createInterface():
                 except Exception as error:
                     self.stop()
                     self.status.setText("Stopped · " + str(error)[:300])
+                finally:
+                    self.set_live(self.auto.isChecked())
 
         def pump(self):
             if self.controller is not None and self.isVisible():
