@@ -23,7 +23,10 @@ A copied material needs an assignment before it changes the rendered surface.
    assignments. Check the result dialog for the paths to the new builders.
 3. Compare the copies before changing assignments. **Conversion Options...** can
    update assignments for one destination. **Convert All Scene Materials...**
-   applies the selected option across the scene, including unselected networks.
+   includes unselected networks. Review the material count, destination and
+   assignment changes in **Preview Scene Conversion**. Expand **Details** to check
+   source paths and compatibility warnings. **Cancel** leaves the scene unchanged.
+   **Convert** creates the copies in one undo step.
 
 The **Convert Materials → Convert with Original Converter** action uses the original converter
 for Principled Shader and MaterialX materials.

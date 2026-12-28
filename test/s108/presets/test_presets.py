@@ -38,12 +38,17 @@ class TestPresets(unittest.TestCase):
             ui=SimpleNamespace(selectFromList=self.select))
         self.enterContext(patch.dict(sys.modules, hou=self.hou))
         self.parms = {"_" + key: Parm() for key in presets.PRESETS["interactive"]}
-        self.node = SimpleNamespace(parm=self.parms.get)
+        self.node = SimpleNamespace(parm=self.parms.get, path=lambda: "/stage/quality")
 
     def select(self, labels, **options):
         self.assertTrue(options["exclusive"])
-        self.assertEqual(tuple(labels), ("Lookdev", "Interactive", "Production",
-                                         "Animation", "Archviz"))
+        self.assertTrue(options["clear_on_cancel"])
+        self.assertIn("/stage/quality", options["message"])
+        self.assertEqual(len(labels), len(presets.PRESETS))
+        for label, (name, values) in zip(labels, presets.PRESETS.items()):
+            self.assertTrue(label.startswith(name.capitalize()))
+            self.assertIn(f"{values['cycles:samples']} max samples", label)
+            self.assertIn(f"{values['cycles:integrator:max_bounce']} bounces", label)
         return self.choice
 
     def test_choices(self):

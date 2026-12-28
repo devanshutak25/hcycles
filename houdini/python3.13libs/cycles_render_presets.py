@@ -26,6 +26,21 @@ PRESETS = {
 }
 
 
+_LABELS = {
+    "lookdev": "Lookdev (materials and lighting)",
+    "interactive": "Interactive (fast previews)",
+    "production": "Production (final stills)",
+    "animation": "Animation (frame sequences)",
+    "archviz": "Archviz (interiors and glass)",
+}
+
+
+def _choice_label(name):
+    values = PRESETS[name]
+    return (f"{_LABELS[name]}   |   {values['cycles:samples']} max samples"
+            f"   |   {values['cycles:integrator:max_bounce']} bounces")
+
+
 def apply(node, name):
     """Apply a named preset as one undo step and return its key."""
     if name not in PRESETS:
@@ -52,7 +67,7 @@ def choose(node):
 
     names = tuple(PRESETS)
     selected = hou.ui.selectFromList(
-        tuple(name.capitalize() for name in names),
-        exclusive=True, title="Cycles Render Preset",
-        message="Replace sampling and bounce settings on the selected node.")
+        tuple(_choice_label(name) for name in names),
+        exclusive=True, clear_on_cancel=True, title="Cycles Render Preset",
+        message=f"Replace final and viewport sampling and bounce settings on {node.path()}.")
     return apply(node, names[selected[0]]) if selected else None

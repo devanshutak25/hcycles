@@ -35,10 +35,13 @@ package and texture paths on every worker.
 Open the **Cycles IPR** Python Panel. Choose a source, then click **Start**.
 
 - **Classic IPR (OBJ)** translates the current /obj snapshot to an anonymous USD
-  stage. Select an OBJ camera. No LOP nodes are created. Supported assigned
+  stage. When the camera field is empty, **Start** looks for a selected OBJ camera
+  first, then the first camera in `/obj` by name. You can create the camera after
+  opening the panel. No LOP nodes are created. Supported assigned
   shaders are translated automatically for rendering. This leaves the material
   networks and assignments in the HIP untouched.
-- **Solaris IPR (LOP)** accepts a LOP path or **Use selected LOP**. Enter a USD
+- **Solaris IPR (LOP)** accepts a LOP path or **Use selected LOP**. With the
+  path empty, **Start** uses the selected LOP. Enter a USD
   camera path, or leave it empty to use the render settings camera or first camera. The panel copies
   the composed stage on refresh. Large scenes can take time to flatten.
 - **Classic standalone** keeps the XML worker available. Each changed

@@ -48,9 +48,14 @@ def _summary(results, target, analyze):
     noun = "material" if len(results) == 1 else "materials"
     text = f"{verb} {complete} of {len(results)} {noun}."
     if not results:
-        text = "No materials found."
+        text = "No materials found. Select a material shader, a builder or a Material Library."
     elif analyze:
         text += " No changes were made."
+        limited = sum(r.report.get("status") in ("partial", "with limitations", "unsupported", "invalid")
+                      for r in results)
+        if limited:
+            noun = "material" if limited == 1 else "materials"
+            text += f"\n{limited} {noun} with compatibility warnings. Review Details before converting."
     else:
         text += f" Target: {_TARGETS[target]}."
         if complete < len(results) or any(result.message for result in results):
@@ -58,10 +63,27 @@ def _summary(results, target, analyze):
     return text, "\n\n".join(details)
 
 
+def _confirm_scene(ui, sources, target, assign):
+    from . import api
+
+    preview = api.convert_sources(sources, target=target, analyze=True)
+    if not preview:
+        ui.displayMessage("No materials found in the scene. Check the shader connections "
+                          "in /mat or your Material Library.", title=_TITLE)
+        return False
+    summary, details = _summary(preview, target, True)
+    action = "Update material assignments." if assign else "Keep existing assignments."
+    message = (f"{summary}\nConvert all scene materials to {_TARGETS[target]}?\n"
+               f"Keep original materials. {action}")
+    return ui.displayMessage(message, title="Preview Scene Conversion", details=details,
+                             buttons=("Convert", "Cancel"), default_choice=1,
+                             close_choice=1) == 0
+
+
 def run(node, target="both", *, analyze=False, scene=False, options=False):
     """Dispatch one batch. The API owns undo grouping and source discovery."""
     import hou
-    from . import api
+    from . import api, discovery
 
     selected = hou.selectedNodes()
     nodes = selected if node in selected else [node]
@@ -72,8 +94,13 @@ def run(node, target="both", *, analyze=False, scene=False, options=False):
             return []
         target, assign = choice
     try:
-        results = api.convert_nodes(api.scene_nodes() if scene else nodes,
-                                    target=target, assign=assign, analyze=analyze)
+        if scene:
+            sources = discovery.sources(api.scene_nodes())
+            if not analyze and not _confirm_scene(hou.ui, sources, target, assign):
+                return []
+            results = api.convert_sources(sources, target=target, assign=assign, analyze=analyze)
+        else:
+            results = api.convert_nodes(nodes, target=target, assign=assign, analyze=analyze)
     except Exception as exc:
         hou.ui.displayMessage(str(exc), title=_TITLE, severity=hou.severityType.Error)
         return []

@@ -155,13 +155,20 @@ def scene_nodes():
 def convert_nodes(nodes, target="both", assign=False, analyze=False, *, engine="auto",
                   check_files=False, bake_dir=None, resolution=512):
     """Build sibling materials as one undoable edit, isolating failures by source."""
+    from . import discovery
+    return convert_sources(discovery.sources(nodes), target, assign, analyze, engine=engine,
+                           check_files=check_files, bake_dir=bake_dir, resolution=resolution)
+
+
+def convert_sources(sources, target="both", assign=False, analyze=False, *, engine="auto",
+                    check_files=False, bake_dir=None, resolution=512):
+    """Convert an already discovered batch so a preview and its write use the same sources."""
     import hou
-    from . import bindings, discovery, procedural
+    from . import bindings, procedural
     targets = _targets(target)
     if assign and len(targets) != 1:
         raise ValueError("Choose one destination for reassignment")
     results = []
-    sources = discovery.sources(nodes)
     with nullcontext() if analyze else hou.undos.group("Convert shader networks"):
         for anchor, raw in sources:
             result = Result(anchor.path())

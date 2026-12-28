@@ -132,6 +132,8 @@ def createInterface():
     class Cameras(QtWidgets.QComboBox):
         def refresh(self):
             path = self.currentText().strip()
+            if not path:
+                path = next((n.path() for n in reversed(hou.selectedNodes()) if is_camera(n)), "")
             self.clear()
             root = hou.node("/obj")
             if root is not None:
@@ -225,7 +227,7 @@ def createInterface():
             stage_row.addWidget(self.pick)
             layout.addLayout(stage_row)
             self.usd_camera = QtWidgets.QLineEdit()
-            self.usd_camera.setPlaceholderText("USD camera path (blank uses first camera)")
+            self.usd_camera.setPlaceholderText("USD camera path (blank uses scene settings or first camera)")
             cameras = QtWidgets.QHBoxLayout()
             cameras.addWidget(QtWidgets.QLabel("Camera"))
             cameras.addWidget(self.camera, 1)
@@ -401,8 +403,12 @@ def createInterface():
                 self.history.live = None
                 self.history.capture.setEnabled(False)
             self.view.source = self.view.display = None
-            self.view.setText("Choose a LOP and press Start" if solaris else
-                              "Select a camera and press Start")
+            if solaris:
+                self.view.setText("Select a LOP in the network editor and press Start")
+            elif not self.camera.currentText().strip():
+                self.view.setText("Create a Camera in /obj, then press Start")
+            else:
+                self.view.setText("Select a camera and press Start")
 
         def choose_world(self, *_):
             path = hou.ui.selectNode(title="Choose a Classic world node")
@@ -674,6 +680,23 @@ def createInterface():
         def start(self):
             if self.controller is not None:
                 return
+            # Resolve late-created cameras before allocating the renderer. Never
+            # replace an explicit path or a linked ROP's camera on the artist.
+            if self.source.currentIndex() == 1:
+                if not self.lop.text().strip():
+                    self.pick_lop()
+                    if not self.lop.text().strip():
+                        return
+            elif self.rop is None:
+                if not self.camera.currentText().strip():
+                    self.camera.refresh()
+                path = self.camera.currentText().strip()
+                if not path or not is_camera(hou.node(path)):
+                    self.status.setText(f"Choose an OBJ camera. {path} is not a camera." if path else
+                                        "Create a Camera in /obj, then press Start.")
+                    self.camera.setFocus()
+                    self.camera.lineEdit().selectAll()
+                    return
             # A background worker holding the Controller must not own a QWidget.
             panel = weakref.proxy(self)
             try:
