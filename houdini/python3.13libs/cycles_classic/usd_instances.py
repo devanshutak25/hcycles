@@ -25,7 +25,7 @@ def _decompose(matrix):
     if np.linalg.det(rotation) < 0:
         rotation[0] *= -1
         scale[0] *= -1
-    quat = Gf.Matrix3d(*rotation.ravel().tolist()).ExtractRotationQuat().GetNormalized()
+    quat = Gf.Matrix3d(*rotation.ravel().tolist()).ExtractRotation().GetQuat().GetNormalized()
     return Gf.Vec3f(*m[3, :3].tolist()), Gf.Quatf(quat), Gf.Vec3f(*scale.tolist())
 
 

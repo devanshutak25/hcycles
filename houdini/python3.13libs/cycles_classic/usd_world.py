@@ -73,6 +73,12 @@ def _parameter(pt, frame):
     values = tuple(p.evalAtFrame(frame) for p in pt)
     if template.tags().get("cycles_units") == "degrees":
         values = tuple(map(math.radians, values))
+    if len(values) == 16:
+        # The HDA creates matrix controls with sixteen zero defaults. Leave
+        # untouched sockets to Cycles, as the Solaris material library does.
+        if values == tuple(template.defaultValue()):
+            return None, None
+        return _T.Matrix4d, Gf.Matrix4d(*values)
     if len(values) == 1:
         return _T.Float, values[0]
     if len(values) == 3:

@@ -44,6 +44,13 @@ def main():
                 assert math.isclose(sky.GetAttribute("inputs:sun_elevation").Get(),
                                     math.radians(angle), abs_tol=1e-6)
             if preset == "gradient":
+                coords = shader(material, "cycles_texture_coordinate")
+                assert not coords.GetAttribute("inputs:ob_tfm")
+                matrix = hou.hmath.buildTranslate((1, 2, 3)).asTuple()
+                net.node("texture_coordinate").parmTuple("ob_tfm").set(matrix)
+                stage, material = snapshot(net)
+                coords = shader(material, "cycles_texture_coordinate")
+                assert tuple(coords.GetAttribute("inputs:ob_tfm").Get()[3]) == (1., 2., 3., 1.)
                 ramp = shader(material, "cycles_rgb_ramp")
                 for field in ("ramp", "ramp_alpha"):
                     assert len(ramp.GetAttribute("inputs:" + field).Get()) == 256

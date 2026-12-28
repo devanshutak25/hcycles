@@ -107,5 +107,39 @@ class Instances(unittest.TestCase):
         self.assertIn("fixture", self.notes[-1])
 
 
+class HoudiniInstances(unittest.TestCase):
+    def test_packed_copy_to_points(self):
+        try:
+            import hou
+        except ImportError:
+            self.skipTest("Requires hython")
+        from cycles_classic import usd_scene
+
+        obj = hou.node("/obj").createNode("geo")
+        self.addCleanup(obj.destroy)
+        pack = obj.createNode("pack")
+        pack.setInput(0, obj.createNode("box"))
+        line = obj.createNode("line")
+        line.parm("points").set(3)
+        line.parmTuple("dir").set((0., 1., 0.))
+        line.parm("dist").set(1.)
+        copy = obj.createNode("copytopoints")
+        copy.setInput(0, pack)
+        copy.setInput(1, line)
+        copy.setRenderFlag(True)
+        copy.setDisplayFlag(True)
+        stage = Usd.Stage.CreateInMemory()
+        notes = []
+        usd_scene._geometry(stage, obj, None, 1, notes)
+        self.assertEqual(notes, [])
+        pi = UsdGeom.PointInstancer.Get(stage, "/Objects" + obj.path() + "/instances")
+        self.assertTrue(pi)
+        self.assertEqual(len(pi.GetPrototypesRel().GetTargets()), 1)
+        self.assertEqual(list(pi.GetProtoIndicesAttr().Get()), [0, 0, 0])
+        np.testing.assert_allclose(np.asarray(pi.GetPositionsAttr().Get()),
+                                   [[0., 0., 0.], [0., .5, 0.], [0., 1., 0.]])
+        self.assertEqual(sum(p.IsA(UsdGeom.Mesh) for p in stage.Traverse()), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
