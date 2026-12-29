@@ -16,6 +16,7 @@ import hou
 from pxr import Sdf, Tf, Usd, UsdGeom, UsdLux, UsdRender
 
 import cycles_lpe
+from cycles_beauty import ensure_float_beauty
 from cycles_lightmix import LIGHT_GROUP_ATTRS, OBJECT_GROUP_ATTRS, LightGroups
 
 # The AOV toggles, in Karma's sections (Karma Render Settings LOP, Image Output > AOVs) with Karma's
@@ -394,6 +395,7 @@ def author(node):
     top = node.parent()
     stage = node.editableStage()
     vars_path = top.evalParm("rendervarsparentprimpath")
+    ensure_float_beauty(stage.GetPrimAtPath(vars_path + "/beauty"))
     product = UsdRender.Product(stage.GetPrimAtPath(
         top.evalParm("renderproductsparentprimpath") + "/renderproduct"))
     ordered_vars = product.GetOrderedVarsRel()

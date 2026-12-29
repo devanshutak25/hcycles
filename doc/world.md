@@ -188,6 +188,10 @@ If the sun contains infinite pixels, render the beauty pass again with 32-bit fl
 storage. This keeps the original lighting and exposure. Converting a half-float EXR
 afterward cannot recover lost values.
 
+Cycles Render Settings and Classic Hydra request 32-bit storage for their generated
+RGBA beauty passes. The driver format is filled in only when absent, so an explicit
+half-float format still needs to be changed before rendering.
+
 For a custom RGBA beauty RenderVar in Solaris, set these attributes on the RenderVar.
 They apply to file output. The IPR framebuffer has its own precision.
 

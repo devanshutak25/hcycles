@@ -17,6 +17,7 @@ for lobe in ("diffuse", "glossy", "transmission"):
 
 def _settings(stage, camera, image, options):
     from pxr import Gf, Sdf, Tf, UsdRender
+    from cycles_beauty import ensure_float_beauty
 
     settings = UsdRender.Settings.Define(stage, "/Render/Settings")
     stage.SetMetadata("renderSettingsPrimPath", str(settings.GetPath()))
@@ -62,6 +63,8 @@ def _settings(stage, camera, image, options):
     for name in options["passes"]:
         if name == "albedo":
             add_var(name, "CDA", PASSES[name], "lpe")
+        elif name == "color":
+            ensure_float_beauty(add_var(name, name, PASSES[name]))
         else:
             add_var(name, name, PASSES[name])
 
