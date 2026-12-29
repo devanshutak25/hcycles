@@ -41,6 +41,13 @@ class CopTests(unittest.TestCase):
         self.assertEqual(Path(first).read_bytes(), b"first")
         self.assertEqual(Path(second).read_bytes(), b"edited")
 
+    def test_legacy_hom_integer_frame_range(self):
+        with cop_textures.job_directory(self.root):
+            cop_textures.resolve("op:/img/out", 2.0)
+            self.assertTrue(all(type(f) is int for f in self.node.frames))
+            with self.assertRaisesRegex(ValueError, "whole frame"):
+                cop_textures.resolve("op:/img/out", 2.5)
+
     def test_material_plan_and_xml(self):
         plan = materials.Plan()
         key = plan.add("image_texture", "map", filename="op:/img/out")

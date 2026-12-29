@@ -36,6 +36,9 @@ def solaris_stage(node, camera):
         camera = next((str(p.GetPath()) for p in stage.Traverse() if p.IsA(UsdGeom.Camera)), "")
     if not camera or not UsdGeom.Camera.Get(stage, camera):
         raise ValueError("Enter a USD camera path on this stage.")
+    import hou
+    from .cop_textures import bake_preview_inputs
+    bake_preview_inputs(stage, hou.frame())
     return stage, camera, width, height
 
 

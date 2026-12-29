@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Cook Classic op: image references on the Houdini thread before export."""
+"""Cook op: image references on the Houdini thread before export or preview."""
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import lru_cache
@@ -68,6 +68,11 @@ def _write_layer(hou, layer, image, directory):
 
 def _cook(hou, node, frame, scratch, directory):
     if isinstance(node, hou.Cop2Node):
+        # hou.frame() returns float even on whole frames. The COP2 HOM
+        # binding accepts only a sequence of integers.
+        if not float(frame).is_integer():
+            raise ValueError("Legacy COP2 requires a whole frame")
+        frame = int(frame)
         node.saveImage(scratch.as_posix(), (frame, frame))
         with scratch.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -114,3 +119,39 @@ def resolve(path, frame):
             return target.as_posix()
     except (hou.Error, OSError, ImportError, ValueError, RuntimeError, TypeError) as exc:
         raise ValueError(f"Cannot resolve {path} at frame {frame}: {exc}") from exc
+
+
+def bake_preview_inputs(stage, frame):
+    """Bake the current frame on a detached Solaris preview, never the source LOP."""
+    from pxr import Sdf
+
+    # Only inspect shading inputs. Geometry and volume assets can also use
+    # Houdini's op: scheme, but their sources are not necessarily images.
+    baked = {}
+    for prim in stage.Traverse():
+        if prim.GetTypeName() not in ("Shader", "NodeGraph", "Material", "DomeLight",
+                                      "DomeLight_1", "RectLight"):
+            continue
+        for attr in prim.GetAuthoredAttributes():
+            if not attr.GetName().startswith("inputs:"):
+                continue
+            kind = attr.GetTypeName()
+            if kind == Sdf.ValueTypeNames.String and attr.GetBaseName() not in ("file", "filename"):
+                continue
+            if kind not in (Sdf.ValueTypeNames.Asset, Sdf.ValueTypeNames.String):
+                continue
+            value = attr.Get(frame)
+            path = value.path if isinstance(value, Sdf.AssetPath) else value
+            if not path or not path.startswith("op:"):
+                continue
+            if path not in baked:
+                baked[path] = resolve(path, frame)
+            result = baked[path]
+            if kind == Sdf.ValueTypeNames.Asset:
+                result = Sdf.AssetPath(result)
+            # Preserve all other time samples. Default-only values should
+            # stay visible to readers that query the default time code.
+            if attr.GetNumTimeSamples():
+                attr.Set(result, frame)
+            else:
+                attr.Set(result)
