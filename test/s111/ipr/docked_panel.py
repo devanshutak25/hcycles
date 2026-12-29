@@ -2,6 +2,7 @@
 """Run from uiready.py in a disposable Houdini GUI with an empty scene.
 
 Set CYCLES_IPR_TEST_LOG to a new file in a private test directory.
+Set CYCLES_IPR_TEST_PACKED=1 to time snapshots with 1,000 packed copies.
 The launcher owns the process. Only a PASS line indicates success.
 """
 import os
@@ -50,8 +51,33 @@ def steps():
     cam.setParms(dict(tz=4, resx=160, resy=120))
     geo = obj.createNode("geo")
     box = geo.createNode("box")
-    box.setDisplayFlag(True)
-    box.setRenderFlag(True)
+    packed = os.environ.get("CYCLES_IPR_TEST_PACKED") == "1"
+    output = box
+    if packed:
+        pack = geo.createNode("pack")
+        pack.setInput(0, box)
+        line = geo.createNode("line")
+        line.parm("points").set(1000)
+        line.parmTuple("dir").set((1., 0., 0.))
+        line.parm("dist").set(3000.)
+        output = geo.createNode("copytopoints")
+        output.setInput(0, pack)
+        output.setInput(1, line)
+        snapshot = panel.stage_snapshot
+        scans = []
+
+        def timed_snapshot():
+            started = monotonic()
+            data = snapshot()
+            scans.append(round(1000 * (monotonic() - started), 2))
+            log(("snapshot_ms", scans[-1]))
+            instances = data[0].GetPrimAtPath("/Objects" + geo.path() + "/instances")
+            assert len(instances.GetAttribute("protoIndices").Get()) == 1000
+            return data
+
+        panel.stage_snapshot = timed_snapshot
+    output.setDisplayFlag(True)
+    output.setRenderFlag(True)
     key = obj.createNode("hlight")
     key.setParms(dict(tx=1, ty=2, tz=3, light_intensity=30))
     log((panel.display.currentText(), panel.ocio_view.currentText(), panel.config_error))
@@ -79,6 +105,17 @@ def steps():
         center = image[60, 80]
         log((panel.status.text(), panel.color_note.text(), center.tolist()))
         assert center[3] > .99 and bool(center[0] > 0) == bool(value)
+
+    if packed:
+        for x in (-3, 0):
+            cam.parm("tx").set(x)
+            yield from wait_for(new_frame, f"camera x {x}")
+            image = panel.linear_frame
+            log(("camera", x, image[60, 80].tolist(), panel.fast_scan))
+            assert bool(image[60, 80, 0] > 0) == (x == 0)
+        count = len(scans)
+        yield 650
+        assert len(scans) == count, "Idle panel exported the scene again"
 
     assert panel.cpu is not None
     old = panel.view.display.cacheKey()

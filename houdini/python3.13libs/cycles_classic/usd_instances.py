@@ -9,24 +9,33 @@ from pxr import Gf, Sdf, Tf, UsdGeom
 from . import lights, mesh, special
 
 
-def _decompose(matrix):
+def _decompose(matrices):
     # Houdini and USD use row vectors. fullTransform already includes P,
     # pivot, orient and scale. Keep the OBJ matrix on the instancer itself.
-    m = np.asarray(matrix.asTuple(), dtype=np.float64).reshape(4, 4)
-    if not np.isfinite(m).all() or not np.array_equal(m[:, 3], [0, 0, 0, 1]):
+    m = np.asarray([matrix.asTuple() for matrix in matrices], dtype=np.float64).reshape(-1, 4, 4)
+    if not np.isfinite(m).all() or not (m[:, :, 3] == [0, 0, 0, 1]).all():
         raise ValueError("invalid affine transform")
-    axes = m[:3, :3]
-    scale = np.linalg.norm(axes, axis=1)
-    if np.any(scale < 1e-12) or max(scale.max(), np.abs(m[3, :3]).max()) > np.finfo(np.float32).max:
+    axes, positions = m[:, :3, :3], m[:, 3, :3]
+    scale = np.linalg.norm(axes, axis=2)
+    limit = np.finfo(np.float32).max
+    if (scale < 1e-12).any() or (scale > limit).any() or (np.abs(positions) > limit).any():
         raise ValueError("singular or out-of-range transform")
-    rotation = axes / scale[:, None]
-    if not np.allclose(rotation @ rotation.T, np.eye(3), atol=1e-6, rtol=0):
+    rotation = axes / scale[:, :, None]
+    if not np.allclose(rotation @ rotation.transpose(0, 2, 1), np.eye(3), atol=1e-6, rtol=0):
         raise ValueError("sheared packed transform")
-    if np.linalg.det(rotation) < 0:
-        rotation[0] *= -1
-        scale[0] *= -1
-    quat = Gf.Matrix3d(*rotation.ravel().tolist()).ExtractRotation().GetQuat().GetNormalized()
-    return Gf.Vec3f(*m[3, :3].tolist()), Gf.Quatf(quat), Gf.Vec3f(*scale.tolist())
+    mirrored = np.linalg.det(rotation) < 0
+    rotation[mirrored, 0] *= -1
+    scale[mirrored, 0] *= -1
+
+    transforms = []
+    previous = None
+    for pos, rot, size in zip(positions.tolist(), rotation.reshape(-1, 9).tolist(), scale.tolist()):
+        # Copy to Points often changes only position. Reuse exact rotations within this batch.
+        if rot != previous:
+            quat = Gf.Quatf(Gf.Matrix3d(*rot).ExtractRotation().GetQuat().GetNormalized())
+            previous = rot
+        transforms.append((Gf.Vec3f(*pos), quat, Gf.Vec3f(*size)))
+    return transforms
 
 
 def _prototype(hou, prim, base, default, override):
@@ -102,7 +111,6 @@ def author(stage, obj, frame, obj_path, bind, warnings):
         for prim in packs:
             point = prim.vertex(0).point()
             override = mesh._material(prim, prim_attr, base) or mesh._material(point, point_attr, base)
-            transforms.append(_decompose(prim.fullTransform()))
             copies.append((prim, point))
             # A geometry ID is local to this cook. Without one compare the
             # actual exported groups, never a name, topology count or bounds.
@@ -117,6 +125,12 @@ def author(stage, obj, frame, obj_path, bind, warnings):
             indices.append(prototypes.setdefault(groups, len(prototypes)))
         if len(prototypes) == len(copies):
             return False
+
+        # Bound temporary matrix storage even for large scatters. Validate all
+        # copies before creating USD prims so a bad batch can still fall back.
+        batch = 1024
+        for start in range(0, len(packs), batch):
+            transforms.extend(_decompose(p.fullTransform() for p in packs[start:start + batch]))
 
         created = True
         instancer = UsdGeom.PointInstancer.Define(stage, path)
