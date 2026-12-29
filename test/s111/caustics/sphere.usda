@@ -1,0 +1,101 @@
+#usda 1.0
+(
+    metersPerUnit = 1
+    upAxis = "Y"
+    renderSettingsPrimPath = "/Render/settings"
+)
+
+def Scope "M"
+{
+    def Material "white"
+    {
+        token outputs:cycles:surface.connect = </M/white/s.outputs:bsdf>
+        def Shader "s"
+        {
+            uniform token info:id = "cycles_diffuse_bsdf"
+            color3f inputs:color = (0.8, 0.8, 0.8)
+            token outputs:bsdf
+        }
+    }
+    def Material "glass"
+    {
+        token outputs:cycles:surface.connect = </M/glass/s.outputs:bsdf>
+        def Shader "s"
+        {
+            uniform token info:id = "cycles_glass_bsdf"
+            color3f inputs:color = (1.0, 1.0, 1.0)
+            float inputs:roughness = 0.0
+            float inputs:ior = 1.5
+            token outputs:bsdf
+        }
+    }
+}
+def Mesh "floor" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    rel material:binding = </M/white>
+    int[] faceVertexCounts = [4]
+    int[] faceVertexIndices = [0, 1, 2, 3]
+    point3f[] points = [(-6, 0, -6), (-6, 0, 6), (8, 0, 6), (8, 0, -6)]
+    uniform token subdivisionScheme = "none"
+    bool primvars:cycles:object:is_caustics_receiver = 1 (
+        interpolation = "constant"
+    )
+}
+def Sphere "ball" (
+    prepend apiSchemas = ["MaterialBindingAPI"]
+)
+{
+    rel material:binding = </M/glass>
+    double radius = 1
+    double3 xformOp:translate = (0, 2.5, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    bool primvars:cycles:object:is_caustics_caster = 1 (
+        interpolation = "constant"
+    )
+}
+def RectLight "sun"
+{
+    float inputs:intensity = 8
+    float inputs:width = 1.5
+    float inputs:height = 1.5
+    bool inputs:cycles:light:use_caustics = 1
+    double3 xformOp:translate = (-1.743, 4.243, 0)
+    float3 xformOp:rotateXYZ = (-90, 0, 45)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+}
+def Camera "cam"
+{
+    token projection = "orthographic"
+    float horizontalAperture = 80
+    float verticalAperture = 70
+    float2 clippingRange = (0.1, 1000)
+    double3 xformOp:translate = (1.5, 10, 0)
+    float3 xformOp:rotateXYZ = (-90, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+}
+def Scope "Render"
+{
+    def RenderSettings "settings"
+    {
+        rel camera = </cam>
+        int2 resolution = (128, 112)
+        int cycles:samples = 1024
+        bool cycles:integrator:use_adaptive_sampling = 0
+        bool cycles:integrator:use_denoise = 0
+        int cycles:integrator:max_bounce = 12
+        int cycles:integrator:max_glossy_bounce = 12
+        int cycles:integrator:max_transmission_bounce = 12
+        int cycles:integrator:transparent_max_bounce = 64
+        int cycles:integrator:max_volume_bounce = 8
+        int karma:global:samplesperpixel = 1024
+        int karma:global:pathtracedsamples = 1024
+        int karma:object:reflectlimit = 12
+        int karma:object:refractlimit = 12
+        int karma:object:volumelimit = 8
+        float cycles:integrator:sample_clamp_direct = 0
+        float cycles:integrator:sample_clamp_indirect = 0
+        float cycles:integrator:filter_glossy = 0
+    }
+}
