@@ -31,7 +31,12 @@ struct ManifoldVertex {
   int object = 7, prim = 0, shader = 0;
   struct { float x, y; } uv = {};
 };
-struct LightSample { float P = 3, D = 1, eval_fac = 1, pdf = 1; int object = 8, prim = 0; };
+constexpr int LIGHT_AREA = 2;
+constexpr float M_2PI_F = 6.283185307f;
+struct LightSample {
+  float P = 3, D = 1, eval_fac = 1, pdf = 1, pdf_selection = 1;
+  int object = 8, prim = 0, type = 0;
+};
 struct Ray {
   struct { int light_object, light_prim, object, prim; } self;
   float tmin, tmax, time, P, D, dP, dD;

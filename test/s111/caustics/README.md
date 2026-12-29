@@ -82,6 +82,33 @@ The interval bug requires another object in a tentative projection. The two
 isolated fixtures have no intervening mesh between the floor and the glass.
 The interval fix alone is not expected to resolve #313.
 
+## S113 CPU controls for #313
+
+Run `python -I -B chain.py /path/to/cycles` and `python -I -B retry.py /path/to/cycles`
+from [the S113 glass directory](../../s113/glass). The host tests cover the
+sampled path class, direct-light suppression, retry eligibility, a single
+fallback after a failed solve, and the angular guard across different world
+scales and light-selection probabilities. They use deterministic intersections
+and solver results. The render comparison below checks actual convergence.
+
+Houdini 22.0.508, CPU AVX2, same 1,024-sample fixtures and receiver region
+as above. Each ratio uses the unflagged reference. MAE is mean absolute
+error in the receiver region, averaged in linear RGB.
+
+| Shape | S112 ratio | Path culling fix | With retry and guard | MAE before / after retry and guard |
+| --- | ---: | ---: | ---: | ---: |
+| Sphere | 0.7577 | 0.7590 | 0.8200 | 0.04528 / 0.03717 |
+| Cylinder | 0.4432 | 0.5226 | 0.6956 | 0.03932 / 0.02651 |
+
+A glass reflection breaks the refractive chain, so path tracing can contribute
+after internal reflection. A failed straight seed through a curved side and
+flat end can retry once across the side. The receiver and emitter sample stay
+fixed, and only one solution can contribute. The finite-area guard limits
+the solid-angle weight at 8π before selection weighting. Existing Newton
+tolerances still depend on world scale. The cylinder took 42.7 s with both
+changes versus 27.1 s with the culling fix alone in this single run. Both
+fixtures still lose energy. These are diagnostics, not new pass thresholds.
+
 ## Strict visibility comparison
 
 Houdini 22.0.508, four CPU threads, S96 vs pre-fix S111, two 560 × 140

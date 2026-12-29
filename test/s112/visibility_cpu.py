@@ -7,6 +7,13 @@ in both child environments. Pass the four directories in this order:
 
     python visibility_cpu.py ref_default new_default ref_noavx2 new_noavx2
 
+Optionally append --precise ref_precise new_precise for another matched pair
+with AVX2 enabled. On MSVC configure both builds with -DWITH_CYCLES_AVX2_PRECISE=ON.
+On older revisions replace /fp:fast with /fp:precise only for kernel_avx2.cpp.
+Keep the host, scene, samples and thread count fixed.
+The precise pair tests sensitivity to arithmetic optimizations independently
+of the fallback architecture.
+
 Compare builds within each CPU mode. Changing modes can change the reference
 itself. A clean fallback identifies a dispatch-sensitive difference but never
 waives a failure in the default kernels. No reference data is written.
@@ -60,9 +67,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("ref_default", "new_default", "ref_noavx2", "new_noavx2"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--precise", nargs=2, type=Path, metavar=("REF", "NEW"),
+                        help="additional AVX2 pair built with precise arithmetic")
     args = parser.parse_args()
-    if len({path.resolve() for path in vars(args).values()}) != 4:
-        parser.error("four separate render directories required")
+    paths = [args.ref_default, args.new_default, args.ref_noavx2, args.new_noavx2]
+    paths.extend(args.precise or [])
+    if len({path.resolve() for path in paths}) != len(paths):
+        parser.error("each render requires a separate directory")
     baseline = load_pair(args.ref_default)
     fallback = load_pair(args.ref_noavx2)
     if np.array_equal(baseline, fallback):
@@ -71,7 +82,15 @@ def main():
     fallback_ok = compare("no AVX2", fallback, load_pair(args.new_noavx2))
     if fallback_ok and not default_ok:
         print("Default CPU drift isolated to the AVX2-enabled run.")
-    return int(not (default_ok and fallback_ok))
+    precise_ok = True
+    if args.precise:
+        reference, candidate = map(load_pair, args.precise)
+        if np.array_equal(reference, baseline) or np.array_equal(reference, fallback):
+            parser.error("no distinct precise reference, check AVX2 flags and loaded kernel")
+        precise_ok = compare("precise AVX2", reference, candidate)
+        if precise_ok and fallback_ok and not default_ok:
+            print("Drift disappears with precise arithmetic. Default comparison still fails.")
+    return int(not (default_ok and fallback_ok and precise_ok))
 
 
 if __name__ == "__main__":
