@@ -10,7 +10,7 @@ Render Settings LOPs).
 This documentation is written for Houdini artists first. Developers who want to build the plugin
 or change it will find the internals in [developers.md](developers.md).
 
-For the private Windows build, see the [S111 artist guide and validation notes](s111.md).
+For the private Windows build, see the [S112 update](s112.md) and [first render guide](s111.md#first-frame).
 
 See [Cycles Classic](classic.md) for direct OBJ rendering, [material conversion](conversion.md)
 for other shader networks and [Substance archives](substance.md) for procedural textures.
