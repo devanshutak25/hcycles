@@ -19,10 +19,9 @@ def image(path):
     return rgb
 
 
-def measure(marked, reference):
+def measure(marked, reference, window=np.s_[36:76, 60:110]):
     if np.array_equal(marked, reference):
         raise ValueError("Identical renders. Check caster, receiver and light flags.")
-    window = np.s_[36:76, 60:110]
     if reference[window].mean() <= 0 or reference.mean() <= 0:
         raise ValueError("Unlit reference")
     return marked[window].mean() / reference[window].mean(), marked.mean() / reference.mean()
@@ -33,5 +32,11 @@ if __name__ == "__main__":
     parser.add_argument("marked")
     parser.add_argument("reference")
     args = parser.parse_args()
-    receiver, full = measure(image(args.marked), image(args.reference))
+    marked, reference = image(args.marked), image(args.reference)
+    receiver, full = measure(marked, reference)
     print(f"Receiver ratio {receiver:.5f}, full image ratio {full:.5f}")
+    # The line through the light and caster centers hits the floor at x=2.5,
+    # exactly between columns 79 and 80 in these orthographic fixtures.
+    for side, columns in (("Caster side", slice(60, 80)), ("Far side", slice(80, 110))):
+        ratio, _ = measure(marked, reference, np.s_[36:76, columns])
+        print(f"{side} receiver ratio {ratio:.5f}")

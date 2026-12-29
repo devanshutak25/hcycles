@@ -5,7 +5,22 @@ The harness compiles the actual contribution function with scalar geometry and
 stubbed renderer calls. It checks what the interface shader sees and what the
 caller gets back on every exit. The original cebe7692b leaked bounce counts on
 a singular transfer, a wrong object at either interface and an early hit on the
-second segment. These controls do not validate the solver or GPU execution.
+second segment. The two projection controls also run the actual Newton loop
+with stubbed constraints and intersections. Both failed at 8ebb3e005. After
+skipping a temporary obstruction two units from the ray origin, the next
+projection must still find a surface 0.51 units from a new origin or a
+1.95-unit hit on a damped retry. Resetting the minimum ray distance for each
+projection fixes both cases. Final visibility checks are unchanged. These
+controls do not validate optical convergence or GPU execution.
+
+The area-light checks exercise the actual receiver, light update and spread
+functions with stubbed position sampling and a simulated cache miss. For a
+receiver density of 2 per steradian (already including 0.25 light selection),
+a distance of 5 and a cosine of 0.8, the expected area density is 0.064 at
+both tested final vertices. The emitted radiance still responds to the new
+direction. The test also checks that retrying after a cache miss starts from a
+fresh light sample and only writes the shadow slot once. The host harness does
+not run the device cache or the rectangle position sampler.
 
 ## Reproduce the energy measurement
 
@@ -50,6 +65,22 @@ unchanged. Test missing solutions and clipping independently before changing
 either. In the separate two-interface slab control on the original CPU build,
 the beam ratio was 0.94286–0.94466 across tilts of 0, 0.25, 1 and 5 degrees
 with both a delta sun and a 0.1 degree sun (16 × 16, 32 samples, float EXR).
+
+### Localizing the deficit
+
+The line through the light and caster centers hits the floor at x = 2.5.
+Splitting the receiver there shows that a uniform multiplier would overcorrect
+the far side. These measurements reuse the S111 fixed CPU and OptiX images
+above, before the projection interval fix.
+
+| Geometry | Columns 60–79 CPU / OptiX | Columns 80–109 CPU / OptiX |
+| --- | --- | --- |
+| Sphere | 0.57425 / 0.57433 | 0.76155 / 0.76155 |
+| Cylinder | 0.21005 / 0.21004 | 0.62435 / 0.62441 |
+
+The interval bug requires another object in a tentative projection. The two
+isolated fixtures have no intervening mesh between the floor and the glass.
+The interval fix alone is not expected to resolve #313.
 
 ## Strict visibility comparison
 

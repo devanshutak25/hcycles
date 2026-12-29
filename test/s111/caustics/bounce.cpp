@@ -64,7 +64,7 @@ bool mnee_compute_transfer_matrix(ShaderData *, LightSample *, bool, int, Manifo
   *transfer = *dh = 1;
   return test.event != Singular;
 }
-bool scene_intersect(int, Ray *ray, int, Intersection *hit) {
+bool scene_intersect(int, const Ray *ray, int, Intersection *hit) {
   const int vi = probes++;
   *hit = {7, 0, ray->tmax};
   if (vi == test.vertex && test.event == WrongObject) hit->object = 42;
@@ -82,6 +82,8 @@ ShaderClosure *mnee_refractive_closure(ShaderData *) {
 }
 
 #include "contribution.h"
+#include "projection.h"
+#include "area_pdf.h"
 
 int main() {
   const Case cases[] = {
@@ -116,5 +118,7 @@ int main() {
     }
   }
   std::printf("MNEE bounce counters: %zu cases, %d failed\n", sizeof(cases) / sizeof(Case), failed);
+  failed += projection::run();
+  failed += area_pdf::run();
   return failed != 0;
 }
