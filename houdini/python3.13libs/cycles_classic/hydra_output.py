@@ -132,10 +132,13 @@ def prepare(root, camera, image, frame, **options):
 def _run(cmd, image, cancel):
     worker._check_cancel(cancel)
     with (image.parent / "husk.log").open("w+b") as log:
-        code = worker._run(cmd, log, log, cancel)
+        code = worker._run(cmd, log, log, cancel, husk=True)
         worker._check_cancel(cancel)
-        if code or image.is_symlink() or not image.is_file() or not image.stat().st_size:
-            raise RuntimeError(f"Classic Hydra failed ({code}) for {image}\n{worker._tail(log)}")
+        reason = worker._failure_reason(code, image)
+        if reason:
+            raise RuntimeError(
+                f"Classic Hydra failed for {image}: {reason}\n{worker._tail(log)}".rstrip()
+            )
 
 
 def render(root, camera, output, frame, **options):

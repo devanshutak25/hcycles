@@ -131,3 +131,16 @@ print(path)
   frame. The standalone XML path has different feature coverage from Solaris.
   Use the [Solaris workflow](quickstart.md) for USD render products and
   delegate-specific settings.
+
+## When a render fails
+
+- **Classic Hydra** launches Houdini’s `husk`. If it cannot start, check that
+  `HFS` points to the running Houdini installation and that its `bin` folder
+  contains `husk`. The standalone executable setting does not control Hydra.
+- **Standalone** uses `HCYCLES_STANDALONE`. Check the executable and its runtime
+  libraries on the machine running the job.
+- If the process starts but fails, keep the exit code and the last log lines.
+  A missing or empty image after a successful process exit is reported separately.
+- For an OptiX OSL group data limit error, find the named material in the log.
+  Simplify that shader, use CPU OSL, or use SVM if the graph supports it.
+  Test a small frame before resuming a sequence.

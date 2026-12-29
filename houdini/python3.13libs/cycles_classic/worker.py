@@ -43,16 +43,30 @@ def _tail(log):
     return log.read().decode("utf-8", errors="replace").replace("\r", "\n").strip()
 
 
-def _run(command, stdout, stderr, cancel):
+def _failure_reason(status, image, writer_failed=False):
+    if status:
+        return f"exit code {status} (0x{status & 0xffffffff:08X})"
+    if writer_failed:
+        return "image writer failed"
+    if image.is_symlink():
+        return "unexpected symbolic link in place of image"
+    if not image.is_file() or not image.stat().st_size:
+        return "missing or empty image"
+    return None
+
+
+def _run(command, stdout, stderr, cancel, *, husk=False):
     try:
         process = subprocess.Popen(
             command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except OSError as exc:
+        renderer = "Classic Hydra husk" if husk else "HCycles standalone"
+        setting = "HFS" if husk else "HCYCLES_STANDALONE"
         raise RuntimeError(
-            f"Cannot start HCycles standalone {command[0]!r}. "
-            f"Check HCYCLES_STANDALONE and renderer dependencies. {exc}"
+            f"Cannot start {renderer} {command[0]!r}. "
+            f"Check {setting} and renderer dependencies. {exc}"
         ) from exc
 
     try:
@@ -118,13 +132,7 @@ def render(xml, output, **options):
             tail = f"{_tail(stdout)}\n{_tail(stderr)}".strip()
 
         _check_cancel(cancel)
-        reason = None
-        if status:
-            reason = f"exit code {status} (0x{status & 0xffffffff:08X})"
-        elif writer_failed:
-            reason = "image writer failed"
-        elif staged.is_symlink() or not staged.is_file() or not staged.stat().st_size:
-            reason = "missing or empty image"
+        reason = _failure_reason(status, staged, writer_failed)
         if reason:
             raise RuntimeError(f"HCycles {executable} rendering {target}: {reason}\n{tail}".rstrip())
 
