@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """Single-threaded fake HOM tests. No worker or host is started."""
 
+import gc
 import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from weakref import ref
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "houdini/python3.13libs"))
 from cycles_classic import ipr, scene, camera, lights
@@ -158,6 +160,26 @@ class EventsTest(unittest.TestCase):
         self.obj.callbacks.clear()
         events.close()
         self.assert_clean()
+
+    def test_closed_events_release_scene_without_cyclic_collection(self):
+        # Holding a geometry tracker for a late export must not pin the viewer
+        # or the scene roots. Keep collection off to expose ownership cycles.
+        enabled = gc.isenabled()
+        gc.disable()
+        try:
+            events = SceneEvents(self.hou, [self.root], lambda: "scene", complete=True)
+            tracker = events.tracker
+            owner = ref(events)
+            self.assertIsNotNone(events.revision())
+            self.assertIsNotNone(tracker.revision(self.obj, 1))
+            events.close()
+            del events
+            self.assertIsNone(owner())
+            self.assertIsNone(tracker.revision(self.obj, 1))
+            self.assert_clean()
+        finally:
+            if enabled:
+                gc.enable()
 
     def test_failed_lookup_and_resubscription(self):
         events = self.adapter()

@@ -28,7 +28,16 @@ class SceneEvents:
         self._active = False
         self._epoch = object()
         self._current = None
-        self.tracker = GeometryTracker(self._geometry_revision)
+        # A bound method would keep the watcher, its context and the network
+        # roots alive through the tracker even after the session closes.
+        owner = ref(self)
+
+        def geometry_revision(obj, frame):
+            events = owner()
+            current = events._current if events is not None else None
+            return current if current is not None and current[1] == frame else None
+
+        self.tracker = GeometryTracker(geometry_revision)
         if complete is True and self._roots:
             self._subscribe()
 
@@ -107,11 +116,6 @@ class SceneEvents:
                 # Keep polling the original snapshot even if token lookup fails.
                 pass
         self.invalidate()
-        return None
-
-    def _geometry_revision(self, obj, frame):
-        if self._current is not None and self._current[1] == frame:
-            return self._current
         return None
 
     def close(self):
