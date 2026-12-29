@@ -204,5 +204,8 @@ def convert_sources(sources, target="both", assign=False, analyze=False, *, engi
             mapping = {r.source: r.materials[target].path() for r in results if r.materials}
             warnings = bindings.reassign(mapping) if mapping else []
             if warnings:
-                results[0].message += "\n" + "\n".join(warnings)
+                # Reassignment scans the entire scene once. Keep these batch notes
+                # separate from shader compatibility and out of material comments.
+                results[0].report["assignment_warnings"] = warnings
+                results[0].message += "\n\nScene assignment warnings\n" + "\n".join(warnings)
     return results

@@ -28,6 +28,17 @@ A copied material needs an assignment before it changes the rendered surface.
    source paths and compatibility warnings. **Cancel** leaves the scene unchanged.
    **Convert** creates the copies in one undo step.
 
+A successful conversion means the requested builders were created. The dialog
+shows how many materials have **compatibility warnings** and lists **scene
+assignment warnings** separately. Open **Details** to find the affected node or parameter. If a locked
+Geometry object still renders the old material, check its Material parameter
+and assign the new builder there when editable.
+
+Automatic reassignment updates exact, static Houdini material references.
+Animated parameters, expressions, patterns and locked assignments can stay on
+the source. In Solaris, check the Material Library node selector and the USD
+material path separately. The Houdini command leaves USD prim bindings intact.
+
 The **Convert Materials → Convert with Original Converter** action uses the original converter
 for Principled Shader and MaterialX materials.
 

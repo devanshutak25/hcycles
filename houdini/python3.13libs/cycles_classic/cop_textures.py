@@ -28,7 +28,7 @@ def job_directory(directory):
         _job.reset(token)
 
 
-def _write_layer(hou, layer, filename):
+def _write_layer(hou, layer, image, directory):
     import numpy as np
     import OpenImageIO as oiio
 
@@ -43,22 +43,35 @@ def _write_layer(hou, layer, filename):
         pixels = np.repeat(pixels, 3, axis=2)
     elif channels == 2:
         pixels = np.dstack((pixels, np.zeros((height, width), dtype=np.float32)))
+    # EXR DateTime varies between writes. Hash the actual float buffer and
+    # layout before encoding, so an unchanged cook needs no disk write.
+    pixels = np.ascontiguousarray(pixels)
+    digest = hashlib.sha256(f"cop-f32-v1:{pixels.shape}:".encode("ascii"))
+    digest.update(pixels)
+    target = directory / (digest.hexdigest() + ".exr")
+    if target.is_file():
+        return target
+    filename = image.as_posix()
     spec = oiio.ImageSpec(width, height, pixels.shape[2], oiio.FLOAT)
     writer = oiio.ImageOutput.create(filename)
     if not writer or not writer.open(filename, spec):
         raise OSError(writer.geterror() if writer else oiio.geterror())
     try:
-        if not writer.write_image(np.ascontiguousarray(pixels)):
+        if not writer.write_image(pixels):
             raise OSError(writer.geterror())
     finally:
         closed = writer.close()
     if not closed:
         raise OSError(writer.geterror())
+    return target
 
 
-def _cook(hou, node, frame, filename):
+def _cook(hou, node, frame, scratch, directory):
     if isinstance(node, hou.Cop2Node):
-        node.saveImage(filename, (frame, frame))
+        node.saveImage(scratch.as_posix(), (frame, frame))
+        with scratch.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        return directory / (digest + ".exr")
     elif isinstance(node, hou.CopNode):
         image = node.layerAtFrame(frame)
         if image is None:
@@ -67,9 +80,9 @@ def _cook(hou, node, frame, filename):
             if image.isConstant():
                 with image.freeze() as dense:
                     dense.expandConstant()
-                    _write_layer(hou, dense, filename)
+                    return _write_layer(hou, dense, scratch, directory)
             else:
-                _write_layer(hou, image, filename)
+                return _write_layer(hou, image, scratch, directory)
     else:
         raise ValueError("Expected a COP or COP2 image node")
 
@@ -93,13 +106,10 @@ def resolve(path, frame):
         # stable names for unchanged pixels and fresh names after edits.
         with tempfile.TemporaryDirectory(dir=directory) as scratch:
             image = Path(scratch) / "texture.exr"
-            _cook(hou, node, frame, image.as_posix())
-            if not image.stat().st_size:
-                raise ValueError("Empty COP image")
-            with image.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            target = directory / (digest + ".exr")
-            if not target.exists():
+            target = _cook(hou, node, frame, image, directory)
+            if not target.is_file():
+                if not image.stat().st_size:
+                    raise ValueError("Empty COP image")
                 image.rename(target)
             return target.as_posix()
     except (hou.Error, OSError, ImportError, ValueError, RuntimeError, TypeError) as exc:

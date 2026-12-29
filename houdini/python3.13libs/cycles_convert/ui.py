@@ -49,17 +49,19 @@ def _summary(results, target, analyze):
     text = f"{verb} {complete} of {len(results)} {noun}."
     if not results:
         text = "No materials found. Select a material shader, a builder or a Material Library."
-    elif analyze:
-        text += " No changes were made."
+    else:
+        text += " No changes were made." if analyze else f" Target: {_TARGETS[target]}."
         limited = sum(r.report.get("status") in ("partial", "with limitations", "unsupported", "invalid")
                       for r in results)
         if limited:
             noun = "material" if limited == 1 else "materials"
-            text += f"\n{limited} {noun} with compatibility warnings. Review Details before converting."
-    else:
-        text += f" Target: {_TARGETS[target]}."
-        if complete < len(results) or any(result.message for result in results):
-            text += "\nSee details for conversion notes."
+            text += f"\n{limited} {noun} with compatibility warnings."
+        skipped = sum(len(r.report.get("assignment_warnings", ())) for r in results)
+        if skipped:
+            noun = "warning" if skipped == 1 else "warnings"
+            text += f"\n{skipped} scene assignment {noun}. Some references may still use the originals."
+        if limited or skipped or complete < len(results):
+            text += "\nReview Details for affected paths and conversion notes."
     return text, "\n\n".join(details)
 
 
@@ -72,7 +74,8 @@ def _confirm_scene(ui, sources, target, assign):
                           "in /mat or your Material Library.", title=_TITLE)
         return False
     summary, details = _summary(preview, target, True)
-    action = "Update material assignments." if assign else "Keep existing assignments."
+    action = ("Update material assignments for editable, static node references. "
+              "USD prim bindings stay unchanged." if assign else "Keep existing assignments.")
     message = (f"{summary}\nConvert all scene materials to {_TARGETS[target]}?\n"
                f"Keep original materials. {action}")
     return ui.displayMessage(message, title="Preview Scene Conversion", details=details,

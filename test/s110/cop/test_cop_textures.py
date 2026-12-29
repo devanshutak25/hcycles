@@ -60,9 +60,12 @@ class CopTests(unittest.TestCase):
         layer.isConstant.return_value = True
         node.layerAtFrame = MagicMock(return_value=layer)
         self.node = node
+        def write(hou, image, path, directory):
+            path.write_bytes(b"cop")
+            return directory / "test.exr"
+
         with (cop_textures.job_directory(self.root),
-              patch.object(cop_textures, "_write_layer",
-                           side_effect=lambda hou, image, path: Path(path).write_bytes(b"cop"))):
+              patch.object(cop_textures, "_write_layer", side_effect=write)):
             cop_textures.resolve("op:/img/out", 3.5)
         node.layerAtFrame.assert_called_once_with(3.5)
         layer.freeze.return_value.__enter__.return_value.expandConstant.assert_called_once()

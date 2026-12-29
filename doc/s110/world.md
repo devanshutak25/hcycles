@@ -28,4 +28,8 @@ VOP connectors are unsupported.
 
 The [manual hython fixture](../../test/s110/world/world_fixture.py) requires
 the hCycles HDAs and Python modules in a disposable Houdini session. It checks
-USD authoring only. It has not been run.
+USD authoring for all five presets. The [render comparison](../../test/s111/classic/world_parity.py)
+checks Color and Gradient in Classic and a cooked Solaris World LOP with the
+same camera, geometry and converted Principled materials. The Solaris side uses
+an independently authored USD point light. Both pairs matched pixel for pixel
+in the 96 x 64 CPU test on Houdini 22.0.508.
