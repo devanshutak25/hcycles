@@ -86,9 +86,13 @@ def _panel(name):
                         and other.floatingPanel() == pane.floatingPanel() and other.isMaximized()):
                     other.setIsMaximized(False)
                     break
-            if pane.isSplitMinimized():
-                import toolutils
-                toolutils.recursiveShowPane(pane)
+            # A collapsed ancestor can hide a tab while its leaf is still open.
+            # Reopen only collapsed splits on the path to this tab.
+            branch = pane
+            while branch is not None:
+                if branch.isSplitMinimized():
+                    branch.setIsSplitMaximized(True)
+                branch = branch.getSplitParent()
             tab.setIsCurrentTab()
         if tab.isFloating():
             window = tab.qtParentWindow()

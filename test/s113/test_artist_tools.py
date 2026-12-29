@@ -159,6 +159,7 @@ class ArtistDispatch(unittest.TestCase):
         tab.activeInterface.return_value.name.return_value = "cycles_classic"
         tab.isFloating.return_value = False
         tab.pane().isSplitMinimized.return_value = True
+        tab.pane().getSplitParent.return_value = None
         self.hou.ui.paneTabs.return_value = ()
         self.hou.ui.curDesktop().paneTabs.return_value = (tab,)
         split, detached, viewer = Mock(), Mock(), Mock()
@@ -167,15 +168,36 @@ class ArtistDispatch(unittest.TestCase):
         viewer.floatingPanel.return_value = tab.pane().floatingPanel.return_value = None
         viewer.isMaximized.return_value = True
         self.hou.ui.curDesktop().panes.return_value = (split, detached, viewer)
-        helper = Mock()
-        with patch.dict(sys.modules, toolutils=helper):
-            self.assertIs(self.tools.run("ipr"), tab)
+        self.assertIs(self.tools.run("ipr"), tab)
         split.isMaximized.assert_not_called()
         detached.setIsMaximized.assert_not_called()
         viewer.setIsMaximized.assert_called_once_with(False)
-        helper.recursiveShowPane.assert_called_once_with(tab.pane())
+        tab.pane().setIsSplitMaximized.assert_called_once_with(True)
         tab.setIsCurrentTab.assert_called_once_with()
         self.hou.ui.curDesktop.return_value.createFloatingPaneTab.assert_not_called()
+
+    def test_docked_browser_hidden_by_ancestor_split(self):
+        desktop = self.hou.ui.curDesktop()
+        tab = Mock()
+        tab.type.return_value = self.hou.paneTabType.PythonPanel
+        tab.activeInterface().name.return_value = "cycles_browser"
+        tab.isFloating.return_value = False
+        self.hou.ui.paneTabs.return_value = desktop.paneTabs.return_value = (tab,)
+        leaf, parent, root = tab.pane(), Mock(), Mock()
+        leaf.getSplitParent.return_value = parent
+        parent.getSplitParent.return_value = root
+        root.getSplitParent.return_value = None
+        leaf.isSplitMinimized.return_value = root.isSplitMinimized.return_value = False
+        parent.isSplitMinimized.return_value = True
+
+        self.assertIs(self.tools.run("materials"), tab)
+        parent.setIsSplitMaximized.assert_called_once_with(True)
+        leaf.setIsSplitMaximized.assert_not_called()
+        root.setIsSplitMaximized.assert_not_called()
+        parent.isMaximized.assert_not_called()
+        root.isMaximized.assert_not_called()
+        tab.setIsCurrentTab.assert_called_once_with()
+        desktop.createFloatingPaneTab.assert_not_called()
 
     def test_conversion_opens_options_without_reassigning_materials(self):
         ui = Mock()
