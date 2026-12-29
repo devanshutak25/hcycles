@@ -31,6 +31,8 @@ after a Copernicus round trip. A cooked Solaris sublayer with direct `op:`
 inputs verifies animated COP2 frames 1, 2 and 1 again, source-stage isolation
 and shared image reuse between a material shader and a dome.
 
+The [rendered UV test](../../test/s112/cop/render_uv.py) checks a four-color HDR chart on an emissive quad after the COP and source LOP are removed. It validates all 256 sampled interior pixels in the CPU render.
+
 ## Further checks
 
-Check the rendered UV orientation on a textured surface and a dome, then edit a corner without changing frame. Compare IPR with a husk render started before the edit. Repeat with a scalar mask. Disconnect the output and check the warning and fallback. The fake fixtures cover path handling and snapshot ownership only.
+Check the rendered UV orientation on a dome, then edit a corner without changing frame. Compare IPR with a husk render started before the edit. Repeat with a scalar mask. Disconnect the output and check the warning and fallback. The fake fixtures cover path handling and snapshot ownership only.
