@@ -496,11 +496,14 @@ def createInterface():
                 self.history.live = None
                 self.history.capture.setEnabled(False)
             self.color_controls()
-            if self.controller is None or self.source.currentIndex() == 2:
+            controller = self.controller
+            if controller is None or self.source.currentIndex() == 2:
                 return
             try:
-                self.controller.set_aov(self.aov.currentData())
+                controller.set_aov(self.aov.currentData())
             except Exception as error:
+                if controller is not self.controller:
+                    return
                 self.stop()
                 self.status.setText("Cannot switch pass · " + str(error)[:300])
 
@@ -745,41 +748,48 @@ def createInterface():
             sender = self.sender()
             if isinstance(sender, QtWidgets.QLineEdit):
                 sender.setModified(False)
-            if self.controller is not None:
+            controller = self.controller
+            if controller is not None:
                 # A scene export can exceed the timer interval and service Qt
                 # events. Give the UI a full interval after the cook returns.
+                # A nested Stop or Restart owns the new status and timers.
                 self.live.stop()
                 started = monotonic()
                 try:
                     if self.rop is not None:
                         changed, restart = self.sync_rop()
+                        if controller is not self.controller:
+                            return
                         if restart:
                             self.restart()
                             return
                         force = force or changed
-                    if self.controller.update(force=force):
+                    if controller.update(force=force) and controller is self.controller:
                         self.first_preview.stop()
                         # Keep expensive exports on the slower live timer.
                         self.fast_scan = monotonic() - started < .05
-                        if getattr(self.controller, "last", True) is None:
+                        if getattr(controller, "last", True) is None:
                             self.warning.setText("Scene callbacks unavailable. Use Refresh after edits.")
                             self.warning.show()
                         self.status.setText(f"Rendering frame {self.frame:g}…")
                 except Exception as error:
+                    if controller is not self.controller:
+                        return
                     self.stop()
                     self.status.setText("Stopped · " + str(error)[:300])
                 finally:
-                    self.set_live(self.auto.isChecked())
+                    if controller is self.controller:
+                        self.set_live(self.auto.isChecked())
 
         def pump(self, *, early=False):
-            if self.controller is not None and self.isVisible():
+            controller = self.controller
+            if controller is not None and self.isVisible():
                 try:
                     if self.source.currentIndex() == 2:
-                        self.controller.pump()
+                        controller.pump()
                     else:
                         # Coalesce edits on the existing 50 ms tick. Avoid calling
                         # HOM from callbacks or rescanning unchanged networks.
-                        controller = self.controller
                         if (not early and self.fast_scan and self.live.isActive()
                                 and controller.events.changed_since(controller.last)):
                             self.check_scene()
@@ -796,6 +806,8 @@ def createInterface():
                                     and self.poll.remainingTime() > 28):
                                 self.first_preview.start(28)
                 except Exception as error:
+                    if controller is not self.controller:
+                        return
                     self.stop()
                     self.status.setToolTip(str(error))
                     self.status.setText("Stopped · " + str(error)[:300])
