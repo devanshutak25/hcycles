@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mainMenu>
+  <menuBar>
+    <subMenu id="hcycles_menu">
+      <label>Cycles</label>
+      <insertBefore>help_menu</insertBefore>
+      <scriptItem id="hcycles_menu_classic">
+        <label>Create Classic ROP</label>
+        <icon>NETWORKS_rop</icon>
+        <scriptCode><![CDATA[
+import cycles_tools
+cycles_tools.run('classic')
+]]></scriptCode>
+      </scriptItem>
+      <scriptItem id="hcycles_menu_solaris">
+        <label>Solaris Render Setup</label>
+        <icon>MISC_solaris</icon>
+        <scriptCode><![CDATA[
+import cycles_tools
+cycles_tools.run('solaris')
+]]></scriptCode>
+      </scriptItem>
+      <scriptItem id="hcycles_menu_ipr">
+        <label>Open Cycles IPR</label>
+        <icon>PANETYPES_ipr</icon>
+        <scriptCode><![CDATA[
+import cycles_tools
+cycles_tools.run('ipr')
+]]></scriptCode>
+      </scriptItem>
+      <separatorItem id="hcycles_sep_lookdev"/>
+      <scriptItem id="hcycles_menu_materials">
+        <label>Material Browser</label>
+        <icon>LOP_materiallibrary</icon>
+        <scriptCode><![CDATA[
+import cycles_tools
+cycles_tools.run('materials')
+]]></scriptCode>
+      </scriptItem>
+      <scriptItem id="hcycles_menu_convert">
+        <label>Convert Selected Material...</label>
+        <icon>SOP_convert</icon>
+        <scriptCode><![CDATA[
+import cycles_tools
+cycles_tools.run('convert')
+]]></scriptCode>
+      </scriptItem>
+      <scriptItem id="hcycles_menu_light_mixer">
+        <label>Light Mixer</label>
+        <icon>LOP_lightmixer</icon>
+        <scriptCode><![CDATA[
+import cycles_tools
+cycles_tools.run('light_mixer')
+]]></scriptCode>
+      </scriptItem>
+      <separatorItem id="hcycles_sep_presets"/>
+      <scriptItem id="hcycles_menu_render_presets">
+        <label>Render Presets...</label>
+        <icon>BUTTONS_presets</icon>
+        <scriptCode><![CDATA[
+import cycles_tools
+cycles_tools.run('render_presets')
+]]></scriptCode>
+      </scriptItem>
+      <scriptItem id="hcycles_menu_scene_presets">
+        <label>Scene Presets...</label>
+        <icon>NETWORKS_scene</icon>
+        <scriptCode><![CDATA[
+import cycles_tools
+cycles_tools.run('scene_presets')
+]]></scriptCode>
+      </scriptItem>
+      <separatorItem id="hcycles_sep_shelf"/>
+      <scriptItem id="hcycles_menu_show_shelf">
+        <label>Show Cycles Shelf</label>
+        <icon>MISC_shelf</icon>
+        <scriptCode><![CDATA[
+import cycles_tools
+cycles_tools.run('show_shelf')
+]]></scriptCode>
+      </scriptItem>
+    </subMenu>
+  </menuBar>
+</mainMenu>

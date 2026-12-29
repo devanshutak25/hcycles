@@ -4,6 +4,26 @@ This page walks through a first Cycles render: in the Solaris viewport, then to 
 the USD Render ROP or `husk`. It assumes the plugin is installed and `check_install.py` passes (see
 [install.md](install.md)).
 
+## Cycles menu and shelf
+
+Open **Cycles** in Houdini's top menu bar. The shelf is optional. To add it, choose
+**Cycles > Show Cycles Shelf** or **+ > Shelves > Cycles** on the shelf bar.
+
+- **OBJ/SOP** — Choose **Create Classic ROP** to add a [Cycles Classic](classic.md) driver
+  in `/out`. Set the camera and output image there.
+- **Solaris** — Select the last LOP in your scene and choose **Solaris Render Setup** to add
+  Cycles Render Settings and a connected USD Render ROP.
+- **Preview** — Choose **Open Cycles IPR**, select a source and click **Start**. Use **Material Browser**
+  to find materials and **Light Mixer** to adjust lighting.
+- **Presets** — Select one Cycles Render Settings LOP and choose **Render Presets…** to change
+  sampling and bounce limits. With a Solaris network visible, **Scene Presets…** creates a new
+  LOP for a world, sky, water or metal preset.
+
+Classic translates supported shaders as you render and warns when it falls back to simpler
+shading. This leaves your networks and assignments intact. For editable copies, select a
+shader, builder or Material Library and choose [**Convert Selected Material…**](conversion.md).
+Choose Cycles, MaterialX or both. The default keeps the original assignments.
+
 ## 1. Render in the viewport
 
 1. Open a Solaris scene, or build a small one in `/stage`: for example a **Sphere LOP**, a

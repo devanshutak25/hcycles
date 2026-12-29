@@ -361,4 +361,96 @@ import cycles_spectral
 cycles_spectral.run()
 ]]></script>
     </tool>
+
+    <!-- Shelf shortcuts have no TAB menu contexts. -->
+    <toolshelf name="hcycles" label="Cycles">
+        <memberTool name="hcycles_classic"/>
+        <memberTool name="hcycles_solaris"/>
+        <memberTool name="hcycles_ipr"/>
+        <memberTool name="hcycles_materials"/>
+        <memberTool name="hcycles_convert"/>
+        <memberTool name="hcycles_light_mixer"/>
+        <memberTool name="hcycles_render_presets"/>
+        <memberTool name="hcycles_scene_presets"/>
+    </toolshelf>
+    <tool name="hcycles_classic" label="Classic ROP" icon="NETWORKS_rop">
+        <helpText><![CDATA[= Create Classic ROP =
+
+"""Create a Cycles output driver in /out to render OBJ and SOP scenes."""
+]]></helpText>
+        <script scriptType="python"><![CDATA[
+import cycles_tools
+cycles_tools.run('classic')
+]]></script>
+    </tool>
+    <tool name="hcycles_solaris" label="Solaris" icon="MISC_solaris">
+        <helpText><![CDATA[= Solaris Render Setup =
+
+"""Create linked Cycles Render Settings and USD Render nodes in Solaris."""
+]]></helpText>
+        <script scriptType="python"><![CDATA[
+import cycles_tools
+cycles_tools.run('solaris')
+]]></script>
+    </tool>
+    <tool name="hcycles_ipr" label="IPR" icon="PANETYPES_ipr">
+        <helpText><![CDATA[= Open Cycles IPR =
+
+"""Open the interactive render panel for Classic or Solaris."""
+]]></helpText>
+        <script scriptType="python"><![CDATA[
+import cycles_tools
+cycles_tools.run('ipr')
+]]></script>
+    </tool>
+    <tool name="hcycles_materials" label="Materials" icon="LOP_materiallibrary">
+        <helpText><![CDATA[= Material Browser =
+
+"""Browse material files and create Cycles or MaterialX networks."""
+]]></helpText>
+        <script scriptType="python"><![CDATA[
+import cycles_tools
+cycles_tools.run('materials')
+]]></script>
+    </tool>
+    <tool name="hcycles_convert" label="Convert" icon="SOP_convert">
+        <helpText><![CDATA[= Convert Selected Material =
+
+"""Select a material to review conversion options for Cycles or MaterialX."""
+]]></helpText>
+        <script scriptType="python"><![CDATA[
+import cycles_tools
+cycles_tools.run('convert')
+]]></script>
+    </tool>
+    <tool name="hcycles_light_mixer" label="Light Mixer" icon="LOP_lightmixer">
+        <helpText><![CDATA[= Light Mixer =
+
+"""Open the Cycles Light Mixer to balance light groups."""
+]]></helpText>
+        <script scriptType="python"><![CDATA[
+import cycles_tools
+cycles_tools.run('light_mixer')
+]]></script>
+    </tool>
+    <tool name="hcycles_render_presets" label="Render Presets" icon="BUTTONS_presets">
+        <helpText><![CDATA[= Render Presets =
+
+"""Choose a quality preset for the selected Cycles Render Settings node."""
+]]></helpText>
+        <script scriptType="python"><![CDATA[
+import cycles_tools
+cycles_tools.run('render_presets')
+]]></script>
+    </tool>
+    <tool name="hcycles_scene_presets" label="Scene Presets" icon="NETWORKS_scene">
+        <helpText><![CDATA[= Scene Presets =
+
+"""Create a new Solaris node for a world, sky, water or brushed metal preset."""
+]]></helpText>
+        <script scriptType="python"><![CDATA[
+import cycles_tools
+cycles_tools.run('scene_presets')
+]]></script>
+    </tool>
 </shelfDocument>

@@ -51,6 +51,14 @@ class ConverterMenuTests(unittest.TestCase):
         ui.run("/mat/unused")
         self.assertIn("Select a material", self.hou.ui.displayMessage.call_args.args[0])
 
+    def test_explicit_batch_ignores_selections_in_other_networks(self):
+        batch = ("/mat/wood", "/mat/stone")
+        self.hou.selectedNodes.return_value = ("/obj/stale", *batch)
+        with patch.object(api, "convert_nodes", return_value=[]) as convert:
+            ui.run(batch[-1], selection=batch)
+            convert.assert_called_once_with(batch, target="both", assign=False, analyze=False)
+            self.hou.selectedNodes.assert_not_called()
+
 
 class ConversionDiagnosticsTests(unittest.TestCase):
     def test_success_with_partial_coverage_is_visible_without_opening_details(self):

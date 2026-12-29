@@ -83,12 +83,12 @@ def _confirm_scene(ui, sources, target, assign):
                              close_choice=1) == 0
 
 
-def run(node, target="both", *, analyze=False, scene=False, options=False):
+def run(node, target="both", *, analyze=False, scene=False, options=False, selection=None):
     """Dispatch one batch. The API owns undo grouping and source discovery."""
     import hou
     from . import api, discovery
 
-    selected = hou.selectedNodes()
+    selected = hou.selectedNodes() if selection is None else selection
     nodes = selected if node in selected else [node]
     assign = False
     if options or scene:
