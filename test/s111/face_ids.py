@@ -24,7 +24,7 @@ def Scope "Render" {
         rel products = [</Render/product>]
         custom int cycles:samples = 4
         custom token cycles:device = "DEVICE"
-        custom bool cycles:abort_no_gpu = true
+        custom bool cycles:abort_no_gpu = REQUIRE_GPU
     }
     def RenderProduct "product" {
         token productName = "ids.exr"
@@ -54,8 +54,8 @@ def render(root, dtype, storage, device):
     scene = root / f"{dtype}-{storage}.usda"
     output = scene.with_suffix(".exr")
     variables = "".join(VAR.replace("NAME", name) for name in ("element", "primid"))
-    scene.write_text(SCENE.replace("DEVICE", device) +
-                     variables.replace("TYPE", dtype).replace("FORMAT", storage) + "}\n")
+    settings = SCENE.replace("DEVICE", device).replace("REQUIRE_GPU", "false" if device == "CPU" else "true")
+    scene.write_text(settings + variables.replace("TYPE", dtype).replace("FORMAT", storage) + "}\n")
     subprocess.run(["husk", "-R", "Cycles", "--threads", "4", "-o", output, scene], cwd=root,
                    check=True, timeout=90)
     image = oiio.ImageInput.open(str(output))
