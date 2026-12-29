@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run in a Cycles-enabled Houdini environment with Python, OIIO and husk on PATH."""
+import argparse
 from pathlib import Path
 import subprocess
 import tempfile
@@ -22,7 +23,8 @@ def Scope "Render" {
         uniform int2 resolution = (96, 64)
         rel products = [</Render/product>]
         custom int cycles:samples = 4
-        custom token cycles:device = "CPU"
+        custom token cycles:device = "DEVICE"
+        custom bool cycles:abort_no_gpu = true
     }
     def RenderProduct "product" {
         token productName = "ids.exr"
@@ -48,12 +50,13 @@ VAR = """
 """
 
 
-def render(root, dtype, storage):
+def render(root, dtype, storage, device):
     scene = root / f"{dtype}-{storage}.usda"
     output = scene.with_suffix(".exr")
     variables = "".join(VAR.replace("NAME", name) for name in ("element", "primid"))
-    scene.write_text(SCENE + variables.replace("TYPE", dtype).replace("FORMAT", storage) + "}\n")
-    subprocess.run(["husk", "-R", "Cycles", "-o", output, scene], cwd=root,
+    scene.write_text(SCENE.replace("DEVICE", device) +
+                     variables.replace("TYPE", dtype).replace("FORMAT", storage) + "}\n")
+    subprocess.run(["husk", "-R", "Cycles", "--threads", "4", "-o", output, scene], cwd=root,
                    check=True, timeout=90)
     image = oiio.ImageInput.open(str(output))
     assert image, oiio.geterror()
@@ -79,11 +82,14 @@ def render(root, dtype, storage):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--device", choices=("CPU", "CUDA", "OPTIX"), default="CPU")
+    device = parser.parse_args().device
     with tempfile.TemporaryDirectory(prefix="cycles-face-ids-") as folder:
         root = Path(folder)
-        actual = render(root, "int", "float")
+        actual = render(root, "int", "float", device)
         for dtype in ("float", "int"):
-            reference = render(root, dtype, dtype)
+            reference = render(root, dtype, dtype, device)
             for key in actual:
                 np.testing.assert_array_equal(actual[key], reference[key])
-        print("PASS Karma face IDs across mixed, float and integer output")
+        print(device, "PASS Karma face IDs across mixed, float and integer output")

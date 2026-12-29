@@ -181,9 +181,25 @@ whose up axis is Z, the zenith is +Z, north **+Y**, east **+X**, south **-Y** an
 Location and Time mode the sun position comes from NOAA's solar position equations, the same as
 Blender's Sun Position add-on.
 
-**Brightness:** a physical sky with the sun is bright. The sun disc has very high values: where
-the camera sees it, a 16-bit (half float) image overflows to infinity. Lower Strength or the film exposure, or turn
-off the Camera visibility of the dome light (its Cycles tab) and use a separate backdrop.
+**Preserving the sun in EXR output**
+
+A visible sun disc can exceed 65,504, the largest finite value in a half-float channel.
+If the sun contains infinite pixels, render the beauty pass again with 32-bit float
+storage. This keeps the original lighting and exposure. Converting a half-float EXR
+afterward cannot recover lost values.
+
+For a custom RGBA beauty RenderVar in Solaris, set these attributes on the RenderVar.
+They apply to file output. The IPR framebuffer has its own precision.
+
+```usda
+uniform token dataType = "color4f"
+token driver:parameters:aov:format = "color4f"
+string driver:parameters:aov:husk:format = "color4f"
+```
+
+If you need half-float delivery, adjust film exposure before writing and check the
+brightest pixels. You can also disable Camera visibility on the dome light's Cycles
+tab and use a separate backdrop.
 
 ### Distance haze
 
