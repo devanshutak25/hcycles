@@ -82,6 +82,7 @@ def run(device, regular=False):
             timeout.stop()
             print(device, edit, "scan_ms", scans, "first_ms", hits[:1], "done_ms", elapsed(),
                   "misses", misses, panel.status.text(), flush=True)
+            assert not misses, (device, edit, "invalid preview before completion", misses)
             assert result == [True] and len(scans) == 1, (result, scans)
             with panel.controller.current():
                 actual = panel.controller.engine.GetRendererSetting("cycles:device")

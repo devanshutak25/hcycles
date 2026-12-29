@@ -1,17 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0
 """Compile and run the host-only MNEE test. Pass a Cycles source root if needed."""
 from pathlib import Path
+import argparse
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 
 here = Path(__file__).resolve().parent
-cycles = Path(sys.argv[1]) if len(sys.argv) > 1 else here.parents[2] / "cycles"
-if len(sys.argv) == 1 and not (cycles / "src/kernel/integrator/mnee.h").is_file():
-    cycles = here.parents[3] / "cy-s96"
-header = (cycles / "src/kernel/integrator/mnee.h").read_text(encoding="utf-8")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("cycles", type=Path, nargs="?", default=here.parents[2] / "cycles",
+                    help="Cycles source root (defaults to the plugin's cycles submodule)")
+source = parser.parse_args().cycles / "src/kernel/integrator/mnee.h"
+if not source.is_file():
+    parser.error(f"Missing {source}. Initialize the cycles submodule or pass the Cycles source root.")
+header = source.read_text(encoding="utf-8")
 start = header.index("ccl_device_inline ShaderEvalResult mnee_path_contribution(")
 end = header.index("\n}", start) + 2
 
